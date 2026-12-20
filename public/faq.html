@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FAQ — National Gambling App (NGA)</title>
+  <style>
+    :root {
+      --bg-page: #f4f6f9;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f8fafc;
+      --border: #d9e2ec;
+      --border-strong: #bcccdc;
+      --text-primary: #102a43;
+      --text-secondary: #486581;
+      --text-muted: #627d98;
+      --navy: #0f2942;
+      --blue: #0b5ed7;
+      --amber: #b45309;
+      --amber-bg: #fffbeb;
+      --amber-border: #fcd34d;
+      --radius: 12px;
+      --shadow: 0 4px 18px rgba(16, 42, 67, 0.06);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: var(--font-sans); background: var(--bg-page); color: var(--text-primary); line-height: 1.55; min-height: 100vh; }
+
+    header { background: var(--navy); color: #ffffff; padding: 14px 20px; border-bottom: 3px solid var(--blue); position: sticky; top: 0; z-index: 50; }
+    .header-inner { max-width: 980px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 10px; color: #ffffff; text-decoration: none; }
+    .brand-badge { background: var(--blue); color: #ffffff; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; padding: 4px 8px; border-radius: 6px; }
+    .brand-title { font-size: 1rem; font-weight: 700; }
+
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .btn-nav { display: inline-flex; align-items: center; gap: 6px; background: rgba(255, 255, 255, 0.14); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.28); padding: 6px 12px; border-radius: 8px; font-size: 0.84rem; font-weight: 600; text-decoration: none; cursor: pointer; }
+    .btn-nav:hover { background: rgba(255, 255, 255, 0.24); }
+
+    main { max-width: 980px; margin: 24px auto 60px; padding: 0 16px; }
+    .card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); }
+    .card-title { font-size: 1.45rem; font-weight: 800; margin-bottom: 4px; }
+    .card-subtitle { font-size: 0.92rem; color: var(--text-secondary); margin-bottom: 16px; }
+
+    .faq-list { display: flex; flex-direction: column; gap: 10px; }
+    .faq-item { background: #fff; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .faq-item[open] { border-color: var(--blue); }
+    .faq-question { list-style: none; cursor: pointer; padding: 14px 16px; font-size: 0.94rem; font-weight: 700; display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+    .faq-question::-webkit-details-marker { display: none; }
+    .faq-q-controls { display: inline-flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .faq-icon { font-size: 1.2rem; color: var(--blue); transition: 0.2s; }
+    .faq-item[open] .faq-icon { transform: rotate(45deg); }
+    .faq-item[open] .faq-q-controls .listen-btn { display: none; }
+    .faq-answer { padding: 14px 18px 18px; font-size: 0.92rem; color: var(--text-secondary); border-top: 1px solid var(--border); background: var(--bg-subtle); }
+    .faq-a-text p + p { margin-top: 10px; }
+    .faq-a-text ul { margin: 8px 0 0 20px; display: flex; flex-direction: column; gap: 6px; }
+    .action-row { margin-top: 12px; display: flex; justify-content: flex-end; }
+    .listen-btn { background: #fff; border: 1px solid var(--border-strong); color: var(--text-primary); font-size: 0.78rem; font-weight: 600; padding: 5px 10px; border-radius: 7px; cursor: pointer; }
+    .listen-btn.speaking { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-badge">NGA</span>
+      <span class="brand-title">National Gambling App</span>
+    </a>
+    <div class="header-actions">
+      <button class="btn-nav" type="button" onclick="goBack()">← Back</button>
+      <a class="btn-nav" href="index.html">Home</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="card">
+    <h1 class="card-title">Frequently Asked Questions</h1>
+    <p class="card-subtitle">Click any question to expand the answer, or press Listen to hear it read aloud.</p>
+
+    <section class="faq-list" id="faqList">
+      <details class="faq-item" name="faq-accordion">
+        <summary class="faq-question">
+          <span class="faq-q-text">Q. What's to stop someone installing the National Gambling App, self-excluding from all online gambling via the app, and simply going to the black market?</span>
+          <span class="faq-q-controls">
+            <button class="listen-btn" type="button" onclick="event.preventDefault();event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button>
+            <span class="faq-icon">+</span>
+          </span>
+        </summary>
+        <div class="faq-answer">
+          <div class="faq-a-text">
+            <p>A. Although the National Gambling App cannot tackle the black market directly, what it can do is make enforcement against it easier.</p>
+            <p>Instead of banks, regulators, and companies that advertise gambling playing endless whack-a-mole across shifting rogue URLs and messy blacklists, one mandatory legal front door creates a clear whitelist token. Transactions without a valid NGA token can be declined automatically, unlicensed operators stand out immediately, and it creates a single source of truth.</p>
+          </div>
+          <div class="action-row"><button class="listen-btn" type="button" onclick="toggleReadFaq(this)">🔊 Listen</button></div>
+        </div>
+      </details>
+
+      <details class="faq-item" name="faq-accordion">
+        <summary class="faq-question">
+          <span class="faq-q-text">Q. How does the National Gambling App improve the UK's online self-exclusion process?</span>
+          <span class="faq-q-controls">
+            <button class="listen-btn" type="button" onclick="event.preventDefault();event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button>
+            <span class="faq-icon">+</span>
+          </span>
+        </summary>
+        <div class="faq-answer">
+          <div class="faq-a-text">
+            <p>A. The current UK system struggles to reliably identify self-excluded people when they visit separate betting sites because it often relies on matching everyday details across disconnected databases.</p>
+            <p>The National Gambling App puts everyone through one mandatory front door verified through a UK bank check, so the lock follows the person rather than an email address, VPN, or handset.</p>
+          </div>
+          <div class="action-row"><button class="listen-btn" type="button" onclick="toggleReadFaq(this)">🔊 Listen</button></div>
+        </div>
+      </details>
+
+      <details class="faq-item" name="faq-accordion">
+        <summary class="faq-question">
+          <span class="faq-q-text">Q. What would The National Gambling App (NGA) actually do for gambling advertising?</span>
+          <span class="faq-q-controls">
+            <button class="listen-btn" type="button" onclick="event.preventDefault();event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button>
+            <span class="faq-icon">+</span>
+          </span>
+        </summary>
+        <div class="faq-answer">
+          <div class="faq-a-text">
+            <p>A. It moves gambling adverts into one controlled, visible space instead of letting them scatter across social media, search engines, and affiliate sites. Only verified operators can post adverts, and self-excluded people do not see them.</p>
+          </div>
+          <div class="action-row"><button class="listen-btn" type="button" onclick="toggleReadFaq(this)">🔊 Listen</button></div>
+        </div>
+      </details>
+
+      <details class="faq-item" name="faq-accordion">
+        <summary class="faq-question">
+          <span class="faq-q-text">Q. How does the system find customers the best deals?</span>
+          <span class="faq-q-controls">
+            <button class="listen-btn" type="button" onclick="event.preventDefault();event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button>
+            <span class="faq-icon">+</span>
+          </span>
+        </summary>
+        <div class="faq-answer">
+          <div class="faq-a-text">
+            <p>A. By putting every registered operator's live offers in one single hub so users can compare deals side by side without hunting across separate sites or affiliate links.</p>
+          </div>
+          <div class="action-row"><button class="listen-btn" type="button" onclick="toggleReadFaq(this)">🔊 Listen</button></div>
+        </div>
+      </details>
+
+      <details class="faq-item" name="faq-accordion">
+        <summary class="faq-question">
+          <span class="faq-q-text">Q. Gambling Commission rules (LCCP 3.5.3) state that licensees must not send material to self-excluded users. How does the NGA fix the social media gap?</span>
+          <span class="faq-q-controls">
+            <button class="listen-btn" type="button" onclick="event.preventDefault();event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button>
+            <span class="faq-icon">+</span>
+          </span>
+        </summary>
+        <div class="faq-answer">
+          <div class="faq-a-text">
+            <p>A. Because LCCP only binds licensed gambling operators—not video or social media platforms—self-excluded users can still see promotions across the open web.</p>
+            <p>Keeping gambling adverts inside one account-linked hub lets every offer switch off automatically the moment a user self-excludes.</p>
+          </div>
+          <div class="action-row"><button class="listen-btn" type="button" onclick="toggleReadFaq(this)">🔊 Listen</button></div>
+        </div>
+      </details>
+
+      <details class="faq-item" name="faq-accordion">
+        <summary class="faq-question">
+          <span class="faq-q-text">Q. Who is allowed to post adverts and offers inside the National Gambling App provider advertising feed?</span>
+          <span class="faq-q-controls">
+            <button class="listen-btn" type="button" onclick="event.preventDefault();event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button>
+            <span class="faq-icon">+</span>
+          </span>
+        </summary>
+        <div class="faq-answer">
+          <div class="faq-a-text">
+            <p>A. Only verified, licensed gambling providers. There is no customer social media feed to prevent profiling.</p>
+          </div>
+          <div class="action-row"><button class="listen-btn" type="button" onclick="toggleReadFaq(this)">🔊 Listen</button></div>
+        </div>
+      </details>
+
+      <details class="faq-item" name="faq-accordion">
+        <summary class="faq-question">
+          <span class="faq-q-text">Q. Can a customer still access the app after they have self-excluded?</span>
+          <span class="faq-q-controls">
+            <button class="listen-btn" type="button" onclick="event.preventDefault();event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button>
+            <span class="faq-icon">+</span>
+          </span>
+        </summary>
+        <div class="faq-answer">
+          <div class="faq-a-text">
+            <p>A. No. Once self-excluded, access to the app is locked out completely—no betting, re-registering, or viewing gambling adverts.</p>
+          </div>
+          <div class="action-row"><button class="listen-btn" type="button" onclick="toggleReadFaq(this)">🔊 Listen</button></div>
+        </div>
+      </details>
+
+      <details class="faq-item" name="faq-accordion">
+        <summary class="faq-question">
+          <span class="faq-q-text">Q. What efforts have been made to prevent or reduce the risk of customers being profiled?</span>
+          <span class="faq-q-controls">
+            <button class="listen-btn" type="button" onclick="event.preventDefault();event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button>
+            <span class="faq-icon">+</span>
+          </span>
+        </summary>
+        <div class="faq-answer">
+          <div class="faq-a-text">
+            <p>A. Two safeguards are locked in or under evaluation:</p>
+            <ul>
+              <li><strong>No customer feed:</strong> No user posts, likes, or viewing histories are tracked to build ad-targeting profiles.</li>
+              <li><strong>Minimal operator visibility:</strong> We are evaluating how little—if any—customer data licensed providers can see.</li>
+            </ul>
+          </div>
+          <div class="action-row"><button class="listen-btn" type="button" onclick="toggleReadFaq(this)">🔊 Listen</button></div>
+        </div>
+      </details>
+
+      <details class="faq-item" name="faq-accordion">
+        <summary class="faq-question">
+          <span class="faq-q-text">Q. How does device-blocking software affect the National Gambling App?</span>
+          <span class="faq-q-controls">
+            <button class="listen-btn" type="button" onclick="event.preventDefault();event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button>
+            <span class="faq-icon">+</span>
+          </span>
+        </summary>
+        <div class="faq-answer">
+          <div class="faq-a-text">
+            <p>A. It doesn't replace it. Device-blocking software can be wiped by a factory reset, whereas the NGA operates at the account and platform level across devices.</p>
+          </div>
+          <div class="action-row"><button class="listen-btn" type="button" onclick="toggleReadFaq(this)">🔊 Listen</button></div>
+        </div>
+      </details>
+
+      <details class="faq-item" name="faq-accordion">
+        <summary class="faq-question">
+          <span class="faq-q-text">Q. How would existing schemes like GamStop and GamProtect be affected?</span>
+          <span class="faq-q-controls">
+            <button class="listen-btn" type="button" onclick="event.preventDefault();event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button>
+            <span class="faq-icon">+</span>
+          </span>
+        </summary>
+        <div class="faq-answer">
+          <div class="faq-a-text">
+            <p>A. Housing regulated gambling, adverts, and exclusion in one place could let <strong>GamStop</strong> work more reliably without matching details across disconnected databases. How <strong>GamProtect</strong> fits in remains undecided.</p>
+          </div>
+          <div class="action-row"><button class="listen-btn" type="button" onclick="toggleReadFaq(this)">🔊 Listen</button></div>
+        </div>
+      </details>
+
+      <details class="faq-item" name="faq-accordion">
+        <summary class="faq-question">
+          <span class="faq-q-text">Q. Does this concept work as both an app and a website?</span>
+          <span class="faq-q-controls">
+            <button class="listen-btn" type="button" onclick="event.preventDefault();event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button>
+            <span class="faq-icon">+</span>
+          </span>
+        </summary>
+        <div class="faq-answer">
+          <div class="faq-a-text">
+            <p>A. Yes—the core concept works on both, though a native app ties more directly to the physical device in hand than a browser tab alone.</p>
+          </div>
+          <div class="action-row"><button class="listen-btn" type="button" onclick="toggleReadFaq(this)">🔊 Listen</button></div>
+        </div>
+      </details>
+    </section>
+  </div>
+</main>
+
+<script>
+  let activeListenItem = null;
+
+  function goBack() {
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    if (window.history.length > 1 && document.referrer) {
+      window.history.back();
+    } else {
+      window.location.href = "index.html";
+    }
+  }
+
+  function resetAllListenButtons() {
+    if (activeListenItem) {
+      activeListenItem.querySelectorAll(".listen-btn").forEach((b) => {
+        b.classList.remove("speaking");
+        b.textContent = "🔊 Listen";
+      });
+      activeListenItem = null;
+    }
+  }
+
+  function toggleReadFaq(btn) {
+    if (!("speechSynthesis" in window)) return alert("Text-to-speech is not supported in this browser.");
+    const item = btn.closest(".faq-item");
+    const wasSame = activeListenItem === item && window.speechSynthesis.speaking;
+    window.speechSynthesis.cancel();
+    resetAllListenButtons();
+    if (wasSame) return;
+
+    const text = item.hasAttribute("open")
+      ? item.querySelector(".faq-a-text").innerText
+      : item.querySelector(".faq-q-text").innerText;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "en-GB";
+    activeListenItem = item;
+    item.querySelectorAll(".listen-btn").forEach((b) => {
+      b.classList.add("speaking");
+      b.textContent = "⏹ Stop";
+    });
+    u.onend = u.onerror = () => { if (activeListenItem === item) resetAllListenButtons(); };
+    window.speechSynthesis.speak(u);
+  }
+
+  document.querySelectorAll(".faq-item").forEach((el) => {
+    el.addEventListener("toggle", () => {
+      if (el.open) {
+        document.querySelectorAll(".faq-item[open]").forEach((other) => {
+          if (other !== el) other.removeAttribute("open");
+        });
+      } else if (activeListenItem === el && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        resetAllListenButtons();
+      }
+    });
+  });
+
+  window.addEventListener("beforeunload", () => {
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  });
+</script>
+</body>
+</html>
