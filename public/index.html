@@ -126,23 +126,6 @@
     .feed-card { border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-top: 12px; background: #fff; }
     .feed-header { display: flex; justify-content: space-between; margin-bottom: 8px; }
     .feed-stats { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 0.8rem; color: var(--text-muted); display: flex; gap: 14px; }
-
-    /* FAQ */
-    .faq-list { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
-    .faq-item { background: #fff; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
-    .faq-item[open] { border-color: var(--blue); }
-    .faq-question { list-style: none; cursor: pointer; padding: 14px 16px; font-size: 0.94rem; font-weight: 700; display: flex; justify-content: space-between; gap: 12px; align-items: center; }
-    .faq-question::-webkit-details-marker { display: none; }
-    .faq-q-controls { display: inline-flex; align-items: center; gap: 10px; flex-shrink: 0; }
-    .faq-icon { font-size: 1.2rem; color: var(--blue); transition: 0.2s; }
-    .faq-item[open] .faq-icon { transform: rotate(45deg); }
-    .faq-item[open] .faq-q-controls .listen-btn { display: none; }
-    .faq-answer { padding: 14px 18px 18px; font-size: 0.9rem; color: var(--text-secondary); border-top: 1px solid var(--border); background: var(--bg-subtle); }
-    .faq-a-text p + p { margin-top: 10px; }
-    .faq-a-text ul { margin: 8px 0 0 20px; }
-    .action-row { margin-top: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
-    .listen-btn { background: #fff; border: 1px solid var(--border-strong); color: var(--text-primary); font-size: 0.78rem; font-weight: 600; padding: 5px 10px; border-radius: 7px; cursor: pointer; }
-    .listen-btn.speaking { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber); }
   </style>
 </head>
 <body>
@@ -161,41 +144,46 @@
 
 <script>
   // =====================================================
-  // API HELPER (Uses server.js if running, else localStorage)
+  // API HELPER (Uses server.js on localhost, else localStorage)
   // =====================================================
   const STORAGE_KEY = 'nga_prototype_data_v1';
 
   function getLocalData() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      try { return JSON.parse(raw); } catch(e) {}
+      try { return JSON.parse(raw); } catch (e) {}
     }
     return {
       accounts: {},
       bets: [],
       feed: [
-        { id:'ad-1', provider: 'NeonSlots UK', time: '2h ago', likes: 432, views: 2100, title: 'Weekend Free Spins', emoji: '🎰', bg: '#0f2942', color: '#ffffff' },
-        { id:'ad-2', provider: 'PixelPlay Gaming', time: '5h ago', likes: 890, views: 5400, title: 'Premier Odds Boost', emoji: '⚽', bg: '#0f766e', color: '#ffffff' }
+        { id: 'ad-1', provider: 'NeonSlots UK', time: '2h ago', likes: 432, views: 2100, title: 'Weekend Free Spins', emoji: '🎰', bg: '#0f2942', color: '#ffffff' },
+        { id: 'ad-2', provider: 'PixelPlay Gaming', time: '5h ago', likes: 890, views: 5400, title: 'Premier Odds Boost', emoji: '⚽', bg: '#0f766e', color: '#ffffff' }
       ]
     };
   }
   function saveLocalData(d) { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); }
 
   async function api(url, method = 'GET', body = null) {
-    try {
-      const opts = { method, headers: { 'Content-Type': 'application/json' } };
-      if (body) opts.body = JSON.stringify(body);
-      const res = await fetch(url, opts);
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || 'Request failed');
-      return json;
-    } catch (err) {
-      // Fallback to localStorage only if server isn't reachable (e.g. file:// or W3Schools)
-      if (err.message && !err.message.includes('fetch') && !err.message.includes('NetworkError') && !err.message.includes('Failed')) {
-        throw err;
-      }
+    const isLocalHost = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    if (!isLocalHost) {
       return localFallback(url, method, body);
     }
+
+    const opts = { method, headers: { 'Content-Type': 'application/json' } };
+    if (body) opts.body = JSON.stringify(body);
+    const res = await fetch(url, opts);
+    const text = await res.text();
+
+    let json;
+    try {
+      json = JSON.parse(text);
+    } catch {
+      throw new Error('Server returned a non-JSON response. Make sure server.js is running.');
+    }
+
+    if (!res.ok) throw new Error(json.error || 'Request failed');
+    return json;
   }
 
   function localFallback(url, method, body) {
@@ -263,7 +251,6 @@
 
   // --- GLOBAL STATE ---
   let currentUser = null;
-  let activeListenItem = null;
   let selectedEmoji = "🎰";
   let lastDeals = [];
 
@@ -284,16 +271,14 @@
   const demoOperators = ["Albion Gaming", "Crown Play", "Metro Bet", "Neon Odds", "NorthStar Bet"];
 
   function setHeader(html) { headerActions.innerHTML = html; }
-  function stopFaqSpeech() { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); resetAllListenButtons(); }
 
   // =====================================================
   // 1. UNIFIED AUTH SCREEN
   // =====================================================
   function showAuthScreen(role = "customer", mode = "login", errorMsg = "") {
-    stopFaqSpeech();
     const isProvider = role === "provider";
     const isRegister = mode === "register";
-    setHeader(`<button class="btn btn-header" onclick="showFaqPage()">FAQ</button>`);
+    setHeader(`<a class="btn btn-header" href="faq.html">FAQ</a>`);
 
     app.innerHTML = `
       <div class="auth-wrapper">
@@ -368,10 +353,9 @@
   // 2. CUSTOMER DASHBOARD (BET, FEED, ACCOUNT)
   // =====================================================
   async function showCustomerDashboard(tab = 'bet') {
-    stopFaqSpeech();
     setHeader(`
       <span class="balance-chip">£${Number(currentUser.balance || 0).toFixed(2)}</span>
-      <button class="btn btn-header" onclick="showFaqPage()">FAQ</button>
+      <a class="btn btn-header" href="faq.html">FAQ</a>
       <a href="https://membersonlycampaign.org.uk/self-access-self-exclude" target="_blank" class="btn btn-danger btn-sm">Self-Exclude</a>
       <button class="btn btn-header" onclick="signOut()">Sign Out</button>
     `);
@@ -551,7 +535,7 @@
           currentUser = res.user;
           setHeader(`
             <span class="balance-chip">£${Number(currentUser.balance).toFixed(2)}</span>
-            <button class="btn btn-header" onclick="showFaqPage()">FAQ</button>
+            <a class="btn btn-header" href="faq.html">FAQ</a>
             <a href="https://membersonlycampaign.org.uk/self-access-self-exclude" target="_blank" class="btn btn-danger btn-sm">Self-Exclude</a>
             <button class="btn btn-header" onclick="signOut()">Sign Out</button>
           `);
@@ -649,9 +633,8 @@
   // 3. PROVIDER PORTAL (STATS, BUILDER, LIVE FEED)
   // =====================================================
   async function showProviderDashboard(tab = 'overview') {
-    stopFaqSpeech();
     setHeader(`
-      <button class="btn btn-header" onclick="showFaqPage()">FAQ</button>
+      <a class="btn btn-header" href="faq.html">FAQ</a>
       <button class="btn btn-header" onclick="signOut()">Sign Out</button>
     `);
 
@@ -766,51 +749,6 @@
             <div class="feed-stats"><span>Likes: ${item.likes}</span><span>Views: ${item.views}</span></div>
           </div>`).join('')}
       </div>`;
-  }
-
-  // =====================================================
-  // 4. FAQ PAGE (ALL 11 LOCKED-IN FAQs)
-  // =====================================================
-  function showFaqPage() {
-    stopFaqSpeech();
-    const backAction = currentUser ? (currentUser.role==='provider' ? "showProviderDashboard('overview')" : "showCustomerDashboard('bet')") : "showAuthScreen('customer','login')";
-    setHeader(`<button class="btn btn-header" onclick="${backAction}">${currentUser ? 'Back to Dashboard' : 'Back to Sign In'}</button>`);
-
-    app.innerHTML = `
-      <div class="card">
-        <h1 class="card-title">Frequently Asked Questions</h1>
-        <p class="card-subtitle" style="margin-bottom:6px;">Click any question to expand the answer, or press Listen to read aloud.</p>
-        <section class="faq-list">
-          <details class="faq-item"><summary class="faq-question"><span class="faq-q-text">Q. What's to stop someone installing the National Gambling App, self-excluding from all online gambling via the app, and simply going to the black market?</span><span class="faq-q-controls"><button class="listen-btn" type="button" onclick="event.preventDefault();event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button><span class="faq-icon">+</span></span></summary><div class="faq-answer"><div class="faq-a-text"><p>A. Although the National Gambling App cannot tackle the black market directly, what it can do is make enforcement against it easier.</p><p>Instead of banks, regulators, and companies that advertise gambling playing endless whack-a-mole across shifting rogue URLs and messy blacklists, one mandatory legal front door creates a clear whitelist token. Transactions without a valid NGA token can be declined automatically, unlicensed operators stand out immediately, and it creates a single source of truth.</p></div><div class="action-row"><div></div><button class="listen-btn" type="button" onclick="event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button></div></div></details>
-          <details class="faq-item"><summary class="faq-question"><span class="faq-q-text">Q. How does the National Gambling App improve the UK's online self-exclusion process?</span><span class="faq-q-controls"><button class="listen-btn" type="button" onclick="event.preventDefault();event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button><span class="faq-icon">+</span></span></summary><div class="faq-answer"><div class="faq-a-text"><p>A. The current UK system struggles to reliably identify self-excluded people across disconnected databases.</p><p>The National Gambling App puts everyone through one mandatory front door, verified through a UK bank check. Because the exclusion is tied to that verified identity rather than an email, location, or handset, hitting self-exclude cuts off both access to bet and advertisement exposure in one click.</p></div><div class="action-row"><div></div><button class="listen-btn" type="button" onclick="event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button></div></div></details>
-          <details class="faq-item"><summary class="faq-question"><span class="faq-q-text">Q. What would The National Gambling App (NGA) actually do for gambling advertising?</span><span class="faq-q-controls"><button class="listen-btn" type="button" onclick="event.preventDefault();event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button><span class="faq-icon">+</span></span></summary><div class="faq-answer"><div class="faq-a-text"><p>A. It moves gambling adverts into one controlled, visible space instead of letting them scatter across social media, search engines, and affiliate sites. Only verified operators can post adverts, and self-excluded people simply don't see them.</p></div><div class="action-row"><div></div><button class="listen-btn" type="button" onclick="event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button></div></div></details>
-          <details class="faq-item"><summary class="faq-question"><span class="faq-q-text">Q. How does the system find customers the best deals?</span><span class="faq-q-controls"><button class="listen-btn" type="button" onclick="event.preventDefault();event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button><span class="faq-icon">+</span></span></summary><div class="faq-answer"><div class="faq-a-text"><p>A. By putting every registered operator's live offers in one single hub so punters can compare deals side by side.</p></div><div class="action-row"><div></div><button class="listen-btn" type="button" onclick="event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button></div></div></details>
-          <details class="faq-item"><summary class="faq-question"><span class="faq-q-text">Q. Gambling Commission rules (LCCP 3.5.3) state that licensees must not send material to self-excluded users. How does the NGA fix the social media gap?</span><span class="faq-q-controls"><button class="listen-btn" type="button" onclick="event.preventDefault();event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button><span class="faq-icon">+</span></span></summary><div class="faq-answer"><div class="faq-a-text"><p>A. Because LCCP only applies to licensed gambling operators—not video or social media platforms—self-excluded people still see gambling ads across the open web. Keeping gambling adverts inside the app lets every advert switch off automatically the moment you self-exclude.</p></div><div class="action-row"><div></div><button class="listen-btn" type="button" onclick="event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button></div></div></details>
-          <details class="faq-item"><summary class="faq-question"><span class="faq-q-text">Q. Who is allowed to post adverts inside the provider advertising feed?</span><span class="faq-q-controls"><button class="listen-btn" type="button" onclick="event.preventDefault();event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button><span class="faq-icon">+</span></span></summary><div class="faq-answer"><div class="faq-a-text"><p>A. Only verified, licensed gambling providers. There is no customer social media feed to prevent profiling.</p></div><div class="action-row"><div></div><button class="listen-btn" type="button" onclick="event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button></div></div></details>
-          <details class="faq-item"><summary class="faq-question"><span class="faq-q-text">Q. Can a customer still access the app after they have self-excluded?</span><span class="faq-q-controls"><button class="listen-btn" type="button" onclick="event.preventDefault();event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button><span class="faq-icon">+</span></span></summary><div class="faq-answer"><div class="faq-a-text"><p>A. No. Once you self-exclude, access is locked out completely.</p></div><div class="action-row"><div></div><button class="listen-btn" type="button" onclick="event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button></div></div></details>
-          <details class="faq-item"><summary class="faq-question"><span class="faq-q-text">Q. What efforts reduce the risk of customers being profiled?</span><span class="faq-q-controls"><button class="listen-btn" type="button" onclick="event.preventDefault();event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button><span class="faq-icon">+</span></span></summary><div class="faq-answer"><div class="faq-a-text"><p>A. There is no customer social feed, and operator visibility into customer data is strictly limited to what is necessary.</p></div><div class="action-row"><div></div><button class="listen-btn" type="button" onclick="event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button></div></div></details>
-          <details class="faq-item"><summary class="faq-question"><span class="faq-q-text">Q. How does device-blocking software affect the National Gambling App?</span><span class="faq-q-controls"><button class="listen-btn" type="button" onclick="event.preventDefault();event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button><span class="faq-icon">+</span></span></summary><div class="faq-answer"><div class="faq-a-text"><p>A. It doesn't—protection operates at the account and platform level rather than relying on handset software.</p></div><div class="action-row"><div></div><button class="listen-btn" type="button" onclick="event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button></div></div></details>
-          <details class="faq-item"><summary class="faq-question"><span class="faq-q-text">Q. How would existing schemes like GamStop and GamProtect be affected?</span><span class="faq-q-controls"><button class="listen-btn" type="button" onclick="event.preventDefault();event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button><span class="faq-icon">+</span></span></summary><div class="faq-answer"><div class="faq-a-text"><p>A. If regulated gambling, adverts, and exclusion were housed in one place, a scheme like <strong>GamStop</strong> could work far more effectively without patching across disconnected databases. How <strong>GamProtect</strong> would fit in is still undecided.</p></div><div class="action-row"><div></div><button class="listen-btn" type="button" onclick="event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button></div></div></details>
-          <details class="faq-item"><summary class="faq-question"><span class="faq-q-text">Q. Does this concept work as both an app and a website?</span><span class="faq-q-controls"><button class="listen-btn" type="button" onclick="event.preventDefault();event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button><span class="faq-icon">+</span></span></summary><div class="faq-answer"><div class="faq-a-text"><p>A. Yes—the core concept works on both. The big difference is that an <strong>app ties directly to a physical device in your hands</strong>, whereas a website only runs inside a browser.</p><p>Having that direct link to the device adds practical advantages a website alone generally can't match.</p></div><div class="action-row"><div></div><button class="listen-btn" type="button" onclick="event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button></div></div></details>
-        </section>
-      </div>`;
-  }
-
-  function resetAllListenButtons() {
-    if (activeListenItem) { activeListenItem.querySelectorAll('.listen-btn').forEach(b => { b.classList.remove('speaking'); b.textContent = '🔊 Listen'; }); activeListenItem = null; }
-  }
-  function toggleReadFaq(btn) {
-    if (!("speechSynthesis" in window)) return alert("Text-to-speech not supported.");
-    const item = btn.closest(".faq-item");
-    const wasSame = activeListenItem === item && window.speechSynthesis.speaking;
-    window.speechSynthesis.cancel(); resetAllListenButtons();
-    if (wasSame) return;
-    const text = item.hasAttribute("open") ? item.querySelector(".faq-a-text").innerText : item.querySelector(".faq-q-text").innerText;
-    const u = new SpeechSynthesisUtterance(text); u.lang = "en-GB";
-    activeListenItem = item;
-    item.querySelectorAll('.listen-btn').forEach(b => { b.classList.add('speaking'); b.textContent = '⏹ Stop'; });
-    u.onend = u.onerror = () => { if (activeListenItem === item) resetAllListenButtons(); };
-    window.speechSynthesis.speak(u);
   }
 
   showAuthScreen('customer', 'login');
