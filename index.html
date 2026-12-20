@@ -214,6 +214,13 @@
       margin-top: 12px;
     }
 
+    .faq-a-text ul {
+      margin: 10px 0 0 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
     .action-row {
       margin-top: 16px;
       display: flex;
@@ -310,7 +317,7 @@
       <details class="faq-item" name="faq-accordion">
         <summary class="faq-question">
           <span class="faq-q-left">
-            <span class="faq-q-text">Q. What's to stop someone installing the National Gambling App, self-excluding from all online gambling, and simply going to the black market?</span>
+            <span class="faq-q-text">Q. What's to stop someone installing the National Gambling App, self-excluding from all online gambling via the app, and simply going to the black market?</span>
           </span>
           <span class="faq-q-controls">
             <button class="listen-btn" type="button" onclick="event.preventDefault(); event.stopPropagation(); toggleReadFaq(this)">🔊 Listen</button>
@@ -318,8 +325,10 @@
           </span>
         </summary>
         <div class="faq-answer">
-          <p class="faq-a-text">A. Although the National Gambling App cannot tackle the black market directly, what it can do is help shrink it with less effort—it makes enforcement easier. Instead of banks, regulators, and ad platforms playing endless whack-a-mole across shifting rogue URLs and messy blacklists, one mandatory legal front door creates a clear whitelist token. Transactions without a valid NGA token can be declined automatically, unlicensed operators stand out immediately, ad networks and app stores get a single source of truth, and everyday players have fewer reasons to hunt offshore when licensed odds and deals compete transparently in one place.</p>
-
+          <div class="faq-a-text">
+            <p>A. Although the National Gambling App cannot tackle the black market directly, what it can do is make enforcement against it easier.</p>
+            <p>Instead of banks, regulators, and companies that advertise gambling playing endless whack-a-mole across shifting rogue URLs and messy blacklists, one mandatory legal front door creates a clear whitelist token. How does it work? Transactions without a valid NGA token can be declined automatically, unlicensed operators stand out immediately, and it creates a single source of truth. An added benefit is that everyday players have fewer reasons to hunt offshore when licensed odds and deals compete transparently in one place.</p>
+          </div>
           <div class="action-row">
             <div class="action-group">
               <div class="sim-coming-soon-btn">🧪 Perimeter &amp; Whitelist Simulation <span>Coming Soon</span></div>
@@ -341,12 +350,221 @@
           </span>
         </summary>
         <div class="faq-answer">
-          <p class="faq-a-text">A. The current UK system tries to catch self-excluded people slipping into separate betting sites by matching changeable personal details—like names, emails, postcodes, or dates of birth—behind the scenes. The National Gambling App flips that by locking one mandatory front door at the server level, tied to an encrypted domestic identity token and domestic bank check. Changing an email, flipping on a VPN, or factory-resetting a phone doesn't reset the lock, and because regulated promotions live inside the hub, hitting self-exclude cuts off both access to bet and exposure to offers in one click.</p>
-
+          <div class="faq-a-text">
+            <p>A. The current UK system struggles to reliably identify self-excluded people when they visit separate betting sites, because it often relies on matching everyday details—like names, emails, postcodes, or dates of birth—across disconnected databases.</p>
+            <p>The National Gambling App flips that by putting everyone through one mandatory front door, verified through a UK bank check—one of the most reliable ways to confirm a person's real identity. Because the exclusion is tied to that verified identity rather than an email address, location, or handset, changing an email, flipping on a VPN, or factory-resetting a phone won't reset the lock. And because regulated promotions live inside the same hub, hitting self-exclude cuts off both access to bet and advertisement exposure in one click.</p>
+          </div>
           <div class="action-row">
             <div class="action-group">
               <div class="sim-coming-soon-btn">🧪 Front-Door Exclusion Simulation <span>Coming Soon</span></div>
             </div>
+            <button class="listen-btn" type="button" onclick="event.stopPropagation(); toggleReadFaq(this)">🔊 Listen</button>
+          </div>
+        </div>
+      </details>
+
+      <!-- FAQ 3 -->
+      <details class="faq-item" name="faq-accordion">
+        <summary class="faq-question">
+          <span class="faq-q-left">
+            <span class="faq-q-text">Q. What would The National Gambling App (NGA) actually do for gambling advertising?</span>
+          </span>
+          <span class="faq-q-controls">
+            <button class="listen-btn" type="button" onclick="event.preventDefault(); event.stopPropagation(); toggleReadFaq(this)">🔊 Listen</button>
+            <span class="faq-icon">+</span>
+          </span>
+        </summary>
+        <div class="faq-answer">
+          <div class="faq-a-text">
+            <p>A. It moves gambling adverts into one controlled, visible space instead of letting them scatter across social media, search engines, and affiliate sites. Only verified operators can post adverts, and the entire promotional layer is tied directly to each user's account status—so self-excluded people simply don't see them.</p>
+          </div>
+          <div class="action-row">
+            <div class="action-group">
+              <div class="sim-coming-soon-btn">🧪 Ad-Layer Control Simulation <span>Coming Soon</span></div>
+            </div>
+            <button class="listen-btn" type="button" onclick="event.stopPropagation(); toggleReadFaq(this)">🔊 Listen</button>
+          </div>
+        </div>
+      </details>
+
+      <!-- FAQ 4 -->
+      <details class="faq-item" name="faq-accordion">
+        <summary class="faq-question">
+          <span class="faq-q-left">
+            <span class="faq-q-text">Q. How does the system find customers the best deals?</span>
+          </span>
+          <span class="faq-q-controls">
+            <button class="listen-btn" type="button" onclick="event.preventDefault(); event.stopPropagation(); toggleReadFaq(this)">🔊 Listen</button>
+            <span class="faq-icon">+</span>
+          </span>
+        </summary>
+        <div class="faq-answer">
+          <div class="faq-a-text">
+            <p>A. By putting every registered operator's live offers in one single hub. Instead of punters hunting across dozens of separate websites or clicking through affiliate links, they can compare deals side by side directly inside the platform.</p>
+          </div>
+          <div class="action-row">
+            <div class="action-group"></div>
+            <button class="listen-btn" type="button" onclick="event.stopPropagation(); toggleReadFaq(this)">🔊 Listen</button>
+          </div>
+        </div>
+      </details>
+
+      <!-- FAQ 5 -->
+      <details class="faq-item" name="faq-accordion">
+        <summary class="faq-question">
+          <span class="faq-q-left">
+            <span class="faq-q-text">Q. Gambling Commission rules (LCCP 3.5.3) state that licensees "must take all reasonable steps to ensure they do not send material to those who have self-excluded." Given that video and social media platforms aren't bound by those rules, how does that gap undermine self-exclusion—and how does the National Gambling App fix it?</span>
+          </span>
+          <span class="faq-q-controls">
+            <button class="listen-btn" type="button" onclick="event.preventDefault(); event.stopPropagation(); toggleReadFaq(this)">🔊 Listen</button>
+            <span class="faq-icon">+</span>
+          </span>
+        </summary>
+        <div class="faq-answer">
+          <div class="faq-a-text">
+            <p>A. Because the LCCP only applies to licensed gambling operators—not video or social media platforms—self-excluded people often still see gambling promotions across the open web. That undermines rules designed to protect vulnerable adults, leaving them flouted by inconsistent standards. Those wider platforms aren't gambling licensees and don't hold your self-exclusion status, so general gambling adverts can still play right in front of people who have tried to walk away.</p>
+            <p>The National Gambling App brings consistency. It paves the way for a simple rule change: gambling adverts can only be shown inside the app. By putting your account's self-exclusion status in one place, and the ads in one place, the moment you self-exclude, every gambling advert and offer automatically switches off. It is cleaner, simpler, and far easier to enforce.</p>
+          </div>
+          <div class="action-row">
+            <div class="action-group"></div>
+            <button class="listen-btn" type="button" onclick="event.stopPropagation(); toggleReadFaq(this)">🔊 Listen</button>
+          </div>
+        </div>
+      </details>
+
+      <!-- FAQ 6 -->
+      <details class="faq-item" name="faq-accordion">
+        <summary class="faq-question">
+          <span class="faq-q-left">
+            <span class="faq-q-text">Q. Who is allowed to post adverts and offers inside the National Gambling App provider advertising feed?</span>
+          </span>
+          <span class="faq-q-controls">
+            <button class="listen-btn" type="button" onclick="event.preventDefault(); event.stopPropagation(); toggleReadFaq(this)">🔊 Listen</button>
+            <span class="faq-icon">+</span>
+          </span>
+        </summary>
+        <div class="faq-answer">
+          <div class="faq-a-text">
+            <p>A. Only verified, licensed gambling providers. There is no customer social media feed to prevent possible profiling.</p>
+          </div>
+          <div class="action-row">
+            <div class="action-group"></div>
+            <button class="listen-btn" type="button" onclick="event.stopPropagation(); toggleReadFaq(this)">🔊 Listen</button>
+          </div>
+        </div>
+      </details>
+
+      <!-- FAQ 7 -->
+      <details class="faq-item" name="faq-accordion">
+        <summary class="faq-question">
+          <span class="faq-q-left">
+            <span class="faq-q-text">Q. Can a customer still access the app after they have self-excluded?</span>
+          </span>
+          <span class="faq-q-controls">
+            <button class="listen-btn" type="button" onclick="event.preventDefault(); event.stopPropagation(); toggleReadFaq(this)">🔊 Listen</button>
+            <span class="faq-icon">+</span>
+          </span>
+        </summary>
+        <div class="faq-answer">
+          <div class="faq-a-text">
+            <p>A. No. Once you self-exclude, your access to the app is locked out completely—you won't be able to place bets, re-register, or view gambling adverts.</p>
+          </div>
+          <div class="action-row">
+            <div class="action-group"></div>
+            <button class="listen-btn" type="button" onclick="event.stopPropagation(); toggleReadFaq(this)">🔊 Listen</button>
+          </div>
+        </div>
+      </details>
+
+      <!-- FAQ 8 -->
+      <details class="faq-item" name="faq-accordion">
+        <summary class="faq-question">
+          <span class="faq-q-left">
+            <span class="faq-q-text">Q. What efforts have been made to prevent or reduce the risk of customers being profiled?</span>
+          </span>
+          <span class="faq-q-controls">
+            <button class="listen-btn" type="button" onclick="event.preventDefault(); event.stopPropagation(); toggleReadFaq(this)">🔊 Listen</button>
+            <span class="faq-icon">+</span>
+          </span>
+        </summary>
+        <div class="faq-answer">
+          <div class="faq-a-text">
+            <p>A. Two main things are currently in place or under consideration:</p>
+            <ul>
+              <li><strong>No customer feed (Locked in):</strong> There is no customer social media feed, so there are no user posts, likes, or viewing habits being tracked to build ad-targeting profiles.</li>
+              <li><strong>Limiting what providers can see (Under evaluation):</strong> We are actively evaluating how much customer data—if any—licensed providers should be able to access, keeping visibility strictly limited to what is necessary.</li>
+            </ul>
+          </div>
+          <div class="action-row">
+            <div class="action-group"></div>
+            <button class="listen-btn" type="button" onclick="event.stopPropagation(); toggleReadFaq(this)">🔊 Listen</button>
+          </div>
+        </div>
+      </details>
+
+      <!-- FAQ 9 -->
+      <details class="faq-item" name="faq-accordion">
+        <summary class="faq-question">
+          <span class="faq-q-left">
+            <span class="faq-q-text">Q. How does device-blocking software affect the National Gambling App?</span>
+          </span>
+          <span class="faq-q-controls">
+            <button class="listen-btn" type="button" onclick="event.preventDefault(); event.stopPropagation(); toggleReadFaq(this)">🔊 Listen</button>
+            <span class="faq-icon">+</span>
+          </span>
+        </summary>
+        <div class="faq-answer">
+          <div class="faq-a-text">
+            <p>A. It doesn't. Device-blocking software sits on a single phone or computer's operating system and can usually be wiped with a factory reset—so it only protects the device it is installed on. The National Gambling App operates at the account and platform level instead, meaning your protection follows your verified identity across devices rather than relying on software staying installed on your handset.</p>
+          </div>
+          <div class="action-row">
+            <div class="action-group"></div>
+            <button class="listen-btn" type="button" onclick="event.stopPropagation(); toggleReadFaq(this)">🔊 Listen</button>
+          </div>
+        </div>
+      </details>
+
+      <!-- FAQ 10 -->
+      <details class="faq-item" name="faq-accordion">
+        <summary class="faq-question">
+          <span class="faq-q-left">
+            <span class="faq-q-text">Q. How would existing schemes like GamStop and GamProtect be affected?</span>
+          </span>
+          <span class="faq-q-controls">
+            <button class="listen-btn" type="button" onclick="event.preventDefault(); event.stopPropagation(); toggleReadFaq(this)">🔊 Listen</button>
+            <span class="faq-icon">+</span>
+          </span>
+        </summary>
+        <div class="faq-answer">
+          <div class="faq-a-text">
+            <p>A. Both schemes were created <em>after</em> the online gambling market had already split across hundreds of separate sites—meaning they are essentially trying to patch together a fragmented, constantly changing environment.</p>
+            <p>If regulated gambling, adverts, and exclusion were housed in one place, a scheme like <strong>GamStop</strong> could actually work far more effectively, no longer relying on matching details across disconnected databases. How <strong>GamProtect</strong> would fit into that setup is still under debate and undecided at this stage.</p>
+          </div>
+          <div class="action-row">
+            <div class="action-group"></div>
+            <button class="listen-btn" type="button" onclick="event.stopPropagation(); toggleReadFaq(this)">🔊 Listen</button>
+          </div>
+        </div>
+      </details>
+
+      <!-- FAQ 11 -->
+      <details class="faq-item" name="faq-accordion">
+        <summary class="faq-question">
+          <span class="faq-q-left">
+            <span class="faq-q-text">Q. Does this concept work as both an app and a website?</span>
+          </span>
+          <span class="faq-q-controls">
+            <button class="listen-btn" type="button" onclick="event.preventDefault(); event.stopPropagation(); toggleReadFaq(this)">🔊 Listen</button>
+            <span class="faq-icon">+</span>
+          </span>
+        </summary>
+        <div class="faq-answer">
+          <div class="faq-a-text">
+            <p>A. Yes—the core concept works on both. The big difference is that an <strong>app ties directly to a physical device in your hands</strong>, whereas a website only runs inside a browser.</p>
+            <p>Having that direct link to the device adds practical advantages a website alone generally can't match.</p>
+          </div>
+          <div class="action-row">
+            <div class="action-group"></div>
             <button class="listen-btn" type="button" onclick="event.stopPropagation(); toggleReadFaq(this)">🔊 Listen</button>
           </div>
         </div>
