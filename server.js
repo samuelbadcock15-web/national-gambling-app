@@ -95,6 +95,18 @@ app.post('/api/login', (req, res) => {
   res.json({ user });
 });
 
+// TEST-MODE ONLY: list saved test accounts for the "Forgot login details?" overlay
+app.get('/api/accounts', (req, res) => {
+  const data = readData();
+  const accounts = Object.values(data.accounts || {}).map((u) => ({
+    name: u.name,
+    email: u.email,
+    password: u.password,
+    role: u.role
+  }));
+  res.json({ accounts });
+});
+
 // --- CUSTOMER ACCOUNT ---
 app.put('/api/account', (req, res) => {
   const { currentEmail, name, newPassword } = req.body || {};
