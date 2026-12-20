@@ -33,7 +33,6 @@
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: var(--font-sans); background: var(--bg-page); color: var(--text-primary); line-height: 1.55; min-height: 100vh; }
 
-    /* Header */
     header { background: var(--navy); color: #ffffff; padding: 14px 20px; border-bottom: 3px solid var(--blue); position: sticky; top: 0; z-index: 50; }
     .header-inner { max-width: 980px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
     .brand { display: flex; align-items: center; gap: 10px; cursor: pointer; }
@@ -41,7 +40,8 @@
     .brand-title { font-size: 1rem; font-weight: 700; }
     .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-    /* Buttons */
+    .construction-bar { background: var(--amber-bg); border-bottom: 2px solid var(--amber-border); color: #92400e; text-align: center; padding: 9px 16px; font-size: 0.84rem; font-weight: 600; }
+
     .btn { font-family: var(--font-sans); font-size: 0.875rem; font-weight: 600; padding: 9px 15px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; transition: 0.15s ease; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; }
     .btn-primary { background: var(--blue); color: #ffffff; }
     .btn-primary:hover { background: var(--blue-hover); }
@@ -71,12 +71,10 @@
     .card-title { font-size: 1.4rem; font-weight: 800; color: var(--text-primary); margin-bottom: 4px; }
     .card-subtitle { font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 18px; }
 
-    /* Separated Auth Tabs */
     .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; background: #e2e8f0; border: 1px solid #cbd5e1; border-radius: 10px; padding: 4px; margin-bottom: 20px; gap: 6px; }
     .auth-tab { background: transparent; border: 1px solid transparent; padding: 9px; font-size: 0.86rem; font-weight: 700; color: var(--text-secondary); border-radius: 7px; cursor: pointer; }
     .auth-tab.active { background: var(--navy); color: #ffffff; box-shadow: 0 2px 5px rgba(15, 41, 66, 0.25); }
 
-    /* Forms */
     .form-group { margin-bottom: 14px; }
     .form-group label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--text-primary); margin-bottom: 5px; }
     .form-control { width: 100%; padding: 9px 12px; font-size: 0.92rem; font-family: var(--font-sans); color: var(--text-primary); background: #ffffff; border: 1px solid var(--border-strong); border-radius: 8px; }
@@ -84,26 +82,31 @@
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
 
     .auth-footer { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); text-align: center; font-size: 0.84rem; color: var(--text-secondary); }
+    .forgot-row { margin-top: 12px; text-align: center; font-size: 0.83rem; }
     .msg-error { background: var(--danger-bg); border: 1px solid var(--danger-border); color: var(--danger); font-size: 0.83rem; padding: 9px 12px; border-radius: 8px; margin-bottom: 14px; }
     .msg-success { background: var(--emerald-bg); border: 1px solid #99f6e4; color: var(--emerald); font-size: 0.83rem; padding: 9px 12px; border-radius: 8px; margin-bottom: 14px; }
 
-    /* App Sub-Nav */
+    /* Modal Overlay */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 41, 66, 0.62); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
+    .modal-card { background: #fff; border-radius: 12px; max-width: 520px; width: 100%; max-height: 85vh; overflow-y: auto; padding: 22px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25); }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .modal-close { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-muted); line-height: 1; }
+    .saved-account-row { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-top: 10px; background: var(--bg-subtle); font-size: 0.84rem; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .saved-account-row code { background: #e2e8f0; padding: 1px 5px; border-radius: 4px; font-size: 0.82rem; }
+
     .portal-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
     .nav-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
     .balance-chip { background: var(--emerald-bg); border: 1px solid #99f6e4; color: var(--emerald); font-weight: 800; font-size: 0.88rem; padding: 6px 12px; border-radius: 8px; }
 
-    /* Tables */
     table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.88rem; }
     th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
     th { background: var(--bg-subtle); color: var(--text-secondary); font-weight: 700; font-size: 0.78rem; text-transform: uppercase; }
 
-    /* Stats Grid */
     .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 18px; }
     .stat-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; box-shadow: var(--shadow); }
     .stat-label { font-size: 0.76rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; }
     .stat-value { font-size: 1.55rem; font-weight: 800; color: var(--navy); }
 
-    /* Virtual Race Track */
     .race-track { position: relative; background: #ecfdf5; border: 2px solid #059669; border-radius: 10px; padding: 12px; margin: 14px 0; overflow: hidden; }
     .race-lane { position: relative; height: 38px; border-bottom: 1px dashed #a7f3d0; display: flex; align-items: center; }
     .race-lane:last-child { border-bottom: none; }
@@ -111,12 +114,10 @@
     .runner { position: absolute; left: 0; font-size: 1.35rem; transition: left 0.12s linear; white-space: nowrap; }
     .runner-label { font-size: 0.74rem; font-weight: 700; background: #fff; padding: 1px 5px; border-radius: 4px; border: 1px solid #d1fae5; margin-left: 4px; }
 
-    /* Venue grid */
     .venue-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-top: 12px; }
     .venue-card { display: block; padding: 14px; border: 1px solid var(--border); border-radius: 9px; text-decoration: none; color: var(--text-primary); font-weight: 700; background: var(--bg-subtle); }
     .venue-card:hover { border-color: var(--blue); }
 
-    /* Provider Builder */
     .builder-grid { display: grid; grid-template-columns: 1fr 220px; gap: 20px; align-items: start; }
     @media (max-width: 640px) { .builder-grid { grid-template-columns: 1fr; } }
     .tile-preview { width: 100%; height: 140px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 700; text-align: center; padding: 12px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1); }
@@ -140,19 +141,20 @@
   </div>
 </header>
 
+<div class="construction-bar">
+  🚧 <strong>Under Construction — Test Prototype Only:</strong> Features are still being built. Please do <strong>not</strong> enter real personal, password, or banking details.
+</div>
+
 <main id="app"></main>
+<div id="modal-root"></div>
 
 <script>
-  // =====================================================
-  // API HELPER (Uses server.js on localhost, else localStorage)
-  // =====================================================
   const STORAGE_KEY = 'nga_prototype_data_v1';
+  const SESSION_KEY = 'nga_active_user_v1';
 
   function getLocalData() {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      try { return JSON.parse(raw); } catch (e) {}
-    }
+    if (raw) { try { return JSON.parse(raw); } catch (e) {} }
     return {
       accounts: {},
       bets: [],
@@ -164,30 +166,39 @@
   }
   function saveLocalData(d) { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); }
 
-  async function api(url, method = 'GET', body = null) {
-    const isLocalHost = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
-    if (!isLocalHost) {
-      return localFallback(url, method, body);
-    }
-
-    const opts = { method, headers: { 'Content-Type': 'application/json' } };
-    if (body) opts.body = JSON.stringify(body);
-    const res = await fetch(url, opts);
-    const text = await res.text();
-
-    let json;
+  function saveSession(user) {
+    currentUser = user;
+    if (user) sessionStorage.setItem(SESSION_KEY, JSON.stringify(user));
+    else sessionStorage.removeItem(SESSION_KEY);
+  }
+  function loadSession() {
     try {
-      json = JSON.parse(text);
-    } catch {
-      throw new Error('Server returned a non-JSON response. Make sure server.js is running.');
-    }
+      const raw = sessionStorage.getItem(SESSION_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch { return null; }
+  }
 
-    if (!res.ok) throw new Error(json.error || 'Request failed');
-    return json;
+  async function api(url, method = 'GET', body = null) {
+    try {
+      const opts = { method, headers: { 'Content-Type': 'application/json' } };
+      if (body) opts.body = JSON.stringify(body);
+      const res = await fetch(url, opts);
+      const text = await res.text();
+      let json;
+      try { json = JSON.parse(text); } catch { return localFallback(url, method, body); }
+      if (!res.ok) throw new Error(json.error || 'Request failed');
+      return json;
+    } catch (err) {
+      if (err instanceof TypeError) return localFallback(url, method, body);
+      throw err;
+    }
   }
 
   function localFallback(url, method, body) {
     const data = getLocalData();
+    if (url === '/api/accounts' && method === 'GET') {
+      return { accounts: Object.values(data.accounts || {}) };
+    }
     if (url === '/api/register' && method === 'POST') {
       const email = body.email.trim().toLowerCase();
       if (data.accounts[email]) throw new Error('A test account with that email already exists.');
@@ -249,13 +260,13 @@
     return {};
   }
 
-  // --- GLOBAL STATE ---
   let currentUser = null;
   let selectedEmoji = "🎰";
   let lastDeals = [];
 
   const app = document.getElementById("app");
   const headerActions = document.getElementById("header-actions");
+  const modalRoot = document.getElementById("modal-root");
 
   const categories = {
     esport: { label: "eSports", venues: ["CS2 Arena", "Dota 2 Pro", "LoL LEC", "FIFA eCup"] },
@@ -272,8 +283,12 @@
 
   function setHeader(html) { headerActions.innerHTML = html; }
 
+  function escapeHtml(str) {
+    return String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  }
+
   // =====================================================
-  // 1. UNIFIED AUTH SCREEN
+  // 1. UNIFIED AUTH SCREEN + FORGOT LOGIN OVERLAY
   // =====================================================
   function showAuthScreen(role = "customer", mode = "login", errorMsg = "") {
     const isProvider = role === "provider";
@@ -283,7 +298,7 @@
     app.innerHTML = `
       <div class="auth-wrapper">
         <div class="test-banner">
-          <strong>Prototype / Test Mode — Do Not Enter Real Details:</strong> Data entered here may be stored on a test server. Please <strong>do not</strong> enter real names, emails, passwords, or banking info—use fake test details only. At this stage, on a public web-hosting site, we cannot guarantee the safety of any information you choose to enter.
+          <strong>Prototype / Test Mode — Do Not Enter Real Details:</strong> Data entered here may be stored on a test server. Please <strong>do not</strong> enter real names, emails, passwords, or banking info—use fake test details only.
         </div>
         <div class="card">
           <span class="role-pill ${isProvider ? 'role-pill--provider' : 'role-pill--customer'}">${isProvider ? 'Provider Portal' : 'Customer Portal'}</span>
@@ -295,7 +310,7 @@
             <button class="auth-tab ${isRegister ? 'active' : ''}" onclick="showAuthScreen('${role}','register')">Register</button>
           </div>
 
-          ${errorMsg ? `<div class="msg-error">${errorMsg}</div>` : ''}
+          ${errorMsg ? `<div class="msg-error">${escapeHtml(errorMsg)}</div>` : ''}
 
           <form onsubmit="handleAuth(event,'${role}','${mode}')">
             ${isRegister ? `
@@ -314,6 +329,11 @@
             <button class="btn btn-primary btn-block" type="submit">${isRegister ? `Register as ${isProvider ? 'Provider' : 'Customer'}` : `Sign In as ${isProvider ? 'Provider' : 'Customer'}`}</button>
           </form>
 
+          ${!isRegister ? `
+            <div class="forgot-row">
+              <button type="button" class="link-btn" onclick="openForgotModal()">Forgot login details?</button>
+            </div>` : ''}
+
           <div class="auth-footer">
             ${isProvider
               ? `Customer looking to bet? <button class="link-btn" onclick="showAuthScreen('customer','login')">Sign in as a Customer</button>`
@@ -324,6 +344,59 @@
     `;
   }
 
+  async function openForgotModal() {
+    let accounts = [];
+    try {
+      const res = await api('/api/accounts', 'GET');
+      if (Array.isArray(res.accounts)) accounts = res.accounts;
+    } catch {
+      accounts = Object.values(getLocalData().accounts || {});
+    }
+
+    const listHtml = accounts.length === 0
+      ? `<p style="font-size:0.88rem; color:var(--text-muted); margin-top:10px;">No test accounts are saved yet. Register one first (using fake details).</p>`
+      : accounts.map(acc => `
+          <div class="saved-account-row">
+            <div>
+              <strong>${escapeHtml(acc.name || 'Test User')}</strong>
+              <span class="role-pill ${acc.role === 'provider' ? 'role-pill--provider' : 'role-pill--customer'}" style="margin:0 0 0 6px;">${escapeHtml(acc.role || 'customer')}</span>
+              <div style="margin-top:4px;">Email: <code>${escapeHtml(acc.email)}</code></div>
+              <div style="margin-top:2px;">Password: <code>${escapeHtml(acc.password || '(not stored)')}</code></div>
+            </div>
+            ${acc.password ? `<button class="btn btn-primary btn-sm" onclick="fillAndLogin('${escapeHtml(acc.email)}','${escapeHtml(acc.password)}','${escapeHtml(acc.role || 'customer')}')">Fill &amp; Sign In</button>` : ''}
+          </div>
+        `).join('');
+
+    modalRoot.innerHTML = `
+      <div class="modal-backdrop" onclick="if(event.target===this) closeForgotModal()">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h2 style="font-size:1.12rem; font-weight:800;">Saved Test Login Details</h2>
+            <button class="modal-close" type="button" onclick="closeForgotModal()" aria-label="Close">&times;</button>
+          </div>
+          <div class="test-banner" style="margin-bottom:10px;">
+            <strong>Test Mode Only:</strong> This helper overlay only exists while the app is under construction so testers can recover fake logins.
+          </div>
+          ${listHtml}
+        </div>
+      </div>
+    `;
+  }
+
+  function closeForgotModal() { modalRoot.innerHTML = ''; }
+
+  async function fillAndLogin(email, password, role) {
+    closeForgotModal();
+    try {
+      const res = await api('/api/login', 'POST', { email, password });
+      saveSession(res.user);
+      if (currentUser.role === 'provider') showProviderDashboard('overview');
+      else showCustomerDashboard('bet');
+    } catch (err) {
+      showAuthScreen(role, 'login', err.message);
+    }
+  }
+
   async function handleAuth(e, role, mode) {
     e.preventDefault();
     const email = document.getElementById('auth-email').value.trim();
@@ -332,10 +405,10 @@
       if (mode === 'register') {
         const name = document.getElementById('auth-name').value.trim();
         const res = await api('/api/register', 'POST', { name, email, password, role });
-        currentUser = res.user;
+        saveSession(res.user);
       } else {
         const res = await api('/api/login', 'POST', { email, password });
-        currentUser = res.user;
+        saveSession(res.user);
       }
       if (currentUser.role === 'provider') showProviderDashboard('overview');
       else showCustomerDashboard('bet');
@@ -345,7 +418,7 @@
   }
 
   function signOut() {
-    currentUser = null;
+    saveSession(null);
     showAuthScreen('customer', 'login');
   }
 
@@ -374,7 +447,7 @@
     app.innerHTML = `
       <div class="portal-bar">
         <div>
-          <h1 class="card-title">Welcome, ${currentUser.name}</h1>
+          <h1 class="card-title">Welcome, ${escapeHtml(currentUser.name)}</h1>
           <p style="font-size:0.86rem; color:var(--text-muted);">Test balance: <strong>£${Number(currentUser.balance || 0).toFixed(2)}</strong></p>
         </div>
         <div class="nav-tabs">
@@ -430,8 +503,7 @@
 
   function updateVenueDropdown() {
     const key = document.getElementById('cat-select').value;
-    const venueSel = document.getElementById('venue-select');
-    venueSel.innerHTML = categories[key].venues.map(v => `<option>${v}</option>`).join('');
+    document.getElementById('venue-select').innerHTML = categories[key].venues.map(v => `<option>${v}</option>`).join('');
     document.getElementById('deals-area').innerHTML = '';
     document.getElementById('race-area').innerHTML = '';
   }
@@ -521,18 +593,10 @@
         const payout = won ? Math.round(stake * odds * 100) / 100 : 0;
         try {
           const res = await api('/api/bets', 'POST', {
-            email: currentUser.email,
-            category: categories[catKey].label,
-            venue,
-            time,
-            operator,
-            odds,
-            stake,
-            winner: winner.name,
-            result: won ? 'Won' : 'Lost',
-            payout
+            email: currentUser.email, category: categories[catKey].label, venue, time, operator, odds, stake,
+            winner: winner.name, result: won ? 'Won' : 'Lost', payout
           });
-          currentUser = res.user;
+          saveSession(res.user);
           setHeader(`
             <span class="balance-chip">£${Number(currentUser.balance).toFixed(2)}</span>
             <a class="btn btn-header" href="faq.html">FAQ</a>
@@ -543,7 +607,7 @@
             ? `<div class="msg-success">Winner: ${winner.name}! You won <strong>£${payout.toFixed(2)}</strong>. New balance: <strong>£${currentUser.balance.toFixed(2)}</strong>.</div>`
             : `<div class="msg-error">Winner: ${winner.name}. Better luck next time. New balance: <strong>£${currentUser.balance.toFixed(2)}</strong>.</div>`;
         } catch (err) {
-          document.getElementById('race-result').innerHTML = `<div class="msg-error">${err.message}</div>`;
+          document.getElementById('race-result').innerHTML = `<div class="msg-error">${escapeHtml(err.message)}</div>`;
         }
       }
     }, 120);
@@ -556,18 +620,9 @@
           <h2 style="font-size:1.05rem; margin-bottom:12px;">Account Details</h2>
           <div id="account-msg"></div>
           <form onsubmit="saveAccountDetails(event)">
-            <div class="form-group">
-              <label>Display Name</label>
-              <input class="form-control" id="acc-name" value="${currentUser.name}" required />
-            </div>
-            <div class="form-group">
-              <label>Email (read-only)</label>
-              <input class="form-control" value="${currentUser.email}" disabled />
-            </div>
-            <div class="form-group">
-              <label>New Password (optional)</label>
-              <input class="form-control" id="acc-pass" type="password" placeholder="Leave blank to keep current" />
-            </div>
+            <div class="form-group"><label>Display Name</label><input class="form-control" id="acc-name" value="${escapeHtml(currentUser.name)}" required /></div>
+            <div class="form-group"><label>Email (read-only)</label><input class="form-control" value="${escapeHtml(currentUser.email)}" disabled /></div>
+            <div class="form-group"><label>New Password (optional)</label><input class="form-control" id="acc-pass" type="password" placeholder="Leave blank to keep current" /></div>
             <button class="btn btn-primary btn-sm" type="submit">Save Changes</button>
           </form>
         </div>
@@ -576,10 +631,7 @@
           <h2 style="font-size:1.05rem; margin-bottom:12px;">Deposit (Test Funds Only)</h2>
           <div id="deposit-msg"></div>
           <p style="font-size:0.86rem; color:var(--text-secondary); margin-bottom:12px;">Current test balance: <strong>£${Number(currentUser.balance || 0).toFixed(2)}</strong></p>
-          <div class="form-group">
-            <label>Amount (£)</label>
-            <input class="form-control" id="deposit-amt" type="number" min="1" max="1000" value="20" />
-          </div>
+          <div class="form-group"><label>Amount (£)</label><input class="form-control" id="deposit-amt" type="number" min="1" max="1000" value="20" /></div>
           <button class="btn btn-success btn-sm" onclick="makeDeposit()">Add Test Funds</button>
         </div>
       </div>
@@ -611,10 +663,10 @@
     const newPassword = document.getElementById('acc-pass').value;
     try {
       const res = await api('/api/account', 'PUT', { currentEmail: currentUser.email, name, newPassword });
-      currentUser = res.user;
+      saveSession(res.user);
       document.getElementById('account-msg').innerHTML = `<div class="msg-success">Account updated.</div>`;
     } catch (err) {
-      document.getElementById('account-msg').innerHTML = `<div class="msg-error">${err.message}</div>`;
+      document.getElementById('account-msg').innerHTML = `<div class="msg-error">${escapeHtml(err.message)}</div>`;
     }
   }
 
@@ -622,10 +674,10 @@
     const amount = Number(document.getElementById('deposit-amt').value);
     try {
       const res = await api('/api/deposit', 'POST', { email: currentUser.email, amount });
-      currentUser = res.user;
+      saveSession(res.user);
       showCustomerDashboard('account');
     } catch (err) {
-      document.getElementById('deposit-msg').innerHTML = `<div class="msg-error">${err.message}</div>`;
+      document.getElementById('deposit-msg').innerHTML = `<div class="msg-error">${escapeHtml(err.message)}</div>`;
     }
   }
 
@@ -651,8 +703,7 @@
         <div class="card">
           <h2 style="font-size:1.05rem; margin-bottom:8px;">Operator Summary</h2>
           <p style="font-size:0.9rem; color:var(--text-secondary);">Registered test customers on the network: <strong>${stats.registeredCustomers}</strong>. Publish adverts in the <strong>Advert Builder</strong> to appear in the live feed.</p>
-        </div>
-      `;
+        </div>`;
     } else if (tab === 'builder') {
       bodyHtml = renderProviderBuilder();
     } else {
@@ -664,7 +715,7 @@
       <div class="portal-bar">
         <div>
           <h1 class="card-title">Provider Portal</h1>
-          <p style="font-size:0.86rem; color:var(--text-muted);">Operator: <strong>${currentUser.name}</strong></p>
+          <p style="font-size:0.86rem; color:var(--text-muted);">Operator: <strong>${escapeHtml(currentUser.name)}</strong></p>
         </div>
         <div class="nav-tabs">
           <button class="btn btn-sm ${tab==='overview'?'btn-primary':'btn-secondary'}" onclick="showProviderDashboard('overview')">Dashboard</button>
@@ -683,14 +734,8 @@
         <div class="builder-grid">
           <div>
             <h2 style="font-size:1.05rem; margin-bottom:12px;">Create Provider Feed Advert</h2>
-            <div class="form-group">
-              <label>Offer Title</label>
-              <input class="form-control" id="ad-title" type="text" placeholder="e.g. Enhanced Odds on Saturday Football" oninput="updateAdPreview()" />
-            </div>
-            <div class="form-group">
-              <label>Icon</label>
-              <div class="emoji-grid">${emojis.map(e => `<button type="button" class="emoji-btn ${e===selectedEmoji?'selected':''}" onclick="selectAdEmoji('${e}',this)">${e}</button>`).join('')}</div>
-            </div>
+            <div class="form-group"><label>Offer Title</label><input class="form-control" id="ad-title" type="text" placeholder="e.g. Enhanced Odds on Saturday Football" oninput="updateAdPreview()" /></div>
+            <div class="form-group"><label>Icon</label><div class="emoji-grid">${emojis.map(e => `<button type="button" class="emoji-btn ${e===selectedEmoji?'selected':''}" onclick="selectAdEmoji('${e}',this)">${e}</button>`).join('')}</div></div>
             <div style="display:flex; gap:18px; margin-bottom:16px;">
               <div><label style="font-size:0.8rem; font-weight:600;">Background</label><br><input type="color" id="ad-bg" value="#0f2942" onchange="updateAdPreview()" /></div>
               <div><label style="font-size:0.8rem; font-weight:600;">Text Colour</label><br><input type="color" id="ad-color" value="#ffffff" onchange="updateAdPreview()" /></div>
@@ -742,16 +787,24 @@
         <p style="font-size:0.84rem; color:var(--text-muted); margin-top:2px;">${isProvider ? 'All live operator adverts.' : 'Offers posted by verified licensed operators.'}</p>
         ${feed.map(item => `
           <div class="feed-card">
-            <div class="feed-header"><strong>${item.provider}</strong><span style="font-size:0.78rem; color:var(--text-muted);">${item.time}</span></div>
+            <div class="feed-header"><strong>${escapeHtml(item.provider)}</strong><span style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(item.time)}</span></div>
             <div class="tile-preview" style="height:100px; background:${item.bg}; color:${item.color};">
-              <div style="font-size:1.5rem; margin-bottom:4px;">${item.emoji}</div><div>${item.title}</div>
+              <div style="font-size:1.5rem; margin-bottom:4px;">${item.emoji}</div><div>${escapeHtml(item.title)}</div>
             </div>
             <div class="feed-stats"><span>Likes: ${item.likes}</span><span>Views: ${item.views}</span></div>
           </div>`).join('')}
       </div>`;
   }
 
-  showAuthScreen('customer', 'login');
+  // Restore session if returning from FAQ or refreshing the tab
+  const savedUser = loadSession();
+  if (savedUser && savedUser.email) {
+    currentUser = savedUser;
+    if (currentUser.role === 'provider') showProviderDashboard('overview');
+    else showCustomerDashboard('bet');
+  } else {
+    showAuthScreen('customer', 'login');
+  }
 </script>
 </body>
 </html>
