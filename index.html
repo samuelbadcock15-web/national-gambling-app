@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>National Gambling App (NGA) — FAQs</title>
+  <style>
+    :root {
+      --bg-base: #040711;
+      --bg-card: rgba(9, 14, 26, 0.92);
+      --bg-item: rgba(15, 23, 42, 0.85);
+      --border-subtle: rgba(148, 163, 184, 0.25);
+      --border-amber: rgba(245, 158, 11, 0.55);
+      --border-cyan: rgba(6, 182, 212, 0.45);
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --amber: #f59e0b;
+      --amber-light: #fde68a;
+      --cyan: #06b6d4;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 0%, rgba(245, 158, 11, 0.12), var(--bg-base) 65%);
+      font-family: var(--font-sans);
+      color: var(--text-primary);
+      line-height: 1.6;
+      padding: 34px 16px 60px;
+    }
+
+    .container {
+      width: min(860px, 100%);
+      margin: 0 auto;
+    }
+
+    .hero-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-amber);
+      border-radius: 20px;
+      padding: 28px 28px;
+      margin-bottom: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75), inset 0 0 28px rgba(245, 158, 11, 0.06);
+    }
+
+    .hero-title {
+      font-size: clamp(1.35rem, 3.2vw, 1.85rem);
+      font-weight: 900;
+      color: var(--amber-light);
+      letter-spacing: 0.01em;
+      line-height: 1.25;
+      margin-bottom: 8px;
+    }
+
+    .hero-subtitle {
+      font-size: 0.94rem;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+
+    .sim-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(148, 163, 184, 0.15);
+    }
+
+    .sim-btn {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      text-decoration: none;
+      padding: 10px 16px;
+      border-radius: 11px;
+      transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+    }
+
+    .sim-btn-main {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+
+    .sim-btn--customer {
+      border-color: rgba(6, 182, 212, 0.45);
+      color: #67e8f9;
+    }
+
+    .sim-btn--customer:hover {
+      border-color: var(--cyan);
+      background: rgba(6, 182, 212, 0.14);
+      color: #cffafe;
+    }
+
+    .sim-btn:active {
+      transform: scale(0.97);
+    }
+
+    .section-heading {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin: 28px 0 12px 4px;
+    }
+
+    .section-heading:first-of-type {
+      margin-top: 6px;
+    }
+
+    .faq-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .faq-item {
+      background: var(--bg-item);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      overflow: hidden;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .faq-item:hover {
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+
+    .faq-item[open] {
+      border-color: var(--border-amber);
+    }
+
+    .faq-question {
+      list-style: none;
+      cursor: pointer;
+      padding: 15px 18px;
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: var(--amber-light);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .faq-question::-webkit-details-marker {
+      display: none;
+    }
+
+    .faq-q-left {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .faq-q-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .faq-icon {
+      font-family: var(--font-mono);
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: var(--amber);
+      flex-shrink: 0;
+      transition: transform 0.2s ease;
+    }
+
+    .faq-item[open] .faq-icon {
+      transform: rotate(45deg);
+    }
+
+    .faq-item[open] .faq-q-controls .listen-btn {
+      display: none;
+    }
+
+    .faq-answer {
+      padding: 14px 20px 20px;
+      font-size: 0.94rem;
+      color: var(--text-secondary);
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .faq-a-text p + p {
+      margin-top: 12px;
+    }
+
+    .action-row {
+      margin-top: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .action-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .listen-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(6, 182, 212, 0.14);
+      border: 1px solid rgba(6, 182, 212, 0.45);
+      color: #67e8f9;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 800;
+      padding: 6px 12px;
+      border-radius: 9px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .listen-btn:hover {
+      background: rgba(6, 182, 212, 0.25);
+      border-color: var(--cyan);
+    }
+
+    .listen-btn:active {
+      transform: scale(0.96);
+    }
+
+    .listen-btn.speaking {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: var(--amber);
+      color: var(--amber-light);
+    }
+
+    .sim-coming-soon-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px dashed rgba(245, 158, 11, 0.45);
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 9px;
+      cursor: default;
+      user-select: none;
+    }
+
+    .sim-coming-soon-btn span {
+      color: var(--amber-light);
+      font-weight: 800;
+      text-transform: uppercase;
+      font-size: 0.68rem;
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+
+  <main class="container">
+    <header class="hero-card">
+      <h1 class="hero-title">National Gambling App (NGA) — FAQs</h1>
+      <p class="hero-subtitle">Click any question to expand the answer, or press Listen to read aloud.</p>
+      <div class="sim-bar">
+        <a class="sim-btn sim-btn--customer" href="https://YOUR-MAIN-SITE-URL-HERE" target="_blank" rel="noopener noreferrer">
+          <span class="sim-btn-main">🏠 Main Site</span>
+        </a>
+      </div>
+    </header>
+
+    <h2 class="section-heading" id="questions-section">Frequently Asked Questions</h2>
+    <section class="faq-list" id="faqList">
+
+      <!-- FAQ 1 -->
+      <details class="faq-item" name="faq-accordion">
+        <summary class="faq-question">
+          <span class="faq-q-left">
+            <span class="faq-q-text">Q. What's to stop someone installing the National Gambling App, self-excluding from all online gambling, and simply going to the black market?</span>
+          </span>
+          <span class="faq-q-controls">
+            <button class="listen-btn" type="button" onclick="event.preventDefault(); event.stopPropagation(); toggleReadFaq(this)">🔊 Listen</button>
+            <span class="faq-icon">+</span>
+          </span>
+        </summary>
+        <div class="faq-answer">
+          <p class="faq-a-text">A. Although the National Gambling App cannot tackle the black market directly, what it can do is help shrink it with less effort—it makes enforcement easier. Instead of banks, regulators, and ad platforms playing endless whack-a-mole across shifting rogue URLs and messy blacklists, one mandatory legal front door creates a clear whitelist token. Transactions without a valid NGA token can be declined automatically, unlicensed operators stand out immediately, ad networks and app stores get a single source of truth, and everyday players have fewer reasons to hunt offshore when licensed odds and deals compete transparently in one place.</p>
+
+          <div class="action-row">
+            <div class="action-group">
+              <div class="sim-coming-soon-btn">🧪 Perimeter &amp; Whitelist Simulation <span>Coming Soon</span></div>
+            </div>
+            <button class="listen-btn" type="button" onclick="event.stopPropagation(); toggleReadFaq(this)">🔊 Listen</button>
+          </div>
+        </div>
+      </details>
+
+      <!-- FAQ 2 -->
+      <details class="faq-item" name="faq-accordion">
+        <summary class="faq-question">
+          <span class="faq-q-left">
+            <span class="faq-q-text">Q. How does the National Gambling App improve the UK's online self-exclusion process?</span>
+          </span>
+          <span class="faq-q-controls">
+            <button class="listen-btn" type="button" onclick="event.preventDefault(); event.stopPropagation(); toggleReadFaq(this)">🔊 Listen</button>
+            <span class="faq-icon">+</span>
+          </span>
+        </summary>
+        <div class="faq-answer">
+          <p class="faq-a-text">A. The current UK system tries to catch self-excluded people slipping into separate betting sites by matching changeable personal details—like names, emails, postcodes, or dates of birth—behind the scenes. The National Gambling App flips that by locking one mandatory front door at the server level, tied to an encrypted domestic identity token and domestic bank check. Changing an email, flipping on a VPN, or factory-resetting a phone doesn't reset the lock, and because regulated promotions live inside the hub, hitting self-exclude cuts off both access to bet and exposure to offers in one click.</p>
+
+          <div class="action-row">
+            <div class="action-group">
+              <div class="sim-coming-soon-btn">🧪 Front-Door Exclusion Simulation <span>Coming Soon</span></div>
+            </div>
+            <button class="listen-btn" type="button" onclick="event.stopPropagation(); toggleReadFaq(this)">🔊 Listen</button>
+          </div>
+        </div>
+      </details>
+
+    </section>
+  </main>
+
+  <script>
+    let activeListenItem = null;
+
+    document.querySelectorAll('.faq-item').forEach((detailsEl) => {
+      detailsEl.addEventListener('toggle', () => {
+        if (detailsEl.open) {
+          document.querySelectorAll('.faq-item[open]').forEach((otherEl) => {
+            if (otherEl !== detailsEl) {
+              otherEl.removeAttribute('open');
+            }
+          });
+        } else if (activeListenItem === detailsEl && 'speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          resetAllListenButtons();
+        }
+      });
+    });
+
+    function setItemListenState(item, isSpeaking) {
+      if (!item) return;
+      item.querySelectorAll('.listen-btn').forEach((btn) => {
+        btn.classList.toggle('speaking', isSpeaking);
+        btn.textContent = isSpeaking ? '⏹ Stop' : '🔊 Listen';
+      });
+    }
+
+    function resetAllListenButtons() {
+      if (activeListenItem) {
+        setItemListenState(activeListenItem, false);
+        activeListenItem = null;
+      }
+      document.querySelectorAll('.faq-item .listen-btn').forEach((btn) => {
+        btn.classList.remove('speaking');
+        btn.textContent = '🔊 Listen';
+      });
+    }
+
+    function toggleReadFaq(btn) {
+      if (!('speechSynthesis' in window)) {
+        alert('Sorry, text-to-speech is not supported in this browser.');
+        return;
+      }
+
+      const item = btn.closest('.faq-item');
+      if (!item) return;
+
+      const wasSpeakingThis = activeListenItem === item && window.speechSynthesis.speaking;
+      window.speechSynthesis.cancel();
+      resetAllListenButtons();
+
+      if (wasSpeakingThis) return;
+
+      const qEl = item.querySelector('.faq-q-text');
+      const aEl = item.querySelector('.faq-a-text');
+      const qText = (qEl ? qEl.innerText : '') || '';
+      const aText = (aEl ? aEl.innerText : '') || '';
+
+      const cleanQ = qText.replace(/^(Q\.|Scenario:)\s*/i, '').trim();
+      const cleanA = aText.replace(/^\s*A\.\s*/i, '').trim();
+
+      const isExpanded = item.hasAttribute('open');
+      const speechText = isExpanded ? cleanA : cleanQ;
+      if (!speechText) return;
+
+      const utterance = new SpeechSynthesisUtterance(speechText);
+      utterance.lang = 'en-GB';
+      utterance.rate = 0.98;
+
+      activeListenItem = item;
+      setItemListenState(item, true);
+
+      utterance.onend = () => {
+        if (activeListenItem === item) {
+          setItemListenState(item, false);
+          activeListenItem = null;
+        }
+      };
+      utterance.onerror = () => {
+        if (activeListenItem === item) {
+          setItemListenState(item, false);
+          activeListenItem = null;
+        }
+      };
+
+      window.speechSynthesis.speak(utterance);
+    }
+
+    window.addEventListener('beforeunload', () => {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    });
+  </script>
+
+</body>
+</html>
