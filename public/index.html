@@ -87,15 +87,39 @@
     .msg-error { background: var(--danger-bg); border: 1px solid var(--danger-border); color: var(--danger); font-size: 0.83rem; padding: 9px 12px; border-radius: 8px; margin-bottom: 14px; }
     .msg-success { background: var(--emerald-bg); border: 1px solid #99f6e4; color: var(--emerald); font-size: 0.83rem; padding: 9px 12px; border-radius: 8px; margin-bottom: 14px; }
 
-    /* Cookie Consent Modal */
-    .cookie-backdrop { position: fixed; inset: 0; background: rgba(10, 15, 25, 0.72); display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 200; }
-    .cookie-card { background: #dc0000; color: #ffffff; max-width: 520px; width: 100%; border-radius: 10px; padding: 30px 28px; box-shadow: 0 22px 54px rgba(0, 0, 0, 0.45); }
-    .cookie-card h2 { font-size: 1.75rem; font-weight: 700; margin-bottom: 12px; letter-spacing: -0.01em; }
-    .cookie-card p { font-size: 1.02rem; line-height: 1.5; margin-bottom: 24px; color: rgba(255, 255, 255, 0.96); }
-    .cookie-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    .cookie-btn { background: #ffffff; color: #111827; border: none; border-radius: 6px; padding: 13px 16px; font-size: 0.92rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
+    /* Bottom-right docked Cookie Banner */
+    .cookie-backdrop {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      width: min(400px, calc(100vw - 32px));
+      z-index: 200;
+      pointer-events: auto;
+    }
+    .cookie-card {
+      background: #dc0000;
+      color: #ffffff;
+      width: 100%;
+      border-radius: 6px;
+      padding: 22px 22px 20px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+    }
+    .cookie-card h2 { font-size: 1.35rem; font-weight: 700; margin-bottom: 8px; letter-spacing: -0.01em; }
+    .cookie-card p { font-size: 0.88rem; line-height: 1.45; margin-bottom: 18px; color: rgba(255, 255, 255, 0.96); }
+    .cookie-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .cookie-btn {
+      background: #ffffff;
+      color: #111827;
+      border: none;
+      border-radius: 4px;
+      padding: 10px 12px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
     .cookie-btn:hover { background: #f1f5f9; }
-    @media (max-width: 520px) { .cookie-actions { grid-template-columns: 1fr; } }
 
     /* X-style Profile Card (blank grey defaults, full-height framing) */
     .x-profile-card { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); margin-bottom: 18px; }
@@ -217,13 +241,13 @@
       return;
     }
     root.innerHTML = `
-      <div class="cookie-backdrop" role="dialog" aria-modal="true" aria-labelledby="cookie-title">
+      <div class="cookie-backdrop" role="dialog" aria-labelledby="cookie-title">
         <div class="cookie-card">
           <h2 id="cookie-title">This website uses cookies.</h2>
           <p>We use cookies to analyze website traffic and optimize your website experience. By accepting our use of cookies, your data will be aggregated with all other user data.</p>
           <div class="cookie-actions">
-            <button type="button" class="cookie-btn" onclick="handleCookieChoice('declined')">Decline</button>
             <button type="button" class="cookie-btn" onclick="handleCookieChoice('accepted')">Accept</button>
+            <button type="button" class="cookie-btn" onclick="handleCookieChoice('declined')">Decline</button>
           </div>
         </div>
       </div>
