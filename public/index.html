@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>National Gambling App (NGA)</title>
+  <title>FAQ — National Gambling App (NGA)</title>
   <style>
     :root {
       --bg-page: #f4f6f9;
@@ -13,18 +13,11 @@
       --border-strong: #bcccdc;
       --text-primary: #102a43;
       --text-secondary: #486581;
-      --text-muted: #627d98;
       --navy: #0f2942;
       --blue: #0b5ed7;
-      --blue-hover: #094db1;
-      --emerald: #0f766e;
-      --emerald-bg: #f0fdfa;
       --amber: #b45309;
       --amber-bg: #fffbeb;
       --amber-border: #fcd34d;
-      --danger: #b91c1c;
-      --danger-bg: #fef2f2;
-      --danger-border: #fecaca;
       --radius: 12px;
       --shadow: 0 4px 18px rgba(16, 42, 67, 0.06);
       --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -35,109 +28,50 @@
 
     header { background: var(--navy); color: #ffffff; padding: 14px 20px; border-bottom: 3px solid var(--blue); position: sticky; top: 0; z-index: 50; }
     .header-inner { max-width: 980px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-    .brand { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+    .brand { display: flex; align-items: center; gap: 10px; color: #ffffff; text-decoration: none; }
     .brand-badge { background: var(--blue); color: #ffffff; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; padding: 4px 8px; border-radius: 6px; }
     .brand-title { font-size: 1rem; font-weight: 700; }
-    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .btn-nav { display: inline-flex; align-items: center; gap: 6px; background: rgba(255, 255, 255, 0.14); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.28); padding: 6px 12px; border-radius: 8px; font-size: 0.84rem; font-weight: 600; text-decoration: none; cursor: pointer; }
+    .btn-nav:hover { background: rgba(255, 255, 255, 0.24); }
 
     .construction-bar { background: var(--amber-bg); border-bottom: 2px solid var(--amber-border); color: #92400e; text-align: center; padding: 9px 16px; font-size: 0.84rem; font-weight: 600; }
 
-    .btn { font-family: var(--font-sans); font-size: 0.875rem; font-weight: 600; padding: 9px 15px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; transition: 0.15s ease; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; }
-    .btn-primary { background: var(--blue); color: #ffffff; }
-    .btn-primary:hover { background: var(--blue-hover); }
-    .btn-success { background: var(--emerald); color: #ffffff; }
-    .btn-success:hover { background: #115e59; }
-    .btn-secondary { background: #ffffff; color: var(--text-primary); border-color: var(--border-strong); }
-    .btn-secondary:hover { background: var(--bg-subtle); }
-    .btn-header { background: rgba(255, 255, 255, 0.12); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.25); padding: 6px 12px; font-size: 0.82rem; }
-    .btn-header:hover { background: rgba(255, 255, 255, 0.22); }
-    .btn-danger { background: var(--danger); color: #ffffff; }
-    .btn-danger:hover { background: #991b1b; }
-    .btn-sm { padding: 6px 11px; font-size: 0.8rem; }
-    .btn-block { width: 100%; }
-    .link-btn { background: none; border: none; color: var(--blue); font-weight: 600; font-size: inherit; cursor: pointer; text-decoration: underline; padding: 0; }
-
     main { max-width: 980px; margin: 24px auto 60px; padding: 0 16px; }
-    .card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); margin-bottom: 18px; }
-    .auth-wrapper { max-width: 440px; margin: 12px auto 0; }
+    .card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); }
+    .card-title { font-size: 1.45rem; font-weight: 800; margin-bottom: 4px; }
+    .card-subtitle { font-size: 0.92rem; color: var(--text-secondary); margin-bottom: 16px; }
 
-    .test-banner { background: var(--amber-bg); border: 1px solid var(--amber-border); color: var(--amber); border-radius: 10px; padding: 12px 14px; font-size: 0.82rem; margin-bottom: 18px; line-height: 1.45; }
-    .test-banner strong { color: #92400e; }
-
-    .role-pill { display: inline-block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 3px 9px; border-radius: 999px; margin-bottom: 10px; }
-    .role-pill--customer { background: #e0f2fe; color: #0369a1; }
-    .role-pill--provider { background: var(--emerald-bg); color: var(--emerald); }
-
-    .card-title { font-size: 1.4rem; font-weight: 800; color: var(--text-primary); margin-bottom: 4px; }
-    .card-subtitle { font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 18px; }
-
-    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; background: #e2e8f0; border: 1px solid #cbd5e1; border-radius: 10px; padding: 4px; margin-bottom: 20px; gap: 6px; }
-    .auth-tab { background: transparent; border: 1px solid transparent; padding: 9px; font-size: 0.86rem; font-weight: 700; color: var(--text-secondary); border-radius: 7px; cursor: pointer; }
-    .auth-tab.active { background: var(--navy); color: #ffffff; box-shadow: 0 2px 5px rgba(15, 41, 66, 0.25); }
-
-    .form-group { margin-bottom: 14px; }
-    .form-group label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--text-primary); margin-bottom: 5px; }
-    .form-control { width: 100%; padding: 9px 12px; font-size: 0.92rem; font-family: var(--font-sans); color: var(--text-primary); background: #ffffff; border: 1px solid var(--border-strong); border-radius: 8px; }
-    .form-control:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(11, 94, 215, 0.15); }
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
-
-    .auth-footer { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); text-align: center; font-size: 0.84rem; color: var(--text-secondary); }
-    .forgot-row { margin-top: 12px; text-align: center; font-size: 0.83rem; }
-    .msg-error { background: var(--danger-bg); border: 1px solid var(--danger-border); color: var(--danger); font-size: 0.83rem; padding: 9px 12px; border-radius: 8px; margin-bottom: 14px; }
-    .msg-success { background: var(--emerald-bg); border: 1px solid #99f6e4; color: var(--emerald); font-size: 0.83rem; padding: 9px 12px; border-radius: 8px; margin-bottom: 14px; }
-
-    /* Modal Overlay */
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 41, 66, 0.62); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
-    .modal-card { background: #fff; border-radius: 12px; max-width: 520px; width: 100%; max-height: 85vh; overflow-y: auto; padding: 22px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25); }
-    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-    .modal-close { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-muted); line-height: 1; }
-    .saved-account-row { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-top: 10px; background: var(--bg-subtle); font-size: 0.84rem; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .saved-account-row code { background: #e2e8f0; padding: 1px 5px; border-radius: 4px; font-size: 0.82rem; }
-
-    .portal-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
-    .nav-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
-    .balance-chip { background: var(--emerald-bg); border: 1px solid #99f6e4; color: var(--emerald); font-weight: 800; font-size: 0.88rem; padding: 6px 12px; border-radius: 8px; }
-
-    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.88rem; }
-    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
-    th { background: var(--bg-subtle); color: var(--text-secondary); font-weight: 700; font-size: 0.78rem; text-transform: uppercase; }
-
-    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 18px; }
-    .stat-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; box-shadow: var(--shadow); }
-    .stat-label { font-size: 0.76rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; }
-    .stat-value { font-size: 1.55rem; font-weight: 800; color: var(--navy); }
-
-    .race-track { position: relative; background: #ecfdf5; border: 2px solid #059669; border-radius: 10px; padding: 12px; margin: 14px 0; overflow: hidden; }
-    .race-lane { position: relative; height: 38px; border-bottom: 1px dashed #a7f3d0; display: flex; align-items: center; }
-    .race-lane:last-child { border-bottom: none; }
-    .race-finish { position: absolute; right: 24px; top: 0; bottom: 0; width: 4px; background: repeating-linear-gradient(to bottom, #111 0, #111 6px, #fff 6px, #fff 12px); }
-    .runner { position: absolute; left: 0; font-size: 1.35rem; transition: left 0.12s linear; white-space: nowrap; }
-    .runner-label { font-size: 0.74rem; font-weight: 700; background: #fff; padding: 1px 5px; border-radius: 4px; border: 1px solid #d1fae5; margin-left: 4px; }
-
-    .venue-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-top: 12px; }
-    .venue-card { display: block; padding: 14px; border: 1px solid var(--border); border-radius: 9px; text-decoration: none; color: var(--text-primary); font-weight: 700; background: var(--bg-subtle); }
-    .venue-card:hover { border-color: var(--blue); }
-
-    .builder-grid { display: grid; grid-template-columns: 1fr 220px; gap: 20px; align-items: start; }
-    @media (max-width: 640px) { .builder-grid { grid-template-columns: 1fr; } }
-    .tile-preview { width: 100%; height: 140px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 700; text-align: center; padding: 12px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1); }
-    .emoji-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-    .emoji-btn { width: 38px; height: 38px; font-size: 1.15rem; background: #fff; border: 1px solid var(--border-strong); border-radius: 8px; cursor: pointer; }
-    .emoji-btn.selected { border: 2px solid var(--blue); background: #eff6ff; }
-    .feed-card { border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-top: 12px; background: #fff; }
-    .feed-header { display: flex; justify-content: space-between; margin-bottom: 8px; }
-    .feed-stats { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 0.8rem; color: var(--text-muted); display: flex; gap: 14px; }
+    .faq-list { display: flex; flex-direction: column; gap: 10px; }
+    .faq-item { background: #fff; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .faq-item[open] { border-color: var(--blue); }
+    .faq-question { list-style: none; cursor: pointer; padding: 14px 16px; font-size: 0.94rem; font-weight: 700; display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+    .faq-question::-webkit-details-marker { display: none; }
+    .faq-q-controls { display: inline-flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .faq-icon { font-size: 1.2rem; color: var(--blue); transition: 0.2s; }
+    .faq-item[open] .faq-icon { transform: rotate(45deg); }
+    .faq-item[open] .faq-q-controls .listen-btn { display: none; }
+    .faq-answer { padding: 14px 18px 18px; font-size: 0.92rem; color: var(--text-secondary); border-top: 1px solid var(--border); background: var(--bg-subtle); }
+    .faq-a-text p + p { margin-top: 10px; }
+    .faq-a-text ul { margin: 8px 0 0 20px; display: flex; flex-direction: column; gap: 6px; }
+    .action-row { margin-top: 12px; display: flex; justify-content: flex-end; }
+    .listen-btn { background: #fff; border: 1px solid var(--border-strong); color: var(--text-primary); font-size: 0.78rem; font-weight: 600; padding: 5px 10px; border-radius: 7px; cursor: pointer; }
+    .listen-btn.speaking { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber); }
   </style>
 </head>
 <body>
 
 <header>
   <div class="header-inner">
-    <div class="brand" onclick="currentUser ? (currentUser.role==='provider' ? showProviderDashboard() : showCustomerDashboard()) : showAuthScreen('customer','login')">
+    <a class="brand" href="index.html">
       <span class="brand-badge">NGA</span>
       <span class="brand-title">National Gambling App</span>
+    </a>
+    <div class="header-actions">
+      <button class="btn-nav" type="button" onclick="goBack()">← Back</button>
+      <a class="btn-nav" href="index.html">Home</a>
     </div>
-    <div class="header-actions" id="header-actions"></div>
   </div>
 </header>
 
@@ -145,666 +79,267 @@
   🚧 <strong>Under Construction — Test Prototype Only:</strong> Features are still being built. Please do <strong>not</strong> enter real personal, password, or banking details.
 </div>
 
-<main id="app"></main>
-<div id="modal-root"></div>
+<main>
+  <div class="card">
+    <h1 class="card-title">Frequently Asked Questions</h1>
+    <p class="card-subtitle">Click any question to expand the answer, or press Listen to hear it read aloud.</p>
+
+    <section class="faq-list" id="faqList">
+      <details class="faq-item" name="faq-accordion">
+        <summary class="faq-question">
+          <span class="faq-q-text">Q. What's to stop someone installing the National Gambling App, self-excluding from all online gambling via the app, and simply going to the black market?</span>
+          <span class="faq-q-controls">
+            <button class="listen-btn" type="button" onclick="event.preventDefault();event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button>
+            <span class="faq-icon">+</span>
+          </span>
+        </summary>
+        <div class="faq-answer">
+          <div class="faq-a-text">
+            <p>A. Although the National Gambling App cannot tackle the black market directly, what it can do is make enforcement against it easier.</p>
+            <p>Instead of banks, regulators, and companies that advertise gambling playing endless whack-a-mole across shifting rogue URLs and messy blacklists, one mandatory legal front door creates a clear whitelist token. Transactions without a valid NGA token can be declined automatically, unlicensed operators stand out immediately, and it creates a single source of truth.</p>
+          </div>
+          <div class="action-row"><button class="listen-btn" type="button" onclick="toggleReadFaq(this)">🔊 Listen</button></div>
+        </div>
+      </details>
+
+      <details class="faq-item" name="faq-accordion">
+        <summary class="faq-question">
+          <span class="faq-q-text">Q. How does the National Gambling App improve the UK's online self-exclusion process?</span>
+          <span class="faq-q-controls">
+            <button class="listen-btn" type="button" onclick="event.preventDefault();event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button>
+            <span class="faq-icon">+</span>
+          </span>
+        </summary>
+        <div class="faq-answer">
+          <div class="faq-a-text">
+            <p>A. The current UK system struggles to reliably identify self-excluded people when they visit separate betting sites because it often relies on matching everyday details across disconnected databases.</p>
+            <p>The National Gambling App puts everyone through one mandatory front door verified through a UK bank check, so the lock follows the person rather than an email address, VPN, or handset.</p>
+          </div>
+          <div class="action-row"><button class="listen-btn" type="button" onclick="toggleReadFaq(this)">🔊 Listen</button></div>
+        </div>
+      </details>
+
+      <details class="faq-item" name="faq-accordion">
+        <summary class="faq-question">
+          <span class="faq-q-text">Q. What would The National Gambling App (NGA) actually do for gambling advertising?</span>
+          <span class="faq-q-controls">
+            <button class="listen-btn" type="button" onclick="event.preventDefault();event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button>
+            <span class="faq-icon">+</span>
+          </span>
+        </summary>
+        <div class="faq-answer">
+          <div class="faq-a-text">
+            <p>A. It moves gambling adverts into one controlled, visible space instead of letting them scatter across social media, search engines, and affiliate sites. Only verified operators can post adverts, and self-excluded people do not see them.</p>
+          </div>
+          <div class="action-row"><button class="listen-btn" type="button" onclick="toggleReadFaq(this)">🔊 Listen</button></div>
+        </div>
+      </details>
+
+      <details class="faq-item" name="faq-accordion">
+        <summary class="faq-question">
+          <span class="faq-q-text">Q. How does the system find customers the best deals?</span>
+          <span class="faq-q-controls">
+            <button class="listen-btn" type="button" onclick="event.preventDefault();event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button>
+            <span class="faq-icon">+</span>
+          </span>
+        </summary>
+        <div class="faq-answer">
+          <div class="faq-a-text">
+            <p>A. By putting every registered operator's live offers in one single hub so users can compare deals side by side without hunting across separate sites or affiliate links.</p>
+          </div>
+          <div class="action-row"><button class="listen-btn" type="button" onclick="toggleReadFaq(this)">🔊 Listen</button></div>
+        </div>
+      </details>
+
+      <details class="faq-item" name="faq-accordion">
+        <summary class="faq-question">
+          <span class="faq-q-text">Q. Gambling Commission rules (LCCP 3.5.3) state that licensees must not send material to self-excluded users. How does the NGA fix the social media gap?</span>
+          <span class="faq-q-controls">
+            <button class="listen-btn" type="button" onclick="event.preventDefault();event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button>
+            <span class="faq-icon">+</span>
+          </span>
+        </summary>
+        <div class="faq-answer">
+          <div class="faq-a-text">
+            <p>A. Because LCCP only binds licensed gambling operators—not video or social media platforms—self-excluded users can still see promotions across the open web.</p>
+            <p>Keeping gambling adverts inside one account-linked hub lets every offer switch off automatically the moment a user self-excludes.</p>
+          </div>
+          <div class="action-row"><button class="listen-btn" type="button" onclick="toggleReadFaq(this)">🔊 Listen</button></div>
+        </div>
+      </details>
+
+      <details class="faq-item" name="faq-accordion">
+        <summary class="faq-question">
+          <span class="faq-q-text">Q. Who is allowed to post adverts and offers inside the National Gambling App provider advertising feed?</span>
+          <span class="faq-q-controls">
+            <button class="listen-btn" type="button" onclick="event.preventDefault();event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button>
+            <span class="faq-icon">+</span>
+          </span>
+        </summary>
+        <div class="faq-answer">
+          <div class="faq-a-text">
+            <p>A. Only verified, licensed gambling providers. There is no customer social media feed to prevent profiling.</p>
+          </div>
+          <div class="action-row"><button class="listen-btn" type="button" onclick="toggleReadFaq(this)">🔊 Listen</button></div>
+        </div>
+      </details>
+
+      <details class="faq-item" name="faq-accordion">
+        <summary class="faq-question">
+          <span class="faq-q-text">Q. Can a customer still access the app after they have self-excluded?</span>
+          <span class="faq-q-controls">
+            <button class="listen-btn" type="button" onclick="event.preventDefault();event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button>
+            <span class="faq-icon">+</span>
+          </span>
+        </summary>
+        <div class="faq-answer">
+          <div class="faq-a-text">
+            <p>A. No. Once self-excluded, access to the app is locked out completely—no betting, re-registering, or viewing gambling adverts.</p>
+          </div>
+          <div class="action-row"><button class="listen-btn" type="button" onclick="toggleReadFaq(this)">🔊 Listen</button></div>
+        </div>
+      </details>
+
+      <details class="faq-item" name="faq-accordion">
+        <summary class="faq-question">
+          <span class="faq-q-text">Q. What efforts have been made to prevent or reduce the risk of customers being profiled?</span>
+          <span class="faq-q-controls">
+            <button class="listen-btn" type="button" onclick="event.preventDefault();event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button>
+            <span class="faq-icon">+</span>
+          </span>
+        </summary>
+        <div class="faq-answer">
+          <div class="faq-a-text">
+            <p>A. Two safeguards are locked in or under evaluation:</p>
+            <ul>
+              <li><strong>No customer feed:</strong> No user posts, likes, or viewing histories are tracked to build ad-targeting profiles.</li>
+              <li><strong>Minimal operator visibility:</strong> We are evaluating how little—if any—customer data licensed providers can see.</li>
+            </ul>
+          </div>
+          <div class="action-row"><button class="listen-btn" type="button" onclick="toggleReadFaq(this)">🔊 Listen</button></div>
+        </div>
+      </details>
+
+      <details class="faq-item" name="faq-accordion">
+        <summary class="faq-question">
+          <span class="faq-q-text">Q. How does device-blocking software affect the National Gambling App?</span>
+          <span class="faq-q-controls">
+            <button class="listen-btn" type="button" onclick="event.preventDefault();event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button>
+            <span class="faq-icon">+</span>
+          </span>
+        </summary>
+        <div class="faq-answer">
+          <div class="faq-a-text">
+            <p>A. It doesn't replace it. Device-blocking software can be wiped by a factory reset, whereas the NGA operates at the account and platform level across devices.</p>
+          </div>
+          <div class="action-row"><button class="listen-btn" type="button" onclick="toggleReadFaq(this)">🔊 Listen</button></div>
+        </div>
+      </details>
+
+      <details class="faq-item" name="faq-accordion">
+        <summary class="faq-question">
+          <span class="faq-q-text">Q. How would existing schemes like GamStop and GamProtect be affected?</span>
+          <span class="faq-q-controls">
+            <button class="listen-btn" type="button" onclick="event.preventDefault();event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button>
+            <span class="faq-icon">+</span>
+          </span>
+        </summary>
+        <div class="faq-answer">
+          <div class="faq-a-text">
+            <p>A. Housing regulated gambling, adverts, and exclusion in one place could let <strong>GamStop</strong> work more reliably without matching details across disconnected databases. How <strong>GamProtect</strong> fits in remains undecided.</p>
+          </div>
+          <div class="action-row"><button class="listen-btn" type="button" onclick="toggleReadFaq(this)">🔊 Listen</button></div>
+        </div>
+      </details>
+
+      <details class="faq-item" name="faq-accordion">
+        <summary class="faq-question">
+          <span class="faq-q-text">Q. Does this concept work as both an app and a website?</span>
+          <span class="faq-q-controls">
+            <button class="listen-btn" type="button" onclick="event.preventDefault();event.stopPropagation();toggleReadFaq(this)">🔊 Listen</button>
+            <span class="faq-icon">+</span>
+          </span>
+        </summary>
+        <div class="faq-answer">
+          <div class="faq-a-text">
+            <p>A. Yes—the core concept works on both, though a native app ties more directly to the physical device in hand than a browser tab alone.</p>
+          </div>
+          <div class="action-row"><button class="listen-btn" type="button" onclick="toggleReadFaq(this)">🔊 Listen</button></div>
+        </div>
+      </details>
+    </section>
+  </div>
+</main>
 
 <script>
-  const STORAGE_KEY = 'nga_prototype_data_v1';
-  const SESSION_KEY = 'nga_active_user_v1';
+  let activeListenItem = null;
 
-  function getLocalData() {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) { try { return JSON.parse(raw); } catch (e) {} }
-    return {
-      accounts: {},
-      bets: [],
-      feed: [
-        { id: 'ad-1', provider: 'NeonSlots UK', time: '2h ago', likes: 432, views: 2100, title: 'Weekend Free Spins', emoji: '🎰', bg: '#0f2942', color: '#ffffff' },
-        { id: 'ad-2', provider: 'PixelPlay Gaming', time: '5h ago', likes: 890, views: 5400, title: 'Premier Odds Boost', emoji: '⚽', bg: '#0f766e', color: '#ffffff' }
-      ]
-    };
-  }
-  function saveLocalData(d) { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); }
-
-  function saveSession(user) {
-    currentUser = user;
-    if (user) sessionStorage.setItem(SESSION_KEY, JSON.stringify(user));
-    else sessionStorage.removeItem(SESSION_KEY);
-  }
-  function loadSession() {
-    try {
-      const raw = sessionStorage.getItem(SESSION_KEY);
-      return raw ? JSON.parse(raw) : null;
-    } catch { return null; }
-  }
-
-  async function api(url, method = 'GET', body = null) {
-    try {
-      const opts = { method, headers: { 'Content-Type': 'application/json' } };
-      if (body) opts.body = JSON.stringify(body);
-      const res = await fetch(url, opts);
-      const text = await res.text();
-      let json;
-      try { json = JSON.parse(text); } catch { return localFallback(url, method, body); }
-      if (!res.ok) throw new Error(json.error || 'Request failed');
-      return json;
-    } catch (err) {
-      if (err instanceof TypeError) return localFallback(url, method, body);
-      throw err;
-    }
-  }
-
-  function localFallback(url, method, body) {
-    const data = getLocalData();
-    if (url === '/api/accounts' && method === 'GET') {
-      return { accounts: Object.values(data.accounts || {}) };
-    }
-    if (url === '/api/register' && method === 'POST') {
-      const email = body.email.trim().toLowerCase();
-      if (data.accounts[email]) throw new Error('A test account with that email already exists.');
-      const user = { name: body.name.trim(), email, password: body.password, role: body.role, balance: body.role === 'customer' ? 25.00 : 0 };
-      data.accounts[email] = user;
-      saveLocalData(data);
-      return { user };
-    }
-    if (url === '/api/login' && method === 'POST') {
-      const user = data.accounts[body.email.trim().toLowerCase()];
-      if (!user) throw new Error('No test account found for that email. Please register first.');
-      if (user.password !== body.password) throw new Error('Incorrect password.');
-      return { user };
-    }
-    if (url === '/api/account' && method === 'PUT') {
-      const user = data.accounts[body.currentEmail.toLowerCase()];
-      if (body.name) user.name = body.name.trim();
-      if (body.newPassword) user.password = body.newPassword.trim();
-      saveLocalData(data);
-      return { user };
-    }
-    if (url === '/api/deposit' && method === 'POST') {
-      const user = data.accounts[body.email.toLowerCase()];
-      user.balance = Math.round((Number(user.balance || 0) + Number(body.amount)) * 100) / 100;
-      saveLocalData(data);
-      return { user };
-    }
-    if (url.startsWith('/api/bets/') && method === 'GET') {
-      const email = decodeURIComponent(url.replace('/api/bets/', '')).toLowerCase();
-      return { bets: data.bets.filter(b => b.email === email) };
-    }
-    if (url === '/api/bets' && method === 'POST') {
-      const user = data.accounts[body.email.toLowerCase()];
-      if (user.balance < Number(body.stake)) throw new Error('Insufficient test balance. Deposit more in My Account.');
-      user.balance = Math.round((user.balance - Number(body.stake) + (Number(body.payout) || 0)) * 100) / 100;
-      const bet = { ...body, id: 'bet-' + Date.now(), createdAt: new Date().toISOString() };
-      data.bets.unshift(bet);
-      saveLocalData(data);
-      return { bet, user };
-    }
-    if (url === '/api/feed' && method === 'GET') return { feed: data.feed };
-    if (url === '/api/feed' && method === 'POST') {
-      const item = { ...body, id: 'ad-' + Date.now(), time: 'Just now', likes: 0, views: 1 };
-      data.feed.unshift(item);
-      saveLocalData(data);
-      return { item, feed: data.feed };
-    }
-    if (url.startsWith('/api/provider/stats/')) {
-      const name = decodeURIComponent(url.replace('/api/provider/stats/', ''));
-      const myPosts = data.feed.filter(f => f.provider === name);
-      return {
-        postsCount: myPosts.length,
-        totalFeedViews: myPosts.reduce((s, p) => s + (p.views || 0), 0),
-        betsThisMonth: data.bets.length,
-        totalWagered: Math.round(data.bets.reduce((s, b) => s + Number(b.stake || 0), 0) * 100) / 100,
-        registeredCustomers: Object.values(data.accounts).filter(a => a.role === 'customer').length
-      };
-    }
-    return {};
-  }
-
-  let currentUser = null;
-  let selectedEmoji = "🎰";
-  let lastDeals = [];
-
-  const app = document.getElementById("app");
-  const headerActions = document.getElementById("header-actions");
-  const modalRoot = document.getElementById("modal-root");
-
-  const categories = {
-    esport: { label: "eSports", venues: ["CS2 Arena", "Dota 2 Pro", "LoL LEC", "FIFA eCup"] },
-    fantasy: { label: "Fantasy Arena", venues: ["Premier League Daily", "Six-a-Side Cup", "Euro Fantasy"] },
-    pup: { label: "Greyhound Racing", venues: ["Romford", "Monmore", "Crayford", "Towcester", "Newcastle", "Sheffield"] },
-    pony: { label: "Horse Racing", venues: ["Ascot", "Cheltenham", "Newmarket", "Aintree", "York", "Epsom"] },
-    landarcade: { label: "Land-Based Venues", venues: ["Casinos", "Arcades", "Bingo", "Bookmakers", "FEC", "Service Stations"] },
-    pool: { label: "Pool Bets", venues: ["Jackpot Pool", "Forecast Pool", "Tote Syndicate"] },
-    sports: { label: "Sports", venues: ["Football", "Tennis", "Basketball", "Rugby", "Boxing"] }
-  };
-
-  const raceTimes = ["Next Off (2 min)", "14:15", "14:30", "14:45", "15:00", "15:15", "15:30", "16:00"];
-  const demoOperators = ["Albion Gaming", "Crown Play", "Metro Bet", "Neon Odds", "NorthStar Bet"];
-
-  function setHeader(html) { headerActions.innerHTML = html; }
-
-  function escapeHtml(str) {
-    return String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-  }
-
-  // =====================================================
-  // 1. UNIFIED AUTH SCREEN + FORGOT LOGIN OVERLAY
-  // =====================================================
-  function showAuthScreen(role = "customer", mode = "login", errorMsg = "") {
-    const isProvider = role === "provider";
-    const isRegister = mode === "register";
-    setHeader(`<a class="btn btn-header" href="faq.html">FAQ</a>`);
-
-    app.innerHTML = `
-      <div class="auth-wrapper">
-        <div class="test-banner">
-          <strong>Prototype / Test Mode — Do Not Enter Real Details:</strong> Data entered here may be stored on a test server. Please <strong>do not</strong> enter real names, emails, passwords, or banking info—use fake test details only.
-        </div>
-        <div class="card">
-          <span class="role-pill ${isProvider ? 'role-pill--provider' : 'role-pill--customer'}">${isProvider ? 'Provider Portal' : 'Customer Portal'}</span>
-          <h1 class="card-title">${isProvider ? (isRegister ? 'Register as a Provider' : 'Provider Sign In') : (isRegister ? 'Register as a Customer' : 'Customer Sign In')}</h1>
-          <p class="card-subtitle">${isProvider ? 'Manage adverts, view feed performance, and track NGA bet volume.' : 'Compare licensed UK odds, manage your account, and self-exclude in one place.'}</p>
-
-          <div class="auth-tabs">
-            <button class="auth-tab ${!isRegister ? 'active' : ''}" onclick="showAuthScreen('${role}','login')">Sign In</button>
-            <button class="auth-tab ${isRegister ? 'active' : ''}" onclick="showAuthScreen('${role}','register')">Register</button>
-          </div>
-
-          ${errorMsg ? `<div class="msg-error">${escapeHtml(errorMsg)}</div>` : ''}
-
-          <form onsubmit="handleAuth(event,'${role}','${mode}')">
-            ${isRegister ? `
-              <div class="form-group">
-                <label>${isProvider ? 'Organisation Name (Test)' : 'Display Name (Test)'}</label>
-                <input class="form-control" id="auth-name" type="text" placeholder="${isProvider ? 'e.g. Demo Betting Ltd' : 'e.g. Alex Test'}" required />
-              </div>` : ''}
-            <div class="form-group">
-              <label>Email Address (Test only)</label>
-              <input class="form-control" id="auth-email" type="email" placeholder="test@example.com" required />
-            </div>
-            <div class="form-group">
-              <label>Password</label>
-              <input class="form-control" id="auth-password" type="password" placeholder="Enter a test password" required />
-            </div>
-            <button class="btn btn-primary btn-block" type="submit">${isRegister ? `Register as ${isProvider ? 'Provider' : 'Customer'}` : `Sign In as ${isProvider ? 'Provider' : 'Customer'}`}</button>
-          </form>
-
-          ${!isRegister ? `
-            <div class="forgot-row">
-              <button type="button" class="link-btn" onclick="openForgotModal()">Forgot login details?</button>
-            </div>` : ''}
-
-          <div class="auth-footer">
-            ${isProvider
-              ? `Customer looking to bet? <button class="link-btn" onclick="showAuthScreen('customer','login')">Sign in as a Customer</button>`
-              : `Licensed gambling operator? <button class="link-btn" onclick="showAuthScreen('provider','login')">Register or sign in as a Provider</button>`}
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
-  async function openForgotModal() {
-    let accounts = [];
-    try {
-      const res = await api('/api/accounts', 'GET');
-      if (Array.isArray(res.accounts)) accounts = res.accounts;
-    } catch {
-      accounts = Object.values(getLocalData().accounts || {});
-    }
-
-    const listHtml = accounts.length === 0
-      ? `<p style="font-size:0.88rem; color:var(--text-muted); margin-top:10px;">No test accounts are saved yet. Register one first (using fake details).</p>`
-      : accounts.map(acc => `
-          <div class="saved-account-row">
-            <div>
-              <strong>${escapeHtml(acc.name || 'Test User')}</strong>
-              <span class="role-pill ${acc.role === 'provider' ? 'role-pill--provider' : 'role-pill--customer'}" style="margin:0 0 0 6px;">${escapeHtml(acc.role || 'customer')}</span>
-              <div style="margin-top:4px;">Email: <code>${escapeHtml(acc.email)}</code></div>
-              <div style="margin-top:2px;">Password: <code>${escapeHtml(acc.password || '(not stored)')}</code></div>
-            </div>
-            ${acc.password ? `<button class="btn btn-primary btn-sm" onclick="fillAndLogin('${escapeHtml(acc.email)}','${escapeHtml(acc.password)}','${escapeHtml(acc.role || 'customer')}')">Fill &amp; Sign In</button>` : ''}
-          </div>
-        `).join('');
-
-    modalRoot.innerHTML = `
-      <div class="modal-backdrop" onclick="if(event.target===this) closeForgotModal()">
-        <div class="modal-card">
-          <div class="modal-header">
-            <h2 style="font-size:1.12rem; font-weight:800;">Saved Test Login Details</h2>
-            <button class="modal-close" type="button" onclick="closeForgotModal()" aria-label="Close">&times;</button>
-          </div>
-          <div class="test-banner" style="margin-bottom:10px;">
-            <strong>Test Mode Only:</strong> This helper overlay only exists while the app is under construction so testers can recover fake logins.
-          </div>
-          ${listHtml}
-        </div>
-      </div>
-    `;
-  }
-
-  function closeForgotModal() { modalRoot.innerHTML = ''; }
-
-  async function fillAndLogin(email, password, role) {
-    closeForgotModal();
-    try {
-      const res = await api('/api/login', 'POST', { email, password });
-      saveSession(res.user);
-      if (currentUser.role === 'provider') showProviderDashboard('overview');
-      else showCustomerDashboard('bet');
-    } catch (err) {
-      showAuthScreen(role, 'login', err.message);
-    }
-  }
-
-  async function handleAuth(e, role, mode) {
-    e.preventDefault();
-    const email = document.getElementById('auth-email').value.trim();
-    const password = document.getElementById('auth-password').value;
-    try {
-      if (mode === 'register') {
-        const name = document.getElementById('auth-name').value.trim();
-        const res = await api('/api/register', 'POST', { name, email, password, role });
-        saveSession(res.user);
-      } else {
-        const res = await api('/api/login', 'POST', { email, password });
-        saveSession(res.user);
-      }
-      if (currentUser.role === 'provider') showProviderDashboard('overview');
-      else showCustomerDashboard('bet');
-    } catch (err) {
-      showAuthScreen(role, mode, err.message);
-    }
-  }
-
-  function signOut() {
-    saveSession(null);
-    showAuthScreen('customer', 'login');
-  }
-
-  // =====================================================
-  // 2. CUSTOMER DASHBOARD (BET, FEED, ACCOUNT)
-  // =====================================================
-  async function showCustomerDashboard(tab = 'bet') {
-    setHeader(`
-      <span class="balance-chip">£${Number(currentUser.balance || 0).toFixed(2)}</span>
-      <a class="btn btn-header" href="faq.html">FAQ</a>
-      <a href="https://membersonlycampaign.org.uk/self-access-self-exclude" target="_blank" class="btn btn-danger btn-sm">Self-Exclude</a>
-      <button class="btn btn-header" onclick="signOut()">Sign Out</button>
-    `);
-
-    let contentHtml = '';
-    if (tab === 'bet') contentHtml = renderCustomerBetting();
-    if (tab === 'feed') {
-      const { feed } = await api('/api/feed');
-      contentHtml = renderFeedCards(feed, false);
-    }
-    if (tab === 'account') {
-      const { bets } = await api('/api/bets/' + encodeURIComponent(currentUser.email));
-      contentHtml = renderCustomerAccount(bets);
-    }
-
-    app.innerHTML = `
-      <div class="portal-bar">
-        <div>
-          <h1 class="card-title">Welcome, ${escapeHtml(currentUser.name)}</h1>
-          <p style="font-size:0.86rem; color:var(--text-muted);">Test balance: <strong>£${Number(currentUser.balance || 0).toFixed(2)}</strong></p>
-        </div>
-        <div class="nav-tabs">
-          <button class="btn btn-sm ${tab==='bet'?'btn-primary':'btn-secondary'}" onclick="showCustomerDashboard('bet')">Place a Bet</button>
-          <button class="btn btn-sm ${tab==='feed'?'btn-primary':'btn-secondary'}" onclick="showCustomerDashboard('feed')">Provider Feed</button>
-          <button class="btn btn-sm ${tab==='account'?'btn-primary':'btn-secondary'}" onclick="showCustomerDashboard('account')">My Account</button>
-        </div>
-      </div>
-      ${contentHtml}
-    `;
-  }
-
-  function renderCustomerBetting() {
-    return `
-      <div class="card">
-        <h2 style="font-size:1.1rem; margin-bottom:14px;">Find Best Deal &amp; Place a Bet</h2>
-        <div class="form-grid">
-          <div class="form-group">
-            <label for="cat-select">Category</label>
-            <select class="form-control" id="cat-select" onchange="updateVenueDropdown()">
-              <option value="esport">eSports</option>
-              <option value="fantasy">Fantasy Arena</option>
-              <option value="pup" selected>Greyhound Racing</option>
-              <option value="pony">Horse Racing</option>
-              <option value="landarcade">Land-Based Venues</option>
-              <option value="pool">Pool Bets</option>
-              <option value="sports">Sports</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="venue-select">Track / Venue</label>
-            <select class="form-control" id="venue-select">
-              ${categories.pup.venues.map(v => `<option>${v}</option>`).join('')}
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="time-select">Race / Start Time</label>
-            <select class="form-control" id="time-select">
-              ${raceTimes.map(t => `<option>${t}</option>`).join('')}
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="stake-input">Test Stake (£)</label>
-            <input class="form-control" id="stake-input" type="number" min="1" step="1" value="5" />
-          </div>
-        </div>
-        <button class="btn btn-primary" onclick="findBestDeals()">Find Best Deal</button>
-      </div>
-      <div id="deals-area"></div>
-      <div id="race-area"></div>
-    `;
-  }
-
-  function updateVenueDropdown() {
-    const key = document.getElementById('cat-select').value;
-    document.getElementById('venue-select').innerHTML = categories[key].venues.map(v => `<option>${v}</option>`).join('');
-    document.getElementById('deals-area').innerHTML = '';
-    document.getElementById('race-area').innerHTML = '';
-  }
-
-  function findBestDeals() {
-    const catKey = document.getElementById('cat-select').value;
-    const venue = document.getElementById('venue-select').value;
-    const time = document.getElementById('time-select').value;
-    const dealsArea = document.getElementById('deals-area');
-
-    if (catKey === 'landarcade') {
-      dealsArea.innerHTML = `
-        <div class="card">
-          <h3 style="font-size:1rem;">Land-Based Venues (PIN-Protected Access)</h3>
-          <div class="venue-grid">
-            ${categories.landarcade.venues.map(v => `<a class="venue-card" href="https://membersonlycampaign.org.uk/pin-protected-slots" target="_blank">${v}</a>`).join('')}
-          </div>
-        </div>`;
-      return;
-    }
-
-    lastDeals = demoOperators.map(op => ({
-      operator: op,
-      odds: (1.8 + Math.random() * 2.4).toFixed(2)
-    })).sort((a, b) => Number(b.odds) - Number(a.odds));
-
-    dealsArea.innerHTML = `
-      <div class="card">
-        <h3 style="font-size:1rem; margin-bottom:4px;">Best Licensed Deals — ${venue} (${time})</h3>
-        <p style="font-size:0.82rem; color:var(--text-muted);">Sorted highest odds first. Click Place Bet to run a quick virtual result.</p>
-        <table>
-          <thead><tr><th>Rank</th><th>Operator</th><th>Decimal Odds</th><th>Action</th></tr></thead>
-          <tbody>
-            ${lastDeals.map((d, i) => `
-              <tr>
-                <td>#${i + 1}</td>
-                <td><strong>${d.operator}</strong> ${i === 0 ? '<span class="role-pill role-pill--provider" style="margin:0 0 0 6px;">Best Value</span>' : ''}</td>
-                <td><strong>${d.odds}x</strong></td>
-                <td><button class="btn btn-success btn-sm" onclick="placeBetAndRace('${catKey}','${venue}','${time}','${d.operator}',${d.odds})">Place Bet</button></td>
-              </tr>`).join('')}
-          </tbody>
-        </table>
-      </div>`;
-  }
-
-  async function placeBetAndRace(catKey, venue, time, operator, odds) {
-    const stake = Number(document.getElementById('stake-input').value) || 0;
-    const raceArea = document.getElementById('race-area');
-    if (stake <= 0) return alert('Enter a valid test stake.');
-    if (Number(currentUser.balance) < stake) {
-      raceArea.innerHTML = `<div class="msg-error">Insufficient test balance (£${Number(currentUser.balance).toFixed(2)}). Top up in <strong>My Account</strong>.</div>`;
-      return;
-    }
-
-    const icon = catKey === 'pony' ? '🐎' : catKey === 'pup' ? '🐕' : catKey === 'esport' ? '🎮' : '⚡';
-    const runners = [
-      { id: 0, name: 'Runner 1 (Your Pick)', pos: 0 },
-      { id: 1, name: 'Runner 2', pos: 0 },
-      { id: 2, name: 'Runner 3', pos: 0 },
-      { id: 3, name: 'Runner 4', pos: 0 }
-    ];
-
-    raceArea.innerHTML = `
-      <div class="card">
-        <h3 style="font-size:1rem;">Virtual Event — ${venue} (${time}) with ${operator}</h3>
-        <div class="race-track" id="track">
-          <div class="race-finish"></div>
-          ${runners.map(r => `
-            <div class="race-lane">
-              <div class="runner" id="runner-${r.id}" style="left:0%;">${icon}<span class="runner-label">${r.name}</span></div>
-            </div>`).join('')}
-        </div>
-        <div id="race-result" style="font-weight:700; color:var(--text-secondary);">Race in progress...</div>
-      </div>`;
-
-    const interval = setInterval(async () => {
-      let winner = null;
-      runners.forEach(r => {
-        r.pos += Math.random() * 8 + 2;
-        const el = document.getElementById('runner-' + r.id);
-        if (el) el.style.left = Math.min(r.pos, 82) + '%';
-        if (r.pos >= 82 && !winner) winner = r;
-      });
-      if (winner) {
-        clearInterval(interval);
-        const won = winner.id === 0;
-        const payout = won ? Math.round(stake * odds * 100) / 100 : 0;
-        try {
-          const res = await api('/api/bets', 'POST', {
-            email: currentUser.email, category: categories[catKey].label, venue, time, operator, odds, stake,
-            winner: winner.name, result: won ? 'Won' : 'Lost', payout
-          });
-          saveSession(res.user);
-          setHeader(`
-            <span class="balance-chip">£${Number(currentUser.balance).toFixed(2)}</span>
-            <a class="btn btn-header" href="faq.html">FAQ</a>
-            <a href="https://membersonlycampaign.org.uk/self-access-self-exclude" target="_blank" class="btn btn-danger btn-sm">Self-Exclude</a>
-            <button class="btn btn-header" onclick="signOut()">Sign Out</button>
-          `);
-          document.getElementById('race-result').innerHTML = won
-            ? `<div class="msg-success">Winner: ${winner.name}! You won <strong>£${payout.toFixed(2)}</strong>. New balance: <strong>£${currentUser.balance.toFixed(2)}</strong>.</div>`
-            : `<div class="msg-error">Winner: ${winner.name}. Better luck next time. New balance: <strong>£${currentUser.balance.toFixed(2)}</strong>.</div>`;
-        } catch (err) {
-          document.getElementById('race-result').innerHTML = `<div class="msg-error">${escapeHtml(err.message)}</div>`;
-        }
-      }
-    }, 120);
-  }
-
-  function renderCustomerAccount(bets) {
-    return `
-      <div class="form-grid">
-        <div class="card">
-          <h2 style="font-size:1.05rem; margin-bottom:12px;">Account Details</h2>
-          <div id="account-msg"></div>
-          <form onsubmit="saveAccountDetails(event)">
-            <div class="form-group"><label>Display Name</label><input class="form-control" id="acc-name" value="${escapeHtml(currentUser.name)}" required /></div>
-            <div class="form-group"><label>Email (read-only)</label><input class="form-control" value="${escapeHtml(currentUser.email)}" disabled /></div>
-            <div class="form-group"><label>New Password (optional)</label><input class="form-control" id="acc-pass" type="password" placeholder="Leave blank to keep current" /></div>
-            <button class="btn btn-primary btn-sm" type="submit">Save Changes</button>
-          </form>
-        </div>
-
-        <div class="card">
-          <h2 style="font-size:1.05rem; margin-bottom:12px;">Deposit (Test Funds Only)</h2>
-          <div id="deposit-msg"></div>
-          <p style="font-size:0.86rem; color:var(--text-secondary); margin-bottom:12px;">Current test balance: <strong>£${Number(currentUser.balance || 0).toFixed(2)}</strong></p>
-          <div class="form-group"><label>Amount (£)</label><input class="form-control" id="deposit-amt" type="number" min="1" max="1000" value="20" /></div>
-          <button class="btn btn-success btn-sm" onclick="makeDeposit()">Add Test Funds</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2 style="font-size:1.05rem; margin-bottom:8px;">Recent Bets (${bets.length})</h2>
-        ${bets.length === 0 ? `<p style="color:var(--text-muted); font-size:0.88rem;">No bets placed yet.</p>` : `
-          <table>
-            <thead><tr><th>Venue</th><th>Operator</th><th>Stake</th><th>Odds</th><th>Result</th><th>Payout</th></tr></thead>
-            <tbody>
-              ${bets.map(b => `
-                <tr>
-                  <td>${b.venue} (${b.time})</td>
-                  <td>${b.operator}</td>
-                  <td>£${Number(b.stake).toFixed(2)}</td>
-                  <td>${b.odds}x</td>
-                  <td style="font-weight:700; color:${b.result==='Won'?'var(--emerald)':'var(--danger)'};">${b.result}</td>
-                  <td>£${Number(b.payout || 0).toFixed(2)}</td>
-                </tr>`).join('')}
-            </tbody>
-          </table>`}
-      </div>
-    `;
-  }
-
-  async function saveAccountDetails(e) {
-    e.preventDefault();
-    const name = document.getElementById('acc-name').value.trim();
-    const newPassword = document.getElementById('acc-pass').value;
-    try {
-      const res = await api('/api/account', 'PUT', { currentEmail: currentUser.email, name, newPassword });
-      saveSession(res.user);
-      document.getElementById('account-msg').innerHTML = `<div class="msg-success">Account updated.</div>`;
-    } catch (err) {
-      document.getElementById('account-msg').innerHTML = `<div class="msg-error">${escapeHtml(err.message)}</div>`;
-    }
-  }
-
-  async function makeDeposit() {
-    const amount = Number(document.getElementById('deposit-amt').value);
-    try {
-      const res = await api('/api/deposit', 'POST', { email: currentUser.email, amount });
-      saveSession(res.user);
-      showCustomerDashboard('account');
-    } catch (err) {
-      document.getElementById('deposit-msg').innerHTML = `<div class="msg-error">${escapeHtml(err.message)}</div>`;
-    }
-  }
-
-  // =====================================================
-  // 3. PROVIDER PORTAL (STATS, BUILDER, LIVE FEED)
-  // =====================================================
-  async function showProviderDashboard(tab = 'overview') {
-    setHeader(`
-      <a class="btn btn-header" href="faq.html">FAQ</a>
-      <button class="btn btn-header" onclick="signOut()">Sign Out</button>
-    `);
-
-    let bodyHtml = '';
-    if (tab === 'overview') {
-      const stats = await api('/api/provider/stats/' + encodeURIComponent(currentUser.name));
-      bodyHtml = `
-        <div class="stats-grid">
-          <div class="stat-card"><div class="stat-label">Bets This Month (NGA)</div><div class="stat-value">${stats.betsThisMonth}</div></div>
-          <div class="stat-card"><div class="stat-label">Total Wagered (Test)</div><div class="stat-value">£${Number(stats.totalWagered).toFixed(2)}</div></div>
-          <div class="stat-card"><div class="stat-label">Your Adverts Posted</div><div class="stat-value">${stats.postsCount}</div></div>
-          <div class="stat-card"><div class="stat-label">Your Feed Views</div><div class="stat-value">${stats.totalFeedViews}</div></div>
-        </div>
-        <div class="card">
-          <h2 style="font-size:1.05rem; margin-bottom:8px;">Operator Summary</h2>
-          <p style="font-size:0.9rem; color:var(--text-secondary);">Registered test customers on the network: <strong>${stats.registeredCustomers}</strong>. Publish adverts in the <strong>Advert Builder</strong> to appear in the live feed.</p>
-        </div>`;
-    } else if (tab === 'builder') {
-      bodyHtml = renderProviderBuilder();
+  function goBack() {
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    if (window.history.length > 1 && document.referrer) {
+      window.history.back();
     } else {
-      const { feed } = await api('/api/feed');
-      bodyHtml = renderFeedCards(feed, true);
+      window.location.href = "index.html";
     }
-
-    app.innerHTML = `
-      <div class="portal-bar">
-        <div>
-          <h1 class="card-title">Provider Portal</h1>
-          <p style="font-size:0.86rem; color:var(--text-muted);">Operator: <strong>${escapeHtml(currentUser.name)}</strong></p>
-        </div>
-        <div class="nav-tabs">
-          <button class="btn btn-sm ${tab==='overview'?'btn-primary':'btn-secondary'}" onclick="showProviderDashboard('overview')">Dashboard</button>
-          <button class="btn btn-sm ${tab==='builder'?'btn-primary':'btn-secondary'}" onclick="showProviderDashboard('builder')">Advert Builder</button>
-          <button class="btn btn-sm ${tab==='feed'?'btn-primary':'btn-secondary'}" onclick="showProviderDashboard('feed')">Live Feed</button>
-        </div>
-      </div>
-      ${bodyHtml}
-    `;
   }
 
-  function renderProviderBuilder() {
-    const emojis = ["🎰", "⚽", "🐎", "🐕", "🎲", "💎", "🏆", "🔥"];
-    return `
-      <div class="card">
-        <div class="builder-grid">
-          <div>
-            <h2 style="font-size:1.05rem; margin-bottom:12px;">Create Provider Feed Advert</h2>
-            <div class="form-group"><label>Offer Title</label><input class="form-control" id="ad-title" type="text" placeholder="e.g. Enhanced Odds on Saturday Football" oninput="updateAdPreview()" /></div>
-            <div class="form-group"><label>Icon</label><div class="emoji-grid">${emojis.map(e => `<button type="button" class="emoji-btn ${e===selectedEmoji?'selected':''}" onclick="selectAdEmoji('${e}',this)">${e}</button>`).join('')}</div></div>
-            <div style="display:flex; gap:18px; margin-bottom:16px;">
-              <div><label style="font-size:0.8rem; font-weight:600;">Background</label><br><input type="color" id="ad-bg" value="#0f2942" onchange="updateAdPreview()" /></div>
-              <div><label style="font-size:0.8rem; font-weight:600;">Text Colour</label><br><input type="color" id="ad-color" value="#ffffff" onchange="updateAdPreview()" /></div>
-            </div>
-            <button class="btn btn-primary" onclick="publishAd()">Publish to Feed</button>
-          </div>
-          <div>
-            <label style="display:block; font-size:0.78rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-bottom:6px;">Live Preview</label>
-            <div class="tile-preview" id="ad-preview-box" style="background:#0f2942; color:#ffffff;">
-              <div id="ad-preview-emoji" style="font-size:2rem; margin-bottom:6px;">${selectedEmoji}</div>
-              <div id="ad-preview-title">Your Offer Title</div>
-            </div>
-          </div>
-        </div>
-      </div>`;
+  function resetAllListenButtons() {
+    if (activeListenItem) {
+      activeListenItem.querySelectorAll(".listen-btn").forEach((b) => {
+        b.classList.remove("speaking");
+        b.textContent = "🔊 Listen";
+      });
+      activeListenItem = null;
+    }
   }
 
-  function selectAdEmoji(emoji, btn) {
-    selectedEmoji = emoji;
-    document.querySelectorAll('.emoji-btn').forEach(b => b.classList.remove('selected'));
-    btn.classList.add('selected');
-    updateAdPreview();
+  function cleanSpeechText(raw) {
+    return String(raw || "")
+      .replace(/^\s*(Q|A)\.\s*/i, "")
+      .replace(/\s+/g, " ")
+      .trim();
   }
 
-  function updateAdPreview() {
-    const title = document.getElementById('ad-title').value.trim() || 'Your Offer Title';
-    const bg = document.getElementById('ad-bg').value;
-    const color = document.getElementById('ad-color').value;
-    const box = document.getElementById('ad-preview-box');
-    if (!box) return;
-    box.style.background = bg; box.style.color = color;
-    document.getElementById('ad-preview-emoji').textContent = selectedEmoji;
-    document.getElementById('ad-preview-title').textContent = title;
+  function toggleReadFaq(btn) {
+    if (!("speechSynthesis" in window)) return alert("Text-to-speech is not supported in this browser.");
+    const item = btn.closest(".faq-item");
+    const wasSame = activeListenItem === item && window.speechSynthesis.speaking;
+    window.speechSynthesis.cancel();
+    resetAllListenButtons();
+    if (wasSame) return;
+
+    const rawText = item.hasAttribute("open")
+      ? item.querySelector(".faq-a-text").innerText
+      : item.querySelector(".faq-q-text").innerText;
+    const text = cleanSpeechText(rawText);
+
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "en-GB";
+    activeListenItem = item;
+    item.querySelectorAll(".listen-btn").forEach((b) => {
+      b.classList.add("speaking");
+      b.textContent = "⏹ Stop";
+    });
+    u.onend = u.onerror = () => { if (activeListenItem === item) resetAllListenButtons(); };
+    window.speechSynthesis.speak(u);
   }
 
-  async function publishAd() {
-    const title = document.getElementById('ad-title').value.trim();
-    if (!title) return alert('Enter an offer title first.');
-    const bg = document.getElementById('ad-bg').value;
-    const color = document.getElementById('ad-color').value;
-    await api('/api/feed', 'POST', { provider: currentUser.name, title, emoji: selectedEmoji, bg, color });
-    showProviderDashboard('feed');
-  }
+  document.querySelectorAll(".faq-item").forEach((el) => {
+    el.addEventListener("toggle", () => {
+      if (el.open) {
+        document.querySelectorAll(".faq-item[open]").forEach((other) => {
+          if (other !== el) other.removeAttribute("open");
+        });
+      } else if (activeListenItem === el && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        resetAllListenButtons();
+      }
+    });
+  });
 
-  function renderFeedCards(feed, isProvider) {
-    return `
-      <div class="card">
-        <h2 style="font-size:1.1rem;">Provider Advertising Feed</h2>
-        <p style="font-size:0.84rem; color:var(--text-muted); margin-top:2px;">${isProvider ? 'All live operator adverts.' : 'Offers posted by verified licensed operators.'}</p>
-        ${feed.map(item => `
-          <div class="feed-card">
-            <div class="feed-header"><strong>${escapeHtml(item.provider)}</strong><span style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(item.time)}</span></div>
-            <div class="tile-preview" style="height:100px; background:${item.bg}; color:${item.color};">
-              <div style="font-size:1.5rem; margin-bottom:4px;">${item.emoji}</div><div>${escapeHtml(item.title)}</div>
-            </div>
-            <div class="feed-stats"><span>Likes: ${item.likes}</span><span>Views: ${item.views}</span></div>
-          </div>`).join('')}
-      </div>`;
-  }
-
-  // Restore session if returning from FAQ or refreshing the tab
-  const savedUser = loadSession();
-  if (savedUser && savedUser.email) {
-    currentUser = savedUser;
-    if (currentUser.role === 'provider') showProviderDashboard('overview');
-    else showCustomerDashboard('bet');
-  } else {
-    showAuthScreen('customer', 'login');
-  }
+  window.addEventListener("beforeunload", () => {
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  });
 </script>
 </body>
 </html>
