@@ -3,59 +3,93 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Operator Website — NGA Demo</title>
+  <title>National Gambling App (NGA)</title>
   <style>
+    :root {
+      --bg-page: #f4f6f9;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f8fafc;
+      --border: #d9e2ec;
+      --border-strong: #bcccdc;
+      --text-primary: #102a43;
+      --text-secondary: #486581;
+      --text-muted: #627d98;
+      --navy: #0f2942;
+      --blue: #0b5ed7;
+      --blue-hover: #094db1;
+      --emerald: #0f766e;
+      --emerald-bg: #f0fdfa;
+      --amber: #b45309;
+      --amber-bg: #fffbeb;
+      --amber-border: #fcd34d;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+      --radius: 12px;
+      --shadow: 0 4px 18px rgba(16, 42, 67, 0.06);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background: #f4f6f9;
-      color: #102a43;
-      line-height: 1.55;
-      min-height: 100vh;
-    }
+    body { font-family: var(--font-sans); background: var(--bg-page); color: var(--text-primary); line-height: 1.55; min-height: 100vh; }
 
-    .nga-return-bar {
-      background: #0f2942;
-      color: #ffffff;
-      padding: 10px 20px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      font-size: 0.84rem;
-    }
-    .nga-return-bar .bar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .balance-pill {
-      background: #f0fdfa;
-      color: #0f766e;
-      font-weight: 800;
-      padding: 4px 10px;
-      border-radius: 6px;
-      font-size: 0.82rem;
-    }
-    .nga-return-bar a {
-      color: #ffffff;
-      text-decoration: none;
-      font-weight: 700;
-      background: rgba(255, 255, 255, 0.16);
-      padding: 5px 12px;
-      border-radius: 7px;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-    }
-    .nga-return-bar a:hover { background: rgba(255, 255, 255, 0.28); }
+    header { background: var(--navy); color: #ffffff; padding: 14px 20px; border-bottom: 3px solid var(--blue); position: sticky; top: 0; z-index: 50; }
+    .header-inner { max-width: 1160px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+    .brand-badge { background: var(--blue); color: #ffffff; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; padding: 4px 8px; border-radius: 6px; }
+    .brand-title { font-size: 1rem; font-weight: 700; }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-    .construction-bar {
-      background: #fffbeb;
-      border-bottom: 2px solid #fcd34d;
-      color: #92400e;
-      text-align: center;
-      padding: 8px 16px;
-      font-size: 0.82rem;
-      font-weight: 600;
-    }
+    .construction-bar { background: var(--amber-bg); border-bottom: 2px solid var(--amber-border); color: #92400e; text-align: center; padding: 9px 16px; font-size: 0.84rem; font-weight: 600; }
 
-    /* Bottom-right docked Simulated Provider Cookie Banner */
+    .btn { font-family: var(--font-sans); font-size: 0.875rem; font-weight: 600; padding: 9px 15px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; transition: 0.15s ease; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; }
+    .btn-primary { background: var(--blue); color: #ffffff; }
+    .btn-primary:hover { background: var(--blue-hover); }
+    .btn-success { background: var(--emerald); color: #ffffff; }
+    .btn-success:hover { background: #115e59; }
+    .btn-secondary { background: #ffffff; color: var(--text-primary); border-color: var(--border-strong); }
+    .btn-secondary:hover { background: var(--bg-subtle); }
+    .btn-dark { background: var(--navy); color: #ffffff; }
+    .btn-dark:hover { background: #1e3a5f; }
+    .btn-header { background: rgba(255, 255, 255, 0.12); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.25); padding: 6px 12px; font-size: 0.82rem; }
+    .btn-header:hover { background: rgba(255, 255, 255, 0.22); }
+    .btn-danger { background: var(--danger); color: #ffffff; }
+    .btn-danger:hover { background: #991b1b; }
+    .btn-sm { padding: 6px 11px; font-size: 0.8rem; }
+    .btn-block { width: 100%; }
+    .btn:disabled { opacity: 0.65; cursor: not-allowed; }
+    .link-btn { background: none; border: none; color: var(--blue); font-weight: 600; font-size: inherit; cursor: pointer; text-decoration: underline; padding: 0; font-family: inherit; }
+
+    main { max-width: 1160px; margin: 24px auto 60px; padding: 0 16px; }
+    .card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); margin-bottom: 18px; }
+    .auth-wrapper { max-width: 440px; margin: 12px auto 0; }
+
+    .test-banner { background: var(--amber-bg); border: 1px solid var(--amber-border); color: var(--amber); border-radius: 10px; padding: 12px 14px; font-size: 0.82rem; margin-bottom: 18px; line-height: 1.45; }
+    .test-banner strong { color: #92400e; }
+
+    .role-pill { display: inline-block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 3px 9px; border-radius: 999px; margin-bottom: 10px; }
+    .role-pill--customer { background: #e0f2fe; color: #0369a1; }
+    .role-pill--provider { background: var(--emerald-bg); color: var(--emerald); }
+
+    .card-title { font-size: 1.4rem; font-weight: 800; color: var(--text-primary); margin-bottom: 4px; }
+    .card-subtitle { font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 18px; }
+
+    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; background: #e2e8f0; border: 1px solid #cbd5e1; border-radius: 10px; padding: 4px; margin-bottom: 20px; gap: 6px; }
+    .auth-tab { background: transparent; border: 1px solid transparent; padding: 9px; font-size: 0.86rem; font-weight: 700; color: var(--text-secondary); border-radius: 7px; cursor: pointer; }
+    .auth-tab.active { background: var(--navy); color: #ffffff; box-shadow: 0 2px 5px rgba(15, 41, 66, 0.25); }
+
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--text-primary); margin-bottom: 5px; }
+    .form-control { width: 100%; padding: 9px 12px; font-size: 0.92rem; font-family: var(--font-sans); color: var(--text-primary); background: #ffffff; border: 1px solid var(--border-strong); border-radius: 8px; }
+    .form-control:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(11, 94, 215, 0.15); }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+
+    .auth-footer { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); text-align: center; font-size: 0.84rem; color: var(--text-secondary); }
+    .forgot-row { margin-top: 12px; text-align: center; font-size: 0.83rem; }
+    .msg-error { background: var(--danger-bg); border: 1px solid var(--danger-border); color: var(--danger); font-size: 0.83rem; padding: 9px 12px; border-radius: 8px; margin-bottom: 14px; }
+    .msg-success { background: var(--emerald-bg); border: 1px solid #99f6e4; color: var(--emerald); font-size: 0.83rem; padding: 9px 12px; border-radius: 8px; margin-bottom: 14px; }
+
+    /* Bottom-right docked Cookie Banner */
     .cookie-backdrop {
       position: fixed;
       right: 20px;
@@ -89,823 +123,1145 @@
     }
     .cookie-btn:hover { background: #f1f5f9; }
 
-    .hero {
-      color: #ffffff;
-      padding: 42px 20px 56px;
-      background-size: cover;
-      background-position: center;
-      position: relative;
-    }
-    .hero::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.48);
-    }
-    .hero-inner {
-      position: relative;
-      z-index: 1;
-      max-width: 980px;
-      margin: 0 auto;
-      display: flex;
-      align-items: center;
-      gap: 20px;
-      flex-wrap: wrap;
-    }
-    .op-avatar {
-      width: 80px;
-      height: 80px;
-      border-radius: 18px;
-      background: #ffffff;
-      color: #0f2942;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 2.1rem;
-      font-weight: 800;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-      overflow: hidden;
-      flex-shrink: 0;
-    }
-    .op-avatar img { width: 100%; height: 100%; object-fit: cover; }
-    .hero h1 { font-size: 1.9rem; font-weight: 800; margin-bottom: 4px; }
-    .hero-url { font-size: 0.86rem; opacity: 0.92; font-weight: 600; }
+    /* X-style Profile Card */
+    .x-profile-card { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); margin-bottom: 18px; }
+    .x-banner { height: 220px; background: #cbd5e1; background-size: cover; background-position: center; position: relative; }
+    .x-profile-body { padding: 0 24px 22px; }
+    .x-avatar-row { display: flex; align-items: flex-end; justify-content: space-between; margin-top: -58px; margin-bottom: 12px; gap: 12px; flex-wrap: wrap; position: relative; z-index: 2; }
+    .x-avatar { width: 116px; height: 116px; border-radius: 50%; border: 4px solid #ffffff; background: #cbd5e1; color: #475569; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 800; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.12); }
+    .x-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .x-name { font-size: 1.3rem; font-weight: 800; }
+    .x-handle { color: var(--text-muted); font-size: 0.88rem; margin-bottom: 6px; }
+    .x-bio { font-size: 0.92rem; color: var(--text-primary); margin-bottom: 10px; }
+    .x-meta { display: flex; gap: 16px; flex-wrap: wrap; font-size: 0.84rem; color: var(--text-secondary); }
+    .x-meta a { color: var(--blue); text-decoration: none; font-weight: 600; }
+    .x-meta a:hover { text-decoration: underline; }
 
-    main { max-width: 980px; margin: -24px auto 60px; padding: 0 16px; position: relative; z-index: 2; }
-    .card {
-      background: #ffffff;
-      border: 1px solid #d9e2ec;
-      border-radius: 12px;
-      padding: 22px;
-      box-shadow: 0 4px 18px rgba(16, 42, 67, 0.06);
-      margin-bottom: 18px;
-    }
+    .x-profile-card--compact .x-banner { height: 195px; }
+    .x-profile-card--compact .x-avatar { width: 104px; height: 104px; font-size: 1.3rem; }
+    .x-profile-card--compact .x-avatar-row { margin-top: -52px; margin-bottom: 10px; }
+    .x-profile-card--compact .x-profile-body { padding: 0 20px 18px; }
+    .x-profile-card--compact .x-name { font-size: 1.2rem; }
 
-    /* Bet Slip */
-    .betslip-card { border: 2px solid #0b5ed7; background: #eff6ff; }
-    .betslip-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
-      gap: 10px;
-      margin: 12px 0 16px;
-    }
-    .betslip-grid div {
-      background: #ffffff;
-      padding: 9px 11px;
-      border-radius: 8px;
-      border: 1px solid #bfdbfe;
-      font-size: 0.88rem;
-    }
-    .betslip-grid span {
-      display: block;
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      color: #627d98;
-      font-weight: 700;
-    }
+    /* X-style 3-column Provider Shell */
+    .x-shell { display: grid; grid-template-columns: 220px minmax(0, 1fr) 260px; gap: 20px; align-items: start; }
+    @media (max-width: 980px) { .x-shell { grid-template-columns: 190px minmax(0, 1fr); } .x-right-rail { display: none; } }
+    @media (max-width: 720px) { .x-shell { grid-template-columns: 1fr; } }
 
-    .btn {
-      font-family: inherit;
-      font-size: 0.9rem;
-      font-weight: 700;
-      padding: 10px 18px;
-      border-radius: 8px;
-      border: none;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      text-decoration: none;
-    }
-    .btn-primary { background: #0b5ed7; color: #ffffff; }
-    .btn-primary:hover { background: #094db1; }
-    .btn-success { background: #0f766e; color: #ffffff; }
-    .btn-success:hover { background: #115e59; }
-    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .x-sidebar { position: sticky; top: 76px; display: flex; flex-direction: column; gap: 6px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow); }
+    .x-nav-btn { width: 100%; text-align: left; background: transparent; border: none; padding: 11px 14px; border-radius: 999px; font-size: 0.98rem; font-weight: 700; color: var(--text-primary); cursor: pointer; display: flex; align-items: center; gap: 10px; font-family: inherit; }
+    .x-nav-btn:hover { background: var(--bg-subtle); }
+    .x-nav-btn.active { background: #e0f2fe; color: var(--navy); }
+    .x-compose-btn { margin-top: 8px; width: 100%; padding: 12px 16px; border-radius: 999px; font-size: 0.95rem; font-weight: 800; }
 
-    /* Live Broadcast Stage */
-    .stage-shell {
-      background: #0f172a;
-      color: #f8fafc;
-      border-radius: 12px;
-      padding: 18px;
-      margin-top: 16px;
-      border: 1px solid #334155;
-    }
-    .stage-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
-    }
-    .live-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: #dc2626;
-      color: #ffffff;
-      font-size: 0.72rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      padding: 3px 9px;
-      border-radius: 999px;
-    }
-    .live-dot { width: 7px; height: 7px; background: #ffffff; border-radius: 50%; animation: pulse 1s infinite; }
-    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+    .x-right-rail { position: sticky; top: 76px; display: flex; flex-direction: column; gap: 14px; }
+    .rail-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); font-size: 0.86rem; }
+    .rail-card h3 { font-size: 0.98rem; font-weight: 800; margin-bottom: 8px; }
 
-    .track-surface {
-      position: relative;
-      border-radius: 10px;
-      padding: 14px 12px;
-      overflow: hidden;
-      border: 2px solid rgba(255,255,255,0.22);
-    }
-    .track-turf { background: repeating-linear-gradient(90deg, #166534 0 40px, #15803d 40px 80px); }
-    .track-sand { background: repeating-linear-gradient(90deg, #92400e 0 36px, #a16207 36px 72px); }
-    .track-lane {
-      position: relative;
-      height: 44px;
-      border-bottom: 1px dashed rgba(255,255,255,0.35);
-      display: flex;
-      align-items: center;
-    }
-    .track-lane:last-child { border-bottom: none; }
-    .finish-line {
-      position: absolute;
-      right: 28px;
-      top: 0;
-      bottom: 0;
-      width: 8px;
-      background: repeating-linear-gradient(to bottom, #111827 0 8px, #ffffff 8px 16px);
-      z-index: 1;
-    }
-    .runner {
-      position: absolute;
-      left: 0;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: left 0.14s linear;
-      z-index: 2;
-      white-space: nowrap;
-    }
-    .runner-badge {
-      font-size: 0.72rem;
-      font-weight: 800;
-      padding: 2px 7px;
-      border-radius: 999px;
-      color: #ffffff;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.35);
-    }
-    .runner-icon { font-size: 1.55rem; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.4)); }
+    /* Modal Overlay */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 41, 66, 0.62); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
+    .modal-card { background: #fff; border-radius: 12px; max-width: 560px; width: 100%; max-height: 88vh; overflow-y: auto; padding: 22px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25); }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .modal-close { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-muted); line-height: 1; }
+    .saved-account-row { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-top: 10px; background: var(--bg-subtle); font-size: 0.84rem; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .saved-account-row code { background: #e2e8f0; padding: 1px 5px; border-radius: 4px; font-size: 0.82rem; }
 
-    .scoreboard {
-      background: #1e293b;
-      border-radius: 10px;
-      padding: 18px;
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
-      align-items: center;
-      text-align: center;
-      gap: 12px;
-      border: 1px solid #334155;
-    }
-    .team-name { font-size: 0.95rem; font-weight: 700; color: #cbd5e1; }
-    .score-num { font-size: 2.3rem; font-weight: 900; color: #ffffff; line-height: 1.1; }
-    .clock-pill {
-      background: #0f766e;
-      color: #ffffff;
-      font-size: 0.85rem;
-      font-weight: 800;
-      padding: 5px 12px;
-      border-radius: 8px;
-    }
-    .momentum-bar {
-      height: 10px;
-      background: #334155;
-      border-radius: 999px;
-      overflow: hidden;
-      margin-top: 12px;
-    }
-    .momentum-fill {
-      height: 100%;
-      width: 50%;
-      background: linear-gradient(90deg, #38bdf8, #22c55e);
-      transition: width 0.25s ease;
-    }
+    .portal-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+    .nav-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .balance-chip { background: var(--emerald-bg); border: 1px solid #99f6e4; color: var(--emerald); font-weight: 800; font-size: 0.88rem; padding: 6px 12px; border-radius: 8px; }
 
-    .pool-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: #1e293b;
-      padding: 10px 14px;
-      border-radius: 8px;
-      margin-bottom: 8px;
-      border: 1px solid #334155;
-      font-size: 0.9rem;
-    }
-    .pool-row.is-pick { border-color: #22c55e; background: rgba(22, 101, 52, 0.35); }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.88rem; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: var(--bg-subtle); color: var(--text-secondary); font-weight: 700; font-size: 0.78rem; text-transform: uppercase; }
 
-    .casino-reels {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
-      margin: 12px 0;
-    }
-    .reel-box {
-      background: #1e293b;
-      border: 2px solid #475569;
-      border-radius: 10px;
-      padding: 22px 10px;
-      text-align: center;
-      font-size: 2.4rem;
-    }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .stat-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; padding: 15px; box-shadow: var(--shadow); }
+    .stat-label { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; }
+    .stat-value { font-size: 1.5rem; font-weight: 800; color: var(--navy); }
 
-    .commentary-box {
-      margin-top: 12px;
-      background: #020617;
-      border: 1px solid #334155;
-      border-radius: 8px;
-      padding: 10px 12px;
-      font-size: 0.85rem;
-      color: #e2e8f0;
-      max-height: 145px;
-      overflow-y: auto;
-    }
-    .commentary-box p { padding: 3px 0; border-bottom: 1px solid rgba(51,65,85,0.5); }
-    .commentary-box p:last-child { border-bottom: none; }
+    .venue-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-top: 12px; }
+    .venue-card { display: block; padding: 14px; border: 1px solid var(--border); border-radius: 9px; text-decoration: none; color: var(--text-primary); font-weight: 700; background: var(--bg-subtle); }
+    .venue-card:hover { border-color: var(--blue); }
 
-    .result-banner {
-      margin-top: 14px;
-      padding: 12px 14px;
-      border-radius: 8px;
-      font-weight: 700;
-      font-size: 0.92rem;
-    }
-    .result-win { background: #f0fdfa; border: 1px solid #5eead4; color: #0f766e; }
-    .result-loss { background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; }
+    .builder-grid { display: grid; grid-template-columns: 1fr 200px; gap: 18px; align-items: start; }
+    @media (max-width: 600px) { .builder-grid { grid-template-columns: 1fr; } }
+    .tile-preview { width: 100%; height: 132px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 700; text-align: center; padding: 12px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1); }
+    .emoji-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .emoji-btn { width: 36px; height: 36px; font-size: 1.1rem; background: #fff; border: 1px solid var(--border-strong); border-radius: 8px; cursor: pointer; }
+    .emoji-btn.selected { border: 2px solid var(--blue); background: #eff6ff; }
 
-    .offers-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 14px;
-      margin-top: 14px;
-    }
-    .offer-tile {
-      border-radius: 10px;
-      padding: 20px 16px;
-      text-align: center;
-      color: #ffffff;
-      font-weight: 700;
-    }
-    .offer-tile .emoji { font-size: 2rem; margin-bottom: 6px; }
-    .badge-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-    .badge {
-      background: #e0f2fe;
-      color: #0369a1;
-      font-size: 0.76rem;
-      font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 999px;
-    }
+    .feed-card { border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-top: 12px; background: #fff; cursor: pointer; transition: 0.15s ease; }
+    .feed-card:hover { border-color: var(--blue); box-shadow: 0 4px 12px rgba(11, 94, 215, 0.08); }
+    .feed-header { display: flex; justify-content: space-between; margin-bottom: 8px; align-items: center; }
+    .feed-stats { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 0.8rem; color: var(--text-muted); display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
   </style>
 </head>
 <body>
 
-<div class="nga-return-bar">
-  <span>Viewing simulated operator website via <strong>National Gambling App (NGA)</strong></span>
-  <div class="bar-right">
-    <span id="nav-balance" class="balance-pill" style="display:none;"></span>
-    <a href="index.html">← Back to NGA</a>
+<header>
+  <div class="header-inner">
+    <div class="brand" onclick="currentUser ? (currentUser.role==='provider' ? showProviderDashboard('profile') : showCustomerDashboard('bet')) : showAuthScreen('customer','login')">
+      <span class="brand-badge">NGA</span>
+      <span class="brand-title">National Gambling App</span>
+    </div>
+    <div class="header-actions" id="header-actions"></div>
   </div>
-</div>
+</header>
 
 <div class="construction-bar">
-  🚧 <strong>Fake Demo Website — Under Construction:</strong> Simulated operator front page &amp; live event viewer for the NGA prototype. No real gambling takes place here.
+  🚧 <strong>Under Construction — Test Prototype Only:</strong> Features are still being built. Please do <strong>not</strong> enter real personal, password, or banking details.
 </div>
 
-<div id="site-root"></div>
-<div id="mock-cookie-root"></div>
+<main id="app"></main>
+<div id="modal-root"></div>
+<div id="cookie-root"></div>
 
 <script>
   const STORAGE_KEY = 'nga_prototype_data_v1';
   const SESSION_KEY = 'nga_remembered_user_v1';
+  const LAST_LOGIN_HINT_KEY = 'nga_last_login_hint_v1';
+  const COOKIE_CONSENT_KEY = 'nga_cookie_consent_v1';
 
-  let currentUser = null;
-  let activeSlip = null;
-  let providerData = null;
+  let cookieConsent = 'pending';
+  let memoryData = { accounts: {}, bets: [], feed: [] };
 
-  function mockCookieKey(name) {
-    return 'nga_mock_cookies_' + String(name || 'operator').toLowerCase().replace(/[^a-z0-9]/g, '_');
+  function readConsentCookie() {
+    const match = document.cookie.split('; ').find(row => row.startsWith(COOKIE_CONSENT_KEY + '='));
+    if (match) return decodeURIComponent(match.split('=')[1]);
+    try { return localStorage.getItem(COOKIE_CONSENT_KEY) || 'pending'; } catch { return 'pending'; }
   }
 
-  function showMockProviderCookieModal(providerName) {
-    const key = mockCookieKey(providerName);
-    try {
-      if (sessionStorage.getItem(key)) return;
-    } catch {}
+  function writeConsentCookie(value) {
+    cookieConsent = value;
+    document.cookie = `${COOKIE_CONSENT_KEY}=${encodeURIComponent(value)}; max-age=2592000; path=/; SameSite=Lax`;
+    if (value === 'accepted') {
+      try { localStorage.setItem(COOKIE_CONSENT_KEY, 'accepted'); } catch {}
+    } else {
+      try {
+        localStorage.removeItem(COOKIE_CONSENT_KEY);
+        localStorage.removeItem(SESSION_KEY);
+        localStorage.removeItem(LAST_LOGIN_HINT_KEY);
+        localStorage.removeItem(STORAGE_KEY);
+      } catch {}
+    }
+  }
 
-    document.getElementById('mock-cookie-root').innerHTML = `
-      <div class="cookie-backdrop" role="dialog">
+  function canPersistCookies() { return cookieConsent === 'accepted'; }
+
+  function renderCookieConsentModal() {
+    const root = document.getElementById('cookie-root');
+    if (cookieConsent !== 'pending') { root.innerHTML = ''; return; }
+    root.innerHTML = `
+      <div class="cookie-backdrop" role="dialog" aria-labelledby="cookie-title">
         <div class="cookie-card">
-          <h2>This website uses cookies.</h2>
-          <p>Simulated ${escapeHtml(providerName)} cookie notice: we use cookies to analyze website traffic and optimize your website experience. By accepting our use of cookies, your data will be aggregated with all other user data.</p>
+          <h2 id="cookie-title">This website uses cookies.</h2>
+          <p>We use cookies to analyze website traffic and optimize your website experience. By accepting our use of cookies, your data will be aggregated with all other user data.</p>
           <div class="cookie-actions">
-            <button type="button" class="cookie-btn" onclick="dismissMockCookie('${escapeHtml(key)}','accepted')">Accept</button>
-            <button type="button" class="cookie-btn" onclick="dismissMockCookie('${escapeHtml(key)}','declined')">Decline</button>
+            <button type="button" class="cookie-btn" onclick="handleCookieChoice('accepted')">Accept</button>
+            <button type="button" class="cookie-btn" onclick="handleCookieChoice('declined')">Decline</button>
           </div>
         </div>
       </div>
     `;
   }
 
-  function dismissMockCookie(key, choice) {
-    try { sessionStorage.setItem(key, choice); } catch {}
-    document.getElementById('mock-cookie-root').innerHTML = '';
+  function handleCookieChoice(choice) {
+    writeConsentCookie(choice);
+    renderCookieConsentModal();
+    const hint = getLastLoginHint();
+    const emailInput = document.getElementById('auth-email');
+    if (hint?.email && emailInput && !emailInput.value) emailInput.value = hint.email;
   }
 
-  function escapeHtml(str) {
-    return String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  const categories = {
+    esport: {
+      label: 'eSports', timeLabel: 'Match / Kick-off',
+      venues: ['CS2 Arena', 'Dota 2 Pro', 'LoL LEC', 'FIFA eCup'],
+      markets: [
+        { label: 'Match Winner (Bo3)', oddsLabel: '4/6', score: 1.67, decimal: 1.67 },
+        { label: 'Map 1 Handicap -1.5', oddsLabel: '6/4', score: 2.50, decimal: 2.50 },
+        { label: 'Underdog Sweep', oddsLabel: '5/2', score: 3.50, decimal: 3.50 },
+        { label: 'Total Rounds Over 21.5', oddsLabel: '10/11', score: 1.91, decimal: 1.91 }
+      ]
+    },
+    fantasy: {
+      label: 'Fantasy Arena', timeLabel: 'Lock Time',
+      venues: ['Premier League Daily', 'Six-a-Side Cup', 'Euro Fantasy'],
+      markets: [
+        { label: '£500 Guarantee • Top 10%', oddsLabel: 'Top 10%', score: 3.0, decimal: 2.2 },
+        { label: 'Head-to-Head Contest', oddsLabel: '10/11', score: 1.91, decimal: 1.91 },
+        { label: 'Double-Up Room', oddsLabel: 'EVS (1/1)', score: 2.0, decimal: 2.0 },
+        { label: 'Winner-Takes-All', oddsLabel: '3/1', score: 4.0, decimal: 4.0 }
+      ]
+    },
+    pup: {
+      label: 'Greyhound Racing', timeLabel: 'Trap Time',
+      venues: ['Romford', 'Monmore', 'Crayford', 'Towcester', 'Newcastle', 'Sheffield'],
+      markets: [
+        { label: 'Trap 1 (Rails)', oddsLabel: '4/6', score: 1.67, decimal: 1.67 },
+        { label: 'Trap 2', oddsLabel: '6/4', score: 2.50, decimal: 2.50 },
+        { label: 'Trap 4', oddsLabel: '2/1', score: 3.00, decimal: 3.00 },
+        { label: 'Trap 6 (Wide)', oddsLabel: '7/2', score: 4.50, decimal: 4.50 },
+        { label: 'Trap 3', oddsLabel: '1/5', score: 1.20, decimal: 1.20 }
+      ]
+    },
+    pony: {
+      label: 'Horse Racing', timeLabel: 'Race Time',
+      venues: ['Ascot', 'Cheltenham', 'Newmarket', 'Aintree', 'York', 'Epsom'],
+      markets: [
+        { label: 'No.1 Favourite', oddsLabel: '4/6', score: 1.67, decimal: 1.67 },
+        { label: 'No.2 Each-Way Contender', oddsLabel: '6/4', score: 2.50, decimal: 2.50 },
+        { label: 'No.3 Midfield Shot', oddsLabel: '5/2', score: 3.50, decimal: 3.50 },
+        { label: 'No.4 Stayer', oddsLabel: '4/1', score: 5.00, decimal: 5.00 },
+        { label: 'No.5 Short Chalk', oddsLabel: '1/4', score: 1.25, decimal: 1.25 }
+      ]
+    },
+    casino: {
+      label: 'Casino Games', timeLabel: 'Lobby',
+      venues: ['Roulette (European)', 'Blackjack (6-Deck)', 'Slots (Classic 3-Reel)'],
+      markets: [
+        { label: '97.3% RTP • Single-Zero', oddsLabel: '97.3% RTP', score: 3.73, decimal: 2.0 },
+        { label: '99.5% RTP • £1–£500 Table', oddsLabel: '99.5% RTP', score: 5.95, decimal: 2.0 },
+        { label: '96.5% RTP • 10 Free Spins', oddsLabel: '96.5% RTP', score: 2.65, decimal: 2.4 },
+        { label: '98.6% RTP • Side Bet Bonus', oddsLabel: '98.6% RTP', score: 4.86, decimal: 2.2 }
+      ]
+    },
+    landarcade: { label: 'Land-Based Venues', timeLabel: 'Session', venues: ['Casinos', 'Arcades', 'Bingo', 'Bookmakers', 'FEC', 'Service Stations'], markets: [] },
+    pool: {
+      label: 'Pool Bets', timeLabel: 'Pool Close',
+      venues: ['Jackpot Pool', 'Forecast Pool', 'Tote Syndicate'],
+      markets: [
+        { label: 'Est. £1,240 Dividend Pool', oddsLabel: 'Est. £1,240', score: 4.2, decimal: 2.6 },
+        { label: 'Placepot Unit Share', oddsLabel: '2/1', score: 3.0, decimal: 3.0 },
+        { label: 'Exacta Syndicate', oddsLabel: '5/1', score: 6.0, decimal: 6.0 }
+      ]
+    },
+    sports: {
+      label: 'Sports', timeLabel: 'Kick-off',
+      venues: ['Football (Chelsea vs Arsenal)', 'Football (Man City vs Spurs)', 'Tennis', 'Basketball', 'Rugby', 'Boxing'],
+      markets: [
+        { label: 'Home Side to Win', oddsLabel: '11/10', score: 2.10, decimal: 2.10 },
+        { label: 'Both Teams to Score', oddsLabel: '4/5', score: 1.80, decimal: 1.80 },
+        { label: 'Draw / Tie', oddsLabel: '12/5', score: 3.40, decimal: 3.40 },
+        { label: 'Away Side -1 Handicap', oddsLabel: '6/4', score: 2.50, decimal: 2.50 }
+      ]
+    }
+  };
+
+  const raceTimes = ['Next Off (2 min)', '14:15', '14:30', '14:45', '15:00', '15:15', '15:30', '16:00'];
+  const demoOperators = ['Albion Gaming', 'Crown Play', 'Metro Bet', 'Neon Odds', 'NorthStar Bet'];
+
+  function defaultLocalData() {
+    return {
+      accounts: {},
+      bets: [],
+      feed: [
+        { id: 'ad-1', provider: 'NeonSlots UK', time: '2h ago', likes: 432, views: 2100, title: 'Weekend Free Spins', emoji: '🎰', bg: '#0f2942', color: '#ffffff' },
+        { id: 'ad-2', provider: 'PixelPlay Gaming', time: '5h ago', likes: 890, views: 5400, title: 'Premier Odds Boost', emoji: '⚽', bg: '#0f766e', color: '#ffffff' }
+      ]
+    };
   }
 
-  function loadSession() {
-    try {
-      const raw = localStorage.getItem(SESSION_KEY);
-      return raw ? JSON.parse(raw) : null;
-    } catch { return null; }
+  function getLocalData() {
+    if (!canPersistCookies()) return memoryData;
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) { try { return JSON.parse(raw); } catch (e) {} }
+    return defaultLocalData();
   }
+
+  function saveLocalData(d) {
+    memoryData = d;
+    if (!canPersistCookies()) return;
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); } catch (e) {}
+  }
+
+  function mirrorAccountToLocal(user) {
+    if (!user || !user.email) return;
+    const data = getLocalData();
+    data.accounts[user.email.toLowerCase()] = { ...(data.accounts[user.email.toLowerCase()] || {}), ...user };
+    saveLocalData(data);
+  }
+
+  let rememberedHintMemory = null;
 
   function saveSession(user) {
     currentUser = user;
     if (user) {
-      try { localStorage.setItem(SESSION_KEY, JSON.stringify(user)); } catch {}
+      rememberedHintMemory = { email: user.email, role: user.role || 'customer', name: user.name || '' };
+      if (canPersistCookies()) {
+        try {
+          localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+          localStorage.setItem(LAST_LOGIN_HINT_KEY, JSON.stringify(rememberedHintMemory));
+        } catch (e) {}
+        mirrorAccountToLocal(user);
+      }
+    } else if (canPersistCookies()) {
+      try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
     }
-    updateBalancePill();
   }
 
-  function updateBalancePill() {
-    const el = document.getElementById('nav-balance');
-    if (currentUser && currentUser.role === 'customer') {
-      el.style.display = 'inline-block';
-      el.textContent = `£${Number(currentUser.balance || 0).toFixed(2)}`;
+  function getLastLoginHint() {
+    if (!canPersistCookies()) return rememberedHintMemory;
+    try { return JSON.parse(localStorage.getItem(LAST_LOGIN_HINT_KEY) || 'null'); } catch { return rememberedHintMemory; }
+  }
+
+  async function api(url, method = 'GET', body = null) {
+    try {
+      const opts = { method, headers: { 'Content-Type': 'application/json' } };
+      if (body) opts.body = JSON.stringify(body);
+      const res = await fetch(url, opts);
+      const text = await res.text();
+      let json;
+      try { json = JSON.parse(text); } catch { return localFallback(url, method, body); }
+      if (!res.ok) throw new Error(json.error || `Request failed (${res.status})`);
+      return json;
+    } catch (err) {
+      if (err instanceof TypeError) return localFallback(url, method, body);
+      throw err;
+    }
+  }
+
+  function localFallback(url, method, body) {
+    const data = getLocalData();
+    if (url === '/api/accounts' && method === 'GET') return { accounts: Object.values(data.accounts || {}) };
+    if (url === '/api/register' && method === 'POST') {
+      const email = body.email.trim().toLowerCase();
+      if (data.accounts[email]) throw new Error('A test account with that email already exists.');
+      const cleanName = body.name.trim();
+      const slug = cleanName.toLowerCase().replace(/[^a-z0-9]/g, '') || 'demo';
+      const user = {
+        name: cleanName, email, password: body.password, role: body.role,
+        balance: body.role === 'customer' ? 25.00 : 0,
+        handle: '@' + slug, bio: '',
+        website: body.role === 'provider' ? `www.${slug}-demo.co.uk` : '',
+        banner: '', avatar: ''
+      };
+      data.accounts[email] = user; saveLocalData(data); return { user };
+    }
+    if (url === '/api/login' && method === 'POST') {
+      const user = data.accounts[body.email.trim().toLowerCase()];
+      if (!user) throw new Error('No test account found for that email. Please register first.');
+      if (user.password !== body.password) throw new Error('Incorrect password.');
+      return { user };
+    }
+    if (url === '/api/account' && method === 'PUT') {
+      const user = data.accounts[body.currentEmail.toLowerCase()];
+      if (body.name) user.name = body.name.trim();
+      if (body.newPassword) user.password = body.newPassword.trim();
+      saveLocalData(data); return { user };
+    }
+    if (url === '/api/profile' && method === 'PUT') {
+      const emailKey = body.email.toLowerCase();
+      const user = data.accounts[emailKey] || { ...(currentUser || {}), email: emailKey };
+      if (body.name) user.name = body.name.trim();
+      if (typeof body.handle === 'string') user.handle = body.handle;
+      if (typeof body.bio === 'string') user.bio = body.bio;
+      if (typeof body.website === 'string') user.website = body.website;
+      if (typeof body.banner === 'string') user.banner = body.banner;
+      if (typeof body.avatar === 'string') user.avatar = body.avatar;
+      data.accounts[emailKey] = user; saveLocalData(data); return { user };
+    }
+    if (url === '/api/deposit' && method === 'POST') {
+      const user = data.accounts[body.email.toLowerCase()];
+      user.balance = Math.round((Number(user.balance || 0) + Number(body.amount)) * 100) / 100;
+      saveLocalData(data); return { user };
+    }
+    if (url.startsWith('/api/bets/') && method === 'GET') {
+      const email = decodeURIComponent(url.replace('/api/bets/', '')).toLowerCase();
+      return { bets: data.bets.filter(b => b.email === email) };
+    }
+    if (url.startsWith('/api/providers/')) {
+      const name = decodeURIComponent(url.replace('/api/providers/', ''));
+      const acc = Object.values(data.accounts || {}).find(a => a.role === 'provider' && a.name.toLowerCase() === name.toLowerCase());
+      const slug = name.toLowerCase().replace(/[^a-z0-9]/g, '') || 'demo';
+      return {
+        provider: {
+          name: acc ? acc.name : name,
+          handle: (acc && acc.handle) || '@' + slug,
+          bio: (acc && acc.bio) || '',
+          website: (acc && acc.website) || `www.${slug}-demo.co.uk`,
+          banner: (acc && acc.banner) || '',
+          avatar: (acc && acc.avatar) || '',
+          emoji: '',
+          posts: data.feed.filter(f => f.provider.toLowerCase() === name.toLowerCase())
+        }
+      };
+    }
+    if (url === '/api/feed' && method === 'GET') return { feed: data.feed };
+    if (url === '/api/feed' && method === 'POST') {
+      const item = { ...body, id: 'ad-' + Date.now(), time: 'Just now', likes: 0, views: 1 };
+      data.feed.unshift(item); saveLocalData(data); return { item, feed: data.feed };
+    }
+    if (url.startsWith('/api/provider/stats/')) {
+      const name = decodeURIComponent(url.replace('/api/provider/stats/', ''));
+      const myPosts = data.feed.filter(f => f.provider === name);
+      return {
+        postsCount: myPosts.length,
+        totalFeedViews: myPosts.reduce((s, p) => s + (p.views || 0), 0),
+        betsThisMonth: data.bets.length,
+        totalWagered: Math.round(data.bets.reduce((s, b) => s + Number(b.stake || 0), 0) * 100) / 100,
+        registeredCustomers: Object.values(data.accounts).filter(a => a.role === 'customer').length
+      };
+    }
+    return {};
+  }
+
+  let currentUser = null;
+  let activeProviderTab = 'profile';
+  let selectedEmoji = '🎰';
+  let lastDeals = [];
+  let pendingBanner = '';
+  let pendingAvatar = '';
+
+  const app = document.getElementById('app');
+  const headerActions = document.getElementById('header-actions');
+  const modalRoot = document.getElementById('modal-root');
+
+  function setHeader(html) { headerActions.innerHTML = html; }
+  function escapeHtml(str) { return String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
+
+  function renderBannerStyle(banner) {
+    if (!banner) return 'background: #cbd5e1;';
+    if (banner.startsWith('data:image') || banner.startsWith('http')) return `background-image: url('${banner}'); background-size: cover; background-position: center;`;
+    return `background: ${banner};`;
+  }
+
+  function renderAvatarHtml(avatar) {
+    if (avatar) return `<img src="${avatar}" alt="Profile picture" />`;
+    return `<span style="font-size:0.72rem; font-weight:700; color:#475569;">NO PIC</span>`;
+  }
+
+  function compressImageFile(file, maxW, maxH, quality = 0.8) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          let { width, height } = img;
+          const scale = Math.min(1, maxW / width, maxH / height);
+          width = Math.max(1, Math.round(width * scale));
+          height = Math.max(1, Math.round(height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = width; canvas.height = height;
+          canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = () => resolve(reader.result);
+        img.src = reader.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function readImageFile(input, target) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    if (file.size > 6 * 1024 * 1024) return alert('Please pick an image smaller than 6 MB.');
+    const dataUrl = target === 'banner'
+      ? await compressImageFile(file, 1200, 400, 0.8)
+      : await compressImageFile(file, 360, 360, 0.82);
+
+    if (target === 'banner') {
+      pendingBanner = dataUrl;
+      const preview = document.getElementById('edit-banner-preview');
+      if (preview) preview.style.cssText = `height:125px; cursor:pointer; display:flex; align-items:flex-start; justify-content:flex-end; padding:10px; ${renderBannerStyle(pendingBanner)}`;
     } else {
-      el.style.display = 'none';
+      pendingAvatar = dataUrl;
+      const preview = document.getElementById('edit-avatar-preview');
+      if (preview) preview.innerHTML = renderAvatarHtml(pendingAvatar);
     }
   }
 
-  async function settleBet(won, winnerLabel) {
-    const stake = Number(activeSlip.stake);
-    const decimalOdds = Number(activeSlip.decimalOdds);
-    const payout = won ? Math.round(stake * decimalOdds * 100) / 100 : 0;
-
-    if (!currentUser || currentUser.role !== 'customer') {
-      return { won, payout, message: `Demo finished (${won ? 'WIN' : 'LOSS'}): ${winnerLabel}. Sign in as a customer on NGA to track test balances.` };
+  function buildProviderSiteUrl(operator, slip = null) {
+    const params = new URLSearchParams({ name: operator });
+    if (slip) {
+      params.set('cat', slip.catKey);
+      params.set('catLabel', categories[slip.catKey]?.label || slip.catKey);
+      params.set('venue', slip.venue);
+      params.set('time', slip.time);
+      params.set('marketLabel', slip.marketLabel);
+      params.set('oddsLabel', slip.oddsLabel);
+      params.set('decimalOdds', String(slip.decimalOdds));
+      params.set('stake', String(slip.stake));
     }
+    return `provider-site.html?${params.toString()}`;
+  }
+
+  // =====================================================
+  // 1. AUTH SCREEN
+  // =====================================================
+  function showAuthScreen(role = 'customer', mode = 'login', errorMsg = '') {
+    const isProvider = role === 'provider';
+    const isRegister = mode === 'register';
+    setHeader(`<a class="btn btn-header" href="faq.html">FAQ</a>`);
+
+    const cookieNote = cookieConsent === 'declined'
+      ? `<div class="test-banner" style="background:#f8fafc; border-color:#cbd5e1; color:#334155;">Cookies declined: session/profile data will <strong>not</strong> be stored in your browser after you leave.</div>`
+      : '';
+
+    app.innerHTML = `
+      <div class="auth-wrapper">
+        <div class="test-banner">
+          <strong>Prototype / Test Mode — Do Not Enter Real Details:</strong> Data entered here may be stored on a test server. Please <strong>do not</strong> enter real names, emails, passwords, or banking info—use fake test details only.
+        </div>
+        ${cookieNote}
+        <div class="card">
+          <span class="role-pill ${isProvider ? 'role-pill--provider' : 'role-pill--customer'}">${isProvider ? 'Provider Portal' : 'Customer Portal'}</span>
+          <h1 class="card-title">${isProvider ? (isRegister ? 'Register as a Provider' : 'Provider Sign In') : (isRegister ? 'Register as a Customer' : 'Customer Sign In')}</h1>
+          <p class="card-subtitle">${isProvider ? 'Manage adverts, customize your X-style profile, and track NGA bet volume.' : 'Compare licensed UK odds, customize your profile, and self-exclude in one place.'}</p>
+
+          <div class="auth-tabs">
+            <button class="auth-tab ${!isRegister ? 'active' : ''}" onclick="showAuthScreen('${role}','login')">Sign In</button>
+            <button class="auth-tab ${isRegister ? 'active' : ''}" onclick="showAuthScreen('${role}','register')">Register</button>
+          </div>
+
+          ${errorMsg ? `<div class="msg-error">${escapeHtml(errorMsg)}</div>` : ''}
+
+          <form onsubmit="handleAuth(event,'${role}','${mode}')">
+            ${isRegister ? `
+              <div class="form-group">
+                <label>${isProvider ? 'Organisation Name (Test)' : 'Display Name (Test)'}</label>
+                <input class="form-control" id="auth-name" type="text" placeholder="${isProvider ? 'e.g. Demo Betting Ltd' : 'e.g. Alex Test'}" required />
+              </div>` : ''}
+            <div class="form-group">
+              <label>Email Address (Test only)</label>
+              <input class="form-control" id="auth-email" type="email" placeholder="test@example.com" required />
+            </div>
+            <div class="form-group">
+              <label>Password</label>
+              <input class="form-control" id="auth-password" type="password" placeholder="Enter a test password" required />
+            </div>
+            <button class="btn btn-primary btn-block" type="submit">${isRegister ? `Register as ${isProvider ? 'Provider' : 'Customer'}` : `Sign In as ${isProvider ? 'Provider' : 'Customer'}`}</button>
+          </form>
+
+          ${!isRegister ? `<div class="forgot-row"><button type="button" class="link-btn" onclick="openForgotModal()">Forgot login details?</button></div>` : ''}
+
+          <div class="auth-footer">
+            ${isProvider
+              ? `Customer looking to bet? <button class="link-btn" onclick="showAuthScreen('customer','login')">Sign in as a Customer</button>`
+              : `Licensed gambling operator? <button class="link-btn" onclick="showAuthScreen('provider','login')">Register or sign in as a Provider</button>`}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  async function openForgotModal() {
+    let accounts = [];
+    try {
+      const res = await api('/api/accounts', 'GET');
+      if (Array.isArray(res.accounts)) accounts = res.accounts;
+    } catch { accounts = Object.values(getLocalData().accounts || {}); }
+
+    const listHtml = accounts.length === 0
+      ? `<p style="font-size:0.88rem; color:var(--text-muted); margin-top:10px;">No test accounts are saved yet. Register one first (using fake details).</p>`
+      : accounts.map(acc => `
+          <div class="saved-account-row">
+            <div>
+              <strong>${escapeHtml(acc.name || 'Test User')}</strong>
+              <span class="role-pill ${acc.role === 'provider' ? 'role-pill--provider' : 'role-pill--customer'}" style="margin:0 0 0 6px;">${escapeHtml(acc.role || 'customer')}</span>
+              <div style="margin-top:4px;">Email: <code>${escapeHtml(acc.email)}</code></div>
+              <div style="margin-top:2px;">Password: <code>${escapeHtml(acc.password || '(not stored)')}</code></div>
+            </div>
+            ${acc.password ? `<button class="btn btn-primary btn-sm" onclick="fillAndLogin('${escapeHtml(acc.email)}','${escapeHtml(acc.password)}','${escapeHtml(acc.role || 'customer')}')">Fill &amp; Sign In</button>` : ''}
+          </div>
+        `).join('');
+
+    modalRoot.innerHTML = `
+      <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h2 style="font-size:1.12rem; font-weight:800;">Saved Test Login Details</h2>
+            <button class="modal-close" type="button" onclick="closeModal()">&times;</button>
+          </div>
+          <div class="test-banner" style="margin-bottom:10px;"><strong>Test Mode Only:</strong> Helper overlay for recovering fake test logins.</div>
+          ${listHtml}
+        </div>
+      </div>
+    `;
+  }
+
+  function closeModal() { modalRoot.innerHTML = ''; }
+
+  async function fillAndLogin(email, password, role) {
+    closeModal();
+    try {
+      const res = await api('/api/login', 'POST', { email, password });
+      const localAcc = getLocalData().accounts[email.toLowerCase()] || {};
+      saveSession({ ...localAcc, ...res.user });
+      if (currentUser.role === 'provider') showProviderDashboard('profile');
+      else showCustomerDashboard('bet');
+    } catch (err) { showAuthScreen(role, 'login', err.message); }
+  }
+
+  async function handleAuth(e, role, mode) {
+    e.preventDefault();
+    const email = document.getElementById('auth-email').value.trim();
+    const password = document.getElementById('auth-password').value;
+    try {
+      if (mode === 'register') {
+        const name = document.getElementById('auth-name').value.trim();
+        const res = await api('/api/register', 'POST', { name, email, password, role });
+        saveSession(res.user);
+      } else {
+        const res = await api('/api/login', 'POST', { email, password });
+        const localAcc = getLocalData().accounts[email.toLowerCase()] || {};
+        saveSession({ ...localAcc, ...res.user });
+      }
+      if (currentUser.role === 'provider') showProviderDashboard('profile');
+      else showCustomerDashboard('bet');
+    } catch (err) { showAuthScreen(role, mode, err.message); }
+  }
+
+  function signOut() {
+    saveSession(null);
+    showAuthScreen('customer', 'login');
+  }
+
+  // =====================================================
+  // 2. X-STYLE PROFILE EDITOR MODAL
+  // =====================================================
+  function openEditProfileModal() {
+    pendingBanner = currentUser.banner || '';
+    pendingAvatar = currentUser.avatar || '';
+    const isProvider = currentUser.role === 'provider';
+
+    modalRoot.innerHTML = `
+      <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h2 style="font-size:1.12rem; font-weight:800;">Edit Profile</h2>
+            <button class="modal-close" type="button" onclick="closeModal()">&times;</button>
+          </div>
+          <div id="profile-modal-error"></div>
+          <div class="x-profile-card" style="margin-bottom:14px;">
+            <div class="x-banner" id="edit-banner-preview" title="Click to upload banner" onclick="document.getElementById('banner-file-input').click()" style="height:125px; cursor:pointer; display:flex; align-items:flex-start; justify-content:flex-end; padding:10px; ${renderBannerStyle(pendingBanner)}">
+              <span style="background:rgba(15,41,66,0.72); color:#fff; font-size:0.74rem; font-weight:700; padding:4px 9px; border-radius:999px;">📷 Change Banner</span>
+            </div>
+            <div class="x-profile-body" style="padding:0 14px 12px;">
+              <div class="x-avatar-row" style="margin-top:-36px; margin-bottom:4px;">
+                <div class="x-avatar" id="edit-avatar-preview" title="Click to upload profile picture" onclick="document.getElementById('avatar-file-input').click()" style="width:72px; height:72px; cursor:pointer;">${renderAvatarHtml(pendingAvatar)}</div>
+                <span style="font-size:0.78rem; color:var(--text-muted); font-weight:600;">Click banner or avatar to choose an image</span>
+              </div>
+            </div>
+          </div>
+
+          <input id="banner-file-input" type="file" accept="image/*" style="display:none;" onchange="readImageFile(this,'banner')" />
+          <input id="avatar-file-input" type="file" accept="image/*" style="display:none;" onchange="readImageFile(this,'avatar')" />
+
+          <form onsubmit="saveProfileChanges(event)">
+            <div class="form-group"><label>Display Name</label><input class="form-control" id="prof-name" value="${escapeHtml(currentUser.name)}" required /></div>
+            <div class="form-group"><label>Handle</label><input class="form-control" id="prof-handle" value="${escapeHtml(currentUser.handle || '')}" placeholder="@yourhandle" /></div>
+            <div class="form-group"><label>Bio</label><textarea class="form-control" id="prof-bio" rows="2" placeholder="Tell people about yourself...">${escapeHtml(currentUser.bio || '')}</textarea></div>
+            ${isProvider ? `<div class="form-group"><label>Fake Website Address</label><input class="form-control" id="prof-website" value="${escapeHtml(currentUser.website || '')}" placeholder="www.yourbrand-demo.co.uk" /></div>` : ''}
+            <button id="save-profile-btn" class="btn btn-primary btn-block" type="submit">Save Profile</button>
+          </form>
+        </div>
+      </div>
+    `;
+  }
+
+  async function saveProfileChanges(e) {
+    e.preventDefault();
+    const btn = document.getElementById('save-profile-btn');
+    const errBox = document.getElementById('profile-modal-error');
+    if (errBox) errBox.innerHTML = '';
+    if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
 
     const payload = {
       email: currentUser.email,
-      category: activeSlip.catLabel || activeSlip.cat,
-      venue: activeSlip.venue,
-      time: activeSlip.time,
-      operator: providerData.name,
-      odds: decimalOdds,
-      oddsLabel: activeSlip.oddsLabel,
-      stake,
-      winner: winnerLabel,
-      result: won ? 'Won' : 'Lost',
-      payout
+      name: document.getElementById('prof-name').value.trim(),
+      handle: document.getElementById('prof-handle').value.trim(),
+      bio: document.getElementById('prof-bio').value.trim(),
+      website: document.getElementById('prof-website') ? document.getElementById('prof-website').value.trim() : (currentUser.website || ''),
+      banner: pendingBanner, avatar: pendingAvatar, role: currentUser.role, password: currentUser.password
     };
 
     try {
-      const res = await fetch('/api/bets', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      if (res.ok) {
-        const json = await res.json();
-        saveSession(json.user);
-        return {
-          won, payout,
-          message: won
-            ? `WINNER: ${winnerLabel}! You won £${payout.toFixed(2)} at ${activeSlip.oddsLabel}. New test balance: £${Number(currentUser.balance).toFixed(2)}.`
-            : `RESULT: ${winnerLabel}. Better luck next time. New test balance: £${Number(currentUser.balance).toFixed(2)}.`
-        };
-      }
-      const errJson = await res.json().catch(() => ({}));
-      return { won: false, payout: 0, message: errJson.error || 'Could not settle bet on server.' };
-    } catch {
-      return {
-        won, payout,
-        message: won
-          ? `WINNER: ${winnerLabel}! You won £${payout.toFixed(2)} at ${activeSlip.oddsLabel}.`
-          : `RESULT: ${winnerLabel}. Better luck next time.`
-      };
+      const res = await api('/api/profile', 'PUT', payload);
+      saveSession({ ...currentUser, ...res.user, banner: pendingBanner, avatar: pendingAvatar });
+      closeModal();
+      if (currentUser.role === 'provider') showProviderDashboard(activeProviderTab);
+      else showCustomerDashboard('bet');
+    } catch (err) {
+      saveSession({ ...currentUser, ...payload });
+      if (errBox) errBox.innerHTML = `<div class="msg-error">Server save failed (${escapeHtml(err.message)}). Saved for this session instead.</div>`;
+      setTimeout(() => {
+        closeModal();
+        if (currentUser.role === 'provider') showProviderDashboard(activeProviderTab);
+        else showCustomerDashboard('bet');
+      }, 900);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = 'Save Profile'; }
     }
   }
 
-  function pushCommentary(text) {
-    const box = document.getElementById('commentary-box');
-    if (!box) return;
-    const p = document.createElement('p');
-    p.textContent = text;
-    box.appendChild(p);
-    box.scrollTop = box.scrollHeight;
+  // =====================================================
+  // 3. COMPOSE AD MODAL (POST / CANCEL)
+  // =====================================================
+  function openComposeAdModal() {
+    const emojis = ['🎰', '⚽', '🐎', '🐕', '🎲', '💎', '🏆', '🔥'];
+    modalRoot.innerHTML = `
+      <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+        <div class="modal-card">
+          <div class="modal-header">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <button type="button" class="modal-close" onclick="closeModal()" aria-label="Cancel">&times;</button>
+              <h2 style="font-size:1.1rem; font-weight:800;">Create Advert Post</h2>
+            </div>
+            <button type="button" class="btn btn-dark btn-sm" style="border-radius:999px; padding:7px 16px;" onclick="publishAdFromModal()">Post</button>
+          </div>
+          <div class="builder-grid">
+            <div>
+              <div class="form-group"><label>What's the offer?</label><input class="form-control" id="ad-title" type="text" placeholder="e.g. Enhanced Odds on Saturday Football" oninput="updateAdPreview()" /></div>
+              <div class="form-group"><label>Icon</label><div class="emoji-grid">${emojis.map(e => `<button type="button" class="emoji-btn ${e===selectedEmoji?'selected':''}" onclick="selectAdEmoji('${e}',this)">${e}</button>`).join('')}</div></div>
+              <div style="display:flex; gap:18px; margin-bottom:10px;">
+                <div><label style="font-size:0.8rem; font-weight:600;">Background</label><br><input type="color" id="ad-bg" value="#0f2942" onchange="updateAdPreview()" /></div>
+                <div><label style="font-size:0.8rem; font-weight:600;">Text Colour</label><br><input type="color" id="ad-color" value="#ffffff" onchange="updateAdPreview()" /></div>
+              </div>
+            </div>
+            <div>
+              <label style="display:block; font-size:0.78rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-bottom:6px;">Live Preview</label>
+              <div class="tile-preview" id="ad-preview-box" style="background:#0f2942; color:#ffffff;">
+                <div id="ad-preview-emoji" style="font-size:2rem; margin-bottom:6px;">${selectedEmoji}</div>
+                <div id="ad-preview-title">Your Offer Title</div>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="closeModal()">Cancel</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="publishAdFromModal()">Post to Feed</button>
+          </div>
+        </div>
+      </div>
+    `;
   }
 
-  function startLiveEvent() {
-    if (currentUser && currentUser.role === 'customer' && Number(currentUser.balance) < Number(activeSlip.stake)) {
-      document.getElementById('live-result').innerHTML =
-        `<div class="result-banner result-loss">Insufficient test balance (£${Number(currentUser.balance).toFixed(2)}). Go back to NGA → My Account to add test funds.</div>`;
+  function selectAdEmoji(emoji, btn) {
+    selectedEmoji = emoji;
+    document.querySelectorAll('.emoji-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    updateAdPreview();
+  }
+
+  function updateAdPreview() {
+    const title = document.getElementById('ad-title').value.trim() || 'Your Offer Title';
+    const bg = document.getElementById('ad-bg').value;
+    const color = document.getElementById('ad-color').value;
+    const box = document.getElementById('ad-preview-box');
+    if (!box) return;
+    box.style.background = bg; box.style.color = color;
+    document.getElementById('ad-preview-emoji').textContent = selectedEmoji;
+    document.getElementById('ad-preview-title').textContent = title;
+  }
+
+  async function publishAdFromModal() {
+    const title = document.getElementById('ad-title').value.trim();
+    if (!title) return alert('Enter an offer title first.');
+    const bg = document.getElementById('ad-bg').value;
+    const color = document.getElementById('ad-color').value;
+    await api('/api/feed', 'POST', { provider: currentUser.name, title, emoji: selectedEmoji, bg, color });
+    closeModal();
+    showProviderDashboard('feed');
+  }
+
+  // =====================================================
+  // 4. VIEW ANY PROVIDER PROFILE
+  // =====================================================
+  async function viewProviderProfile(providerName) {
+    setHeader(`
+      ${currentUser.role === 'customer' ? `<span class="balance-chip">£${Number(currentUser.balance || 0).toFixed(2)}</span>` : ''}
+      <a class="btn btn-header" href="faq.html">FAQ</a>
+      <button class="btn btn-header" onclick="signOut()">Sign Out</button>
+    `);
+
+    const { provider } = await api('/api/providers/' + encodeURIComponent(providerName));
+    const backAction = currentUser.role === 'provider' ? `showProviderDashboard('feed')` : `showCustomerDashboard('bet')`;
+
+    const postsHtml = (provider.posts && provider.posts.length > 0)
+      ? provider.posts.map(item => `
+          <div class="feed-card" onclick="window.location.href='${buildProviderSiteUrl(item.provider)}'">
+            <div class="feed-header"><strong>${escapeHtml(item.provider)}</strong><span style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(item.time)}</span></div>
+            <div class="tile-preview" style="height:110px; background:${item.bg}; color:${item.color};">
+              <div style="font-size:1.6rem; margin-bottom:4px;">${item.emoji}</div><div>${escapeHtml(item.title)}</div>
+            </div>
+            <div class="feed-stats"><span>Likes: ${item.likes} &nbsp;•&nbsp; Views: ${item.views}</span><span style="color:var(--blue); font-weight:700;">Open Website →</span></div>
+          </div>
+        `).join('')
+      : `<p style="color:var(--text-muted); font-size:0.9rem; margin-top:8px;">No adverts posted by ${escapeHtml(provider.name)} yet.</p>`;
+
+    app.innerHTML = `
+      <div style="margin-bottom:12px;"><button class="btn btn-secondary btn-sm" onclick="${backAction}">← Back</button></div>
+      <div class="x-profile-card">
+        <div class="x-banner" style="${renderBannerStyle(provider.banner)}"></div>
+        <div class="x-profile-body">
+          <div class="x-avatar-row">
+            <div class="x-avatar">${renderAvatarHtml(provider.avatar)}</div>
+            <a class="btn btn-primary btn-sm" href="${buildProviderSiteUrl(provider.name)}">Visit Provider Website ↗</a>
+          </div>
+          <div class="x-name">${escapeHtml(provider.name)}</div>
+          <div class="x-handle">${escapeHtml(provider.handle)}</div>
+          <div class="x-bio">${escapeHtml(provider.bio || 'No bio added yet.')}</div>
+          <div class="x-meta">
+            <span>🔗 <a href="${buildProviderSiteUrl(provider.name)}">${escapeHtml(provider.website)}</a></span>
+            <span>✅ Verified NGA Prototype Operator</span>
+          </div>
+        </div>
+      </div>
+      <div class="card"><h2 style="font-size:1.05rem;">Posts &amp; Offers by ${escapeHtml(provider.name)}</h2>${postsHtml}</div>
+    `;
+  }
+
+  // =====================================================
+  // 5. CUSTOMER DASHBOARD
+  // =====================================================
+  async function showCustomerDashboard(tab = 'bet') {
+    setHeader(`
+      <span class="balance-chip">£${Number(currentUser.balance || 0).toFixed(2)}</span>
+      <a class="btn btn-header" href="faq.html">FAQ</a>
+      <a href="https://membersonlycampaign.org.uk/self-access-self-exclude" target="_blank" class="btn btn-danger btn-sm">Self-Exclude</a>
+      <button class="btn btn-header" onclick="signOut()">Sign Out</button>
+    `);
+
+    const profileStripHtml = `
+      <div class="x-profile-card x-profile-card--compact">
+        <div class="x-banner" style="${renderBannerStyle(currentUser.banner)}"></div>
+        <div class="x-profile-body">
+          <div class="x-avatar-row">
+            <div class="x-avatar">${renderAvatarHtml(currentUser.avatar)}</div>
+            <button class="btn btn-secondary btn-sm" onclick="openEditProfileModal()">Edit Profile</button>
+          </div>
+          <div class="x-name">${escapeHtml(currentUser.name)}</div>
+          <div class="x-handle">${escapeHtml(currentUser.handle || '@customer')}</div>
+          <div class="x-bio">${escapeHtml(currentUser.bio || 'Add a short bio, banner, and profile picture to personalise your NGA profile.')}</div>
+        </div>
+      </div>
+    `;
+
+    let contentHtml = '';
+    if (tab === 'bet') contentHtml = renderCustomerBetting();
+    if (tab === 'feed') { const { feed } = await api('/api/feed'); contentHtml = renderFeedCards(feed, false); }
+    if (tab === 'account') { const { bets } = await api('/api/bets/' + encodeURIComponent(currentUser.email)); contentHtml = renderCustomerAccount(bets); }
+
+    app.innerHTML = `
+      <div class="portal-bar">
+        <div>
+          <h1 class="card-title">Welcome, ${escapeHtml(currentUser.name)}</h1>
+          <p style="font-size:0.86rem; color:var(--text-muted);">Test balance: <strong>£${Number(currentUser.balance || 0).toFixed(2)}</strong></p>
+        </div>
+        <div class="nav-tabs">
+          <button class="btn btn-sm ${tab==='bet'?'btn-primary':'btn-secondary'}" onclick="showCustomerDashboard('bet')">Place a Bet</button>
+          <button class="btn btn-sm ${tab==='feed'?'btn-primary':'btn-secondary'}" onclick="showCustomerDashboard('feed')">Provider Feed</button>
+          <button class="btn btn-sm ${tab==='account'?'btn-primary':'btn-secondary'}" onclick="showCustomerDashboard('account')">My Account</button>
+        </div>
+      </div>
+      ${profileStripHtml}
+      ${contentHtml}
+    `;
+  }
+
+  function renderCustomerBetting() {
+    return `
+      <div class="card">
+        <h2 style="font-size:1.1rem; margin-bottom:14px;">Find Best Deal &amp; Place a Bet</h2>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="cat-select">Category</label>
+            <select class="form-control" id="cat-select" onchange="updateVenueDropdown()">
+              <option value="esport">eSports</option>
+              <option value="fantasy">Fantasy Arena</option>
+              <option value="pup" selected>Greyhound Racing</option>
+              <option value="pony">Horse Racing</option>
+              <option value="casino">Casino Games (Roulette, Blackjack, Slots)</option>
+              <option value="landarcade">Land-Based Venues</option>
+              <option value="pool">Pool Bets</option>
+              <option value="sports">Sports</option>
+            </select>
+          </div>
+          <div class="form-group"><label for="venue-select" id="venue-label">Track / Venue</label><select class="form-control" id="venue-select">${categories.pup.venues.map(v => `<option>${v}</option>`).join('')}</select></div>
+          <div class="form-group"><label for="time-select" id="time-label">Trap Time</label><select class="form-control" id="time-select">${raceTimes.map(t => `<option>${t}</option>`).join('')}</select></div>
+          <div class="form-group"><label for="stake-input">Test Stake (£)</label><input class="form-control" id="stake-input" type="number" min="1" step="1" value="5" /></div>
+        </div>
+        <button class="btn btn-primary" onclick="findBestDeals()">Find Best Deal</button>
+      </div>
+      <div id="deals-area"></div>
+    `;
+  }
+
+  function updateVenueDropdown() {
+    const key = document.getElementById('cat-select').value;
+    const cat = categories[key];
+    document.getElementById('venue-label').textContent = key === 'casino' ? 'Game Type' : key === 'sports' ? 'Fixture / Sport' : 'Track / Venue';
+    document.getElementById('time-label').textContent = cat.timeLabel || 'Time';
+    document.getElementById('venue-select').innerHTML = cat.venues.map(v => `<option>${v}</option>`).join('');
+    document.getElementById('deals-area').innerHTML = '';
+  }
+
+  function findBestDeals() {
+    const catKey = document.getElementById('cat-select').value;
+    const cat = categories[catKey];
+    const venue = document.getElementById('venue-select').value;
+    const time = document.getElementById('time-select').value;
+    const stake = Number(document.getElementById('stake-input').value) || 5;
+    const dealsArea = document.getElementById('deals-area');
+
+    if (catKey === 'landarcade') {
+      dealsArea.innerHTML = `<div class="card"><h3 style="font-size:1rem;">Land-Based Venues (PIN-Protected Access)</h3><div class="venue-grid">${categories.landarcade.venues.map(v => `<a class="venue-card" href="https://membersonlycampaign.org.uk/pin-protected-slots" target="_blank">${v}</a>`).join('')}</div></div>`;
       return;
     }
 
-    const btn = document.getElementById('watch-live-btn');
-    btn.disabled = true;
-    btn.textContent = 'Live Event in Progress…';
-    document.getElementById('live-result').innerHTML = '';
+    const pool = [...cat.markets].sort(() => Math.random() - 0.5);
+    lastDeals = demoOperators.map((op, idx) => {
+      const m = pool[idx % pool.length];
+      return { operator: op, marketLabel: m.label, oddsLabel: m.oddsLabel, score: m.score, decimalOdds: m.decimal };
+    }).sort((a, b) => b.score - a.score);
 
-    const cat = activeSlip.cat;
-    if (cat === 'pony' || cat === 'pup') runTrackEngine(cat);
-    else if (cat === 'sports' || cat === 'esport') runArenaEngine(cat);
-    else if (cat === 'casino') runCasinoEngine();
-    else runPoolEngine();
+    const isCasinoOrPool = catKey === 'casino' || catKey === 'fantasy' || catKey === 'pool';
+
+    dealsArea.innerHTML = `
+      <div class="card">
+        <h3 style="font-size:1rem; margin-bottom:4px;">Best Licensed Deals — ${escapeHtml(venue)} (${escapeHtml(time)})</h3>
+        <p style="font-size:0.82rem; color:var(--text-muted);">Click an <strong>operator name</strong> to view their NGA profile, or click <strong>Place Bet →</strong> to go straight to their live website.</p>
+        <table>
+          <thead><tr><th>Rank</th><th>Operator</th><th>Market / Offer</th><th>${isCasinoOrPool ? 'Terms' : 'UK Odds'}</th><th>Action</th></tr></thead>
+          <tbody>
+            ${lastDeals.map((d, i) => `
+              <tr>
+                <td>#${i + 1}</td>
+                <td><button class="link-btn" style="font-weight:700;" onclick='viewProviderProfile(${JSON.stringify(d.operator)})'>${escapeHtml(d.operator)}</button>${i === 0 ? '<span class="role-pill role-pill--provider" style="margin:0 0 0 6px;">Best Value</span>' : ''}</td>
+                <td>${escapeHtml(d.marketLabel)}</td>
+                <td><strong>${escapeHtml(d.oddsLabel)}</strong></td>
+                <td><a class="btn btn-success btn-sm" href="${buildProviderSiteUrl(d.operator, { catKey, venue, time, marketLabel: d.marketLabel, oddsLabel: d.oddsLabel, decimalOdds: d.decimalOdds, stake })}">Place Bet →</a></td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>`;
   }
 
-  function runTrackEngine(cat) {
-    const isHorse = cat === 'pony';
-    const stage = document.getElementById('live-stage');
-    const runners = [
-      { id: 0, name: isHorse ? 'No.1 Sovereign Star (YOUR PICK)' : 'Trap 1 Swift Comet (YOUR PICK)', color: '#16a34a', pos: 0 },
-      { id: 1, name: isHorse ? 'No.2 Northern Flyer' : 'Trap 2 Midnight Dash', color: '#2563eb', pos: 0 },
-      { id: 2, name: isHorse ? 'No.3 Velvet Echo' : 'Trap 3 Red Rocket', color: '#dc2626', pos: 0 },
-      { id: 3, name: isHorse ? 'No.4 Iron Duke' : 'Trap 4 Golden Bolt', color: '#d97706', pos: 0 }
-    ];
-    const icon = isHorse ? '🐎' : '🐕';
-
-    stage.innerHTML = `
-      <div class="stage-shell">
-        <div class="stage-header">
-          <div><span class="live-badge"><span class="live-dot"></span> LIVE</span> &nbsp;<strong>${escapeHtml(activeSlip.venue)} — ${escapeHtml(activeSlip.time)}</strong></div>
-          <span id="race-phase" style="font-size:0.84rem; color:#94a3b8;">${isHorse ? 'Leaving the stalls…' : 'Hare moving — Traps open!'}</span>
+  function renderCustomerAccount(bets) {
+    return `
+      <div class="form-grid">
+        <div class="card">
+          <h2 style="font-size:1.05rem; margin-bottom:12px;">Account Details</h2>
+          <div id="account-msg"></div>
+          <form onsubmit="saveAccountDetails(event)">
+            <div class="form-group"><label>Display Name</label><input class="form-control" id="acc-name" value="${escapeHtml(currentUser.name)}" required /></div>
+            <div class="form-group"><label>Email (read-only)</label><input class="form-control" value="${escapeHtml(currentUser.email)}" disabled /></div>
+            <div class="form-group"><label>New Password (optional)</label><input class="form-control" id="acc-pass" type="password" placeholder="Leave blank to keep current" /></div>
+            <button class="btn btn-primary btn-sm" type="submit">Save Changes</button>
+          </form>
         </div>
-        <div class="track-surface ${isHorse ? 'track-turf' : 'track-sand'}">
-          <div class="finish-line"></div>
-          ${runners.map(r => `
-            <div class="track-lane">
-              <div class="runner" id="r-${r.id}" style="left:0%;">
-                <span class="runner-icon">${icon}</span>
-                <span class="runner-badge" style="background:${r.color};">${r.name}</span>
+        <div class="card">
+          <h2 style="font-size:1.05rem; margin-bottom:12px;">Deposit (Test Funds Only)</h2>
+          <div id="deposit-msg"></div>
+          <p style="font-size:0.86rem; color:var(--text-secondary); margin-bottom:12px;">Current test balance: <strong>£${Number(currentUser.balance || 0).toFixed(2)}</strong></p>
+          <div class="form-group"><label>Amount (£)</label><input class="form-control" id="deposit-amt" type="number" min="1" max="1000" value="20" /></div>
+          <button class="btn btn-success btn-sm" onclick="makeDeposit()">Add Test Funds</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2 style="font-size:1.05rem; margin-bottom:8px;">Recent Bets (${bets.length})</h2>
+        ${bets.length === 0 ? `<p style="color:var(--text-muted); font-size:0.88rem;">No bets placed yet.</p>` : `
+          <table>
+            <thead><tr><th>Venue</th><th>Operator</th><th>Stake</th><th>Odds / Terms</th><th>Result</th><th>Payout</th></tr></thead>
+            <tbody>
+              ${bets.map(b => `
+                <tr>
+                  <td>${escapeHtml(b.venue)} (${escapeHtml(b.time)})</td>
+                  <td><button class="link-btn" onclick='viewProviderProfile(${JSON.stringify(b.operator)})'>${escapeHtml(b.operator)}</button></td>
+                  <td>£${Number(b.stake).toFixed(2)}</td>
+                  <td>${escapeHtml(b.oddsLabel || b.odds)}</td>
+                  <td style="font-weight:700; color:${b.result==='Won'?'var(--emerald)':'var(--danger)'};">${b.result}</td>
+                  <td>£${Number(b.payout || 0).toFixed(2)}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>`}
+      </div>
+    `;
+  }
+
+  async function saveAccountDetails(e) {
+    e.preventDefault();
+    const name = document.getElementById('acc-name').value.trim();
+    const newPassword = document.getElementById('acc-pass').value;
+    try {
+      const res = await api('/api/account', 'PUT', { currentEmail: currentUser.email, name, newPassword });
+      saveSession({ ...currentUser, ...res.user });
+      document.getElementById('account-msg').innerHTML = `<div class="msg-success">Account updated.</div>`;
+    } catch (err) { document.getElementById('account-msg').innerHTML = `<div class="msg-error">${escapeHtml(err.message)}</div>`; }
+  }
+
+  async function makeDeposit() {
+    const amount = Number(document.getElementById('deposit-amt').value);
+    try {
+      const res = await api('/api/deposit', 'POST', { email: currentUser.email, amount });
+      saveSession({ ...currentUser, ...res.user });
+      showCustomerDashboard('account');
+    } catch (err) { document.getElementById('deposit-msg').innerHTML = `<div class="msg-error">${escapeHtml(err.message)}</div>`; }
+  }
+
+  // =====================================================
+  // 6. PROVIDER PORTAL (X-STYLE 3-COLUMN LAYOUT)
+  // =====================================================
+  async function showProviderDashboard(tab = 'profile') {
+    activeProviderTab = tab;
+    setHeader(`
+      <a class="btn btn-header" href="faq.html">FAQ</a>
+      <button class="btn btn-header" onclick="signOut()">Sign Out</button>
+    `);
+
+    const [{ feed }, stats] = await Promise.all([
+      api('/api/feed'),
+      api('/api/provider/stats/' + encodeURIComponent(currentUser.name))
+    ]);
+
+    const myPosts = feed.filter(f => f.provider.toLowerCase() === currentUser.name.toLowerCase());
+
+    let centerHtml = '';
+    if (tab === 'feed') {
+      centerHtml = `
+        <div class="card" style="margin-bottom:0;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:6px;">
+            <h1 class="card-title" style="margin:0;">Feed</h1>
+            <button class="btn btn-dark btn-sm" onclick="openComposeAdModal()">+ Post Advert</button>
+          </div>
+          <p style="font-size:0.84rem; color:var(--text-muted);">Live provider advertising feed. Click any advert to inspect that operator's NGA profile.</p>
+          ${feed.map(item => `
+            <div class="feed-card" onclick='viewProviderProfile(${JSON.stringify(item.provider)})'>
+              <div class="feed-header"><strong>${escapeHtml(item.provider)}</strong><span style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(item.time)}</span></div>
+              <div class="tile-preview" style="height:105px; background:${item.bg}; color:${item.color};">
+                <div style="font-size:1.5rem; margin-bottom:4px;">${item.emoji}</div><div>${escapeHtml(item.title)}</div>
+              </div>
+              <div class="feed-stats"><span>Likes: ${item.likes} &nbsp;•&nbsp; Views: ${item.views}</span><span style="color:var(--blue); font-weight:700;">View Profile →</span></div>
+            </div>`).join('')}
+        </div>`;
+    } else if (tab === 'stats') {
+      centerHtml = `
+        <div class="card" style="margin-bottom:14px;">
+          <h1 class="card-title">Stats &amp; Revenue</h1>
+          <p style="font-size:0.86rem; color:var(--text-muted);">Operator: <strong>${escapeHtml(currentUser.name)}</strong></p>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-label">Bets This Month</div><div class="stat-value">${stats.betsThisMonth}</div></div>
+          <div class="stat-card"><div class="stat-label">Total Wagered (Test)</div><div class="stat-value">£${Number(stats.totalWagered).toFixed(2)}</div></div>
+          <div class="stat-card"><div class="stat-label">Adverts Posted</div><div class="stat-value">${stats.postsCount}</div></div>
+          <div class="stat-card"><div class="stat-label">Feed Views</div><div class="stat-value">${stats.totalFeedViews}</div></div>
+        </div>
+        <div class="card" style="margin-bottom:0;">
+          <h2 style="font-size:1.05rem; margin-bottom:6px;">Network Snapshot</h2>
+          <p style="font-size:0.9rem; color:var(--text-secondary);">Registered test customers on the network: <strong>${stats.registeredCustomers}</strong>.</p>
+        </div>`;
+    } else {
+      centerHtml = `
+        <div class="x-profile-card">
+          <div class="x-banner" style="${renderBannerStyle(currentUser.banner)}"></div>
+          <div class="x-profile-body">
+            <div class="x-avatar-row">
+              <div class="x-avatar">${renderAvatarHtml(currentUser.avatar)}</div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn btn-secondary btn-sm" onclick="openEditProfileModal()">Edit Profile</button>
+                <button class="btn btn-dark btn-sm" onclick="openComposeAdModal()">Create Ad</button>
+                <a class="btn btn-primary btn-sm" href="${buildProviderSiteUrl(currentUser.name)}">Preview Site ↗</a>
               </div>
             </div>
-          `).join('')}
-        </div>
-        <div class="commentary-box" id="commentary-box"></div>
-      </div>
-    `;
-
-    pushCommentary(isHorse ? `They're off at ${activeSlip.venue}!` : `Hare is running at ${activeSlip.venue} — and they're out of the traps!`);
-    let tick = 0;
-
-    const timer = setInterval(async () => {
-      tick++;
-      let winner = null;
-      let leader = runners[0];
-
-      runners.forEach(r => {
-        r.pos += Math.random() * 6.5 + 1.8;
-        const el = document.getElementById('r-' + r.id);
-        if (el) el.style.left = Math.min(r.pos, 78) + '%';
-        if (r.pos > leader.pos) leader = r;
-        if (r.pos >= 78 && !winner) winner = r;
-      });
-
-      if (tick === 5) {
-        document.getElementById('race-phase').textContent = isHorse ? 'Mid-race — passing the furlong marker' : 'Final bend approaching';
-        pushCommentary(`${leader.name} takes the lead past the halfway mark.`);
-      }
-      if (tick === 10) {
-        document.getElementById('race-phase').textContent = 'Final stretch — sprint to the line!';
-        pushCommentary(`Driving towards the finish line — ${leader.name} hanging on!`);
-      }
-
-      if (winner) {
-        clearInterval(timer);
-        document.getElementById('race-phase').textContent = 'Photo Finish — Result Confirmed';
-        pushCommentary(`FINISH! ${winner.name} crosses the line first at ${activeSlip.venue}!`);
-        const won = winner.id === 0;
-        const res = await settleBet(won, winner.name);
-        document.getElementById('live-result').innerHTML =
-          `<div class="result-banner ${res.won ? 'result-win' : 'result-loss'}">${escapeHtml(res.message)}</div>`;
-        const btn = document.getElementById('watch-live-btn');
-        btn.disabled = false;
-        btn.textContent = 'Replay / Watch Another Race';
-      }
-    }, 180);
-  }
-
-  function runArenaEngine(cat) {
-    const isEsport = cat === 'esport';
-    const stage = document.getElementById('live-stage');
-    let homeScore = 0, awayScore = 0, clock = 0;
-    const maxClock = isEsport ? 13 : 90;
-    const step = isEsport ? 1 : 9;
-
-    stage.innerHTML = `
-      <div class="stage-shell">
-        <div class="stage-header">
-          <div><span class="live-badge"><span class="live-dot"></span> LIVE</span> &nbsp;<strong>${escapeHtml(activeSlip.venue)}</strong></div>
-          <span class="clock-pill" id="arena-clock">${isEsport ? 'Round 0' : "0'"}</span>
-        </div>
-        <div class="scoreboard">
-          <div>
-            <div class="team-name">Your Pick (Home)</div>
-            <div class="score-num" id="score-home">0</div>
-          </div>
-          <div style="color:#64748b; font-weight:800;">VS</div>
-          <div>
-            <div class="team-name">Rival Side (Away)</div>
-            <div class="score-num" id="score-away">0</div>
+            <div class="x-name">${escapeHtml(currentUser.name)}</div>
+            <div class="x-handle">${escapeHtml(currentUser.handle || '@provider')}</div>
+            <div class="x-bio">${escapeHtml(currentUser.bio || 'No bio added yet. Click Edit Profile to set up your operator profile.')}</div>
+            <div class="x-meta">
+              <span>🔗 <a href="${buildProviderSiteUrl(currentUser.name)}">${escapeHtml(currentUser.website || 'www.demo-operator.co.uk')}</a></span>
+              <span>✅ Verified NGA Provider</span>
+            </div>
           </div>
         </div>
-        <div class="momentum-bar"><div class="momentum-fill" id="momentum-fill"></div></div>
-        <div class="commentary-box" id="commentary-box"></div>
-      </div>
-    `;
-
-    pushCommentary(isEsport ? `Match live on ${activeSlip.venue}!` : `Kick-off at ${activeSlip.venue}!`);
-
-    const timer = setInterval(async () => {
-      clock += step;
-      const clockLabel = isEsport ? `Round ${Math.min(clock, maxClock)}` : `${Math.min(clock, maxClock)}'`;
-      document.getElementById('arena-clock').textContent = clockLabel;
-
-      const roll = Math.random();
-      let mom = 50;
-      if (roll < 0.34) {
-        homeScore++;
-        mom = 78;
-        pushCommentary(isEsport ? `${clockLabel}: Your Pick wins the round cleanly!` : `${clockLabel}: GOAL! Brilliant finish from Your Pick!`);
-      } else if (roll < 0.62) {
-        awayScore++;
-        mom = 26;
-        pushCommentary(isEsport ? `${clockLabel}: Rival Side takes the round.` : `${clockLabel}: GOAL! Rival Side levels the tempo.`);
-      } else {
-        pushCommentary(isEsport ? `${clockLabel}: Tight tactical exchange mid-map.` : `${clockLabel}: Close chance just wide of the post.`);
-      }
-
-      document.getElementById('score-home').textContent = String(homeScore);
-      document.getElementById('score-away').textContent = String(awayScore);
-      document.getElementById('momentum-fill').style.width = mom + '%';
-
-      if (clock >= maxClock) {
-        clearInterval(timer);
-        if (homeScore === awayScore) {
-          homeScore += Math.random() < 0.5 ? 1 : 0;
-          if (homeScore === awayScore) awayScore++;
-          document.getElementById('score-home').textContent = String(homeScore);
-          document.getElementById('score-away').textContent = String(awayScore);
-        }
-        const won = homeScore > awayScore;
-        pushCommentary(`FULL TIME! Final score: ${homeScore}-${awayScore}`);
-        const res = await settleBet(won, `Final Score ${homeScore}-${awayScore}`);
-        document.getElementById('live-result').innerHTML =
-          `<div class="result-banner ${res.won ? 'result-win' : 'result-loss'}">${escapeHtml(res.message)}</div>`;
-        const btn = document.getElementById('watch-live-btn');
-        btn.disabled = false;
-        btn.textContent = 'Watch Another Live Match';
-      }
-    }, 350);
-  }
-
-  function runCasinoEngine() {
-    const stage = document.getElementById('live-stage');
-    const symbols = ['🍒', '🍋', '💎', '7️⃣', '🔔'];
-    stage.innerHTML = `
-      <div class="stage-shell">
-        <div class="stage-header">
-          <div><span class="live-badge"><span class="live-dot"></span> DEMO</span> &nbsp;<strong>${escapeHtml(activeSlip.venue)}</strong></div>
-          <span class="clock-pill">${escapeHtml(activeSlip.oddsLabel)}</span>
-        </div>
-        <div class="casino-reels">
-          <div class="reel-box" id="reel-0">🎰</div>
-          <div class="reel-box" id="reel-1">🎰</div>
-          <div class="reel-box" id="reel-2">🎰</div>
-        </div>
-        <div class="commentary-box" id="commentary-box"></div>
-      </div>
-    `;
-    pushCommentary(`Spinning simulated ${activeSlip.venue} session...`);
-
-    let ticks = 0;
-    const timer = setInterval(async () => {
-      ticks++;
-      const r0 = symbols[Math.floor(Math.random() * symbols.length)];
-      const r1 = symbols[Math.floor(Math.random() * symbols.length)];
-      const r2 = symbols[Math.floor(Math.random() * symbols.length)];
-      document.getElementById('reel-0').textContent = r0;
-      document.getElementById('reel-1').textContent = r1;
-      document.getElementById('reel-2').textContent = r2;
-
-      if (ticks >= 10) {
-        clearInterval(timer);
-        const won = (r0 === r1) || (r1 === r2) || (r0 === r2);
-        const outcome = `${r0} ${r1} ${r2}`;
-        pushCommentary(`Result: ${outcome} (${won ? 'Demo Win' : 'No Match'})`);
-        const res = await settleBet(won, outcome);
-        document.getElementById('live-result').innerHTML =
-          `<div class="result-banner ${res.won ? 'result-win' : 'result-loss'}">${escapeHtml(res.message)}</div>`;
-        const btn = document.getElementById('watch-live-btn');
-        btn.disabled = false;
-        btn.textContent = 'Play Another Demo Round';
-      }
-    }, 140);
-  }
-
-  function runPoolEngine() {
-    const stage = document.getElementById('live-stage');
-    const entries = [
-      { id: 0, name: 'Your Syndicate Entry (PICK)', pts: 10 },
-      { id: 1, name: 'Northern Lineup', pts: 10 },
-      { id: 2, name: 'Crown Hunters', pts: 10 },
-      { id: 3, name: 'Metro Stars', pts: 10 }
-    ];
-    let round = 0;
-
-    stage.innerHTML = `
-      <div class="stage-shell">
-        <div class="stage-header">
-          <div><span class="live-badge"><span class="live-dot"></span> LIVE</span> &nbsp;<strong>${escapeHtml(activeSlip.venue)}</strong></div>
-          <span class="clock-pill" id="pool-round">Update 0/8</span>
-        </div>
-        <div id="pool-board"></div>
-        <div class="commentary-box" id="commentary-box"></div>
-      </div>
-    `;
-
-    function renderBoard() {
-      const sorted = [...entries].sort((a, b) => b.pts - a.pts);
-      document.getElementById('pool-board').innerHTML = sorted.map((e, i) => `
-        <div class="pool-row ${e.id === 0 ? 'is-pick' : ''}">
-          <span><strong>#${i + 1}</strong> &nbsp;${escapeHtml(e.name)}</span>
-          <strong>${e.pts} pts</strong>
-        </div>
-      `).join('');
-    }
-    renderBoard();
-    pushCommentary(`Live dividend leaderboard opened for ${activeSlip.venue}.`);
-
-    const timer = setInterval(async () => {
-      round++;
-      entries.forEach(e => { e.pts += Math.floor(Math.random() * 14) + 3; });
-      document.getElementById('pool-round').textContent = `Update ${round}/8`;
-      renderBoard();
-      const top = [...entries].sort((a, b) => b.pts - a.pts)[0];
-      pushCommentary(`Update ${round}: ${top.name} leads with ${top.pts} pts.`);
-
-      if (round >= 8) {
-        clearInterval(timer);
-        const winner = [...entries].sort((a, b) => b.pts - a.pts)[0];
-        const won = winner.id === 0;
-        const res = await settleBet(won, `${winner.name} (${winner.pts} pts)`);
-        document.getElementById('live-result').innerHTML =
-          `<div class="result-banner ${res.won ? 'result-win' : 'result-loss'}">${escapeHtml(res.message)}</div>`;
-        const btn = document.getElementById('watch-live-btn');
-        btn.disabled = false;
-        btn.textContent = 'Run Another Pool Update';
-      }
-    }, 350);
-  }
-
-  async function loadProviderSite() {
-    currentUser = loadSession();
-    updateBalancePill();
-
-    const params = new URLSearchParams(window.location.search);
-    const name = params.get('name') || 'Albion Gaming';
-    showMockProviderCookieModal(name);
-
-    if (params.get('venue') && params.get('oddsLabel')) {
-      activeSlip = {
-        cat: params.get('cat') || 'pony',
-        catLabel: params.get('catLabel') || 'Racing',
-        venue: params.get('venue'),
-        time: params.get('time') || 'Next Off',
-        marketLabel: params.get('marketLabel') || params.get('venue'),
-        oddsLabel: params.get('oddsLabel'),
-        decimalOdds: Number(params.get('decimalOdds')) || 2.0,
-        stake: Number(params.get('stake')) || 5
-      };
+        <div class="card" style="margin-bottom:0;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <h2 style="font-size:1.05rem;">Your Adverts (${myPosts.length})</h2>
+            <button class="btn btn-secondary btn-sm" onclick="showProviderDashboard('feed')">Open Full Feed →</button>
+          </div>
+          ${myPosts.length === 0
+            ? `<p style="color:var(--text-muted); font-size:0.88rem; margin-top:10px;">No adverts posted yet. Click <strong>Post</strong> on the left to publish one to the feed.</p>`
+            : myPosts.map(item => `
+                <div class="feed-card" onclick="window.location.href='${buildProviderSiteUrl(item.provider)}'">
+                  <div class="feed-header"><strong>${escapeHtml(item.provider)}</strong><span style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(item.time)}</span></div>
+                  <div class="tile-preview" style="height:105px; background:${item.bg}; color:${item.color};">
+                    <div style="font-size:1.5rem; margin-bottom:4px;">${item.emoji}</div><div>${escapeHtml(item.title)}</div>
+                  </div>
+                  <div class="feed-stats"><span>Likes: ${item.likes} &nbsp;•&nbsp; Views: ${item.views}</span><span style="color:var(--blue); font-weight:700;">Open Website →</span></div>
+                </div>`).join('')}
+        </div>`;
     }
 
-    providerData = {
-      name,
-      handle: '@' + name.toLowerCase().replace(/[^a-z0-9]/g, ''),
-      bio: `${name} is a simulated UK-licensed gambling operator website linked from the National Gambling App prototype.`,
-      website: `www.${name.toLowerCase().replace(/[^a-z0-9]/g, '') || 'operator'}-demo.co.uk`,
-      banner: 'linear-gradient(135deg, #0f2942 0%, #0b5ed7 100%)',
-      avatar: '',
-      emoji: '🏇',
-      posts: []
-    };
+    app.innerHTML = `
+      <div class="x-shell">
+        <aside class="x-sidebar" aria-label="Provider navigation">
+          <button type="button" class="x-nav-btn ${tab==='feed'?'active':''}" onclick="showProviderDashboard('feed')">📰 Feed</button>
+          <button type="button" class="x-nav-btn ${tab==='profile'?'active':''}" onclick="showProviderDashboard('profile')">👤 Profile</button>
+          <button type="button" class="x-nav-btn ${tab==='stats'?'active':''}" onclick="showProviderDashboard('stats')">📊 Stats &amp; Revenue</button>
+          <button type="button" class="btn btn-dark x-compose-btn" onclick="openComposeAdModal()">Post</button>
+        </aside>
+        <section>${centerHtml}</section>
+        <aside class="x-right-rail">
+          <div class="rail-card">
+            <h3>Operator Snapshot</h3>
+            <p style="color:var(--text-secondary); margin-bottom:10px;"><strong>${escapeHtml(currentUser.name)}</strong></p>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <div style="background:var(--bg-subtle); padding:8px; border-radius:8px;">
+                <div style="font-size:0.7rem; color:var(--text-muted); font-weight:700;">BETS / MO</div>
+                <div style="font-weight:800;">${stats.betsThisMonth}</div>
+              </div>
+              <div style="background:var(--bg-subtle); padding:8px; border-radius:8px;">
+                <div style="font-size:0.7rem; color:var(--text-muted); font-weight:700;">WAGERED</div>
+                <div style="font-weight:800;">£${Number(stats.totalWagered).toFixed(0)}</div>
+              </div>
+            </div>
+          </div>
+          <div class="rail-card">
+            <h3>Quick Actions</h3>
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="openEditProfileModal()">Edit Ad Profile</button>
+              <a class="btn btn-primary btn-sm" href="${buildProviderSiteUrl(currentUser.name)}">Visit Mock Website ↗</a>
+            </div>
+          </div>
+        </aside>
+      </div>
+    `;
+  }
 
+  function renderFeedCards(feed, isProvider) {
+    return `
+      <div class="card">
+        <h2 style="font-size:1.1rem;">Provider Advertising Feed</h2>
+        <p style="font-size:0.84rem; color:var(--text-muted); margin-top:2px;">${isProvider ? 'Click any advert to view that operator\'s NGA profile.' : 'Click any advert to view the operator\'s profile &amp; website.'}</p>
+        ${feed.map(item => `
+          <div class="feed-card" onclick='viewProviderProfile(${JSON.stringify(item.provider)})'>
+            <div class="feed-header"><strong>${escapeHtml(item.provider)}</strong><span style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(item.time)}</span></div>
+            <div class="tile-preview" style="height:105px; background:${item.bg}; color:${item.color};">
+              <div style="font-size:1.5rem; margin-bottom:4px;">${item.emoji}</div><div>${escapeHtml(item.title)}</div>
+            </div>
+            <div class="feed-stats"><span>Likes: ${item.likes} &nbsp;•&nbsp; Views: ${item.views}</span><span style="color:var(--blue); font-weight:700;">View Profile &amp; Website →</span></div>
+          </div>`).join('')}
+      </div>`;
+  }
+
+  memoryData = defaultLocalData();
+  cookieConsent = readConsentCookie();
+  if (!canPersistCookies()) {
     try {
-      const res = await fetch('/api/providers/' + encodeURIComponent(name));
-      if (res.ok) {
-        const json = await res.json();
-        if (json.provider) providerData = json.provider;
-      }
-    } catch {
-      try {
-        const local = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-        providerData.posts = (local.feed || []).filter(f => f.provider.toLowerCase() === name.toLowerCase());
-      } catch {}
-    }
-
-    document.title = `${providerData.name} — Simulated Operator Site`;
-
-    const isBannerImage = providerData.banner && (providerData.banner.startsWith('data:image') || providerData.banner.startsWith('http'));
-    const heroStyle = isBannerImage
-      ? `background-image: url('${providerData.banner}');`
-      : `background: ${providerData.banner || 'linear-gradient(135deg, #0f2942 0%, #0b5ed7 100%)'};`;
-
-    const avatarHtml = providerData.avatar
-      ? `<img src="${providerData.avatar}" alt="${escapeHtml(providerData.name)}" />`
-      : escapeHtml(providerData.emoji || '🏛️');
-
-    const slipHtml = activeSlip ? `
-      <div class="card betslip-card">
-        <h2 style="font-size:1.15rem; color:#0f2942;">Your Bet Slip — Ready on ${escapeHtml(providerData.name)}</h2>
-        <div class="betslip-grid">
-          <div><span>Category</span><strong>${escapeHtml(activeSlip.catLabel)}</strong></div>
-          <div><span>Event</span><strong>${escapeHtml(activeSlip.venue)}</strong></div>
-          <div><span>Market</span><strong>${escapeHtml(activeSlip.marketLabel)}</strong></div>
-          <div><span>Odds / Terms</span><strong>${escapeHtml(activeSlip.oddsLabel)}</strong></div>
-          <div><span>Test Stake</span><strong>£${activeSlip.stake.toFixed(2)}</strong></div>
-          <div><span>Est. Return</span><strong>£${(activeSlip.stake * activeSlip.decimalOdds).toFixed(2)}</strong></div>
-        </div>
-        <button id="watch-live-btn" class="btn btn-success" onclick="startLiveEvent()">▶ Watch Live &amp; Settle Test Bet</button>
-        <div id="live-stage"></div>
-        <div id="live-result"></div>
-      </div>
-    ` : '';
-
-    const offersHtml = (providerData.posts && providerData.posts.length > 0)
-      ? providerData.posts.map(p => `
-          <div class="offer-tile" style="background:${p.bg || '#0f2942'}; color:${p.color || '#ffffff'};">
-            <div class="emoji">${p.emoji || '🎰'}</div>
-            <div>${escapeHtml(p.title)}</div>
-          </div>
-        `).join('')
-      : `
-          <div class="offer-tile" style="background:#0f2942;">
-            <div class="emoji">🏇</div>
-            <div>UK Racing Price Boost (Demo)</div>
-          </div>
-          <div class="offer-tile" style="background:#0f766e;">
-            <div class="emoji">⚽</div>
-            <div>Weekend Match Specials (Demo)</div>
-          </div>
-        `;
-
-    document.getElementById('site-root').innerHTML = `
-      <section class="hero" style="${heroStyle}">
-        <div class="hero-inner">
-          <div class="op-avatar">${avatarHtml}</div>
-          <div>
-            <h1>${escapeHtml(providerData.name)}</h1>
-            <div class="hero-url">🌐 ${escapeHtml(providerData.website)} &nbsp;•&nbsp; ${escapeHtml(providerData.handle)}</div>
-          </div>
-        </div>
-      </section>
-
-      <main>
-        ${slipHtml}
-
-        <div class="card">
-          <h2 style="font-size:1.15rem; margin-bottom:6px;">About ${escapeHtml(providerData.name)}</h2>
-          <p style="color:#486581; font-size:0.94rem;">${escapeHtml(providerData.bio)}</p>
-          <div class="badge-row">
-            <span class="badge">NGA Whitelisted Token (Simulated)</span>
-            <span class="badge">18+ Demo Only</span>
-            <span class="badge">Self-Exclusion Ready</span>
-          </div>
-          <a class="btn btn-primary" style="margin-top:14px;" href="index.html">← Back to NGA</a>
-        </div>
-
-        <div class="card">
-          <h2 style="font-size:1.15rem;">Current Promotions (Simulated)</h2>
-          <div class="offers-grid">${offersHtml}</div>
-        </div>
-      </main>
-    `;
+      localStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem(LAST_LOGIN_HINT_KEY);
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {}
   }
 
-  loadProviderSite();
+  const lastHint = getLastLoginHint();
+  currentUser = null;
+  showAuthScreen(lastHint?.role === 'provider' ? 'provider' : 'customer', 'login');
+  if (lastHint?.email) {
+    const emailInput = document.getElementById('auth-email');
+    if (emailInput) emailInput.value = lastHint.email;
+  }
+  renderCookieConsentModal();
 </script>
 </body>
 </html>
