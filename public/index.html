@@ -820,7 +820,7 @@
   }
 
   // =====================================================
-  // 3. COMPOSE / EDIT AD MODAL (POST, UPDATE, OR CANCEL)
+  // 3. COMPOSE / EDIT AD MODAL (SINGLE CANCEL + UPDATE/POST)
   // =====================================================
   function openComposeAdModal(ad = null) {
     editingAdId = ad ? ad.id : null;
@@ -838,7 +838,6 @@
               <button type="button" class="modal-close" onclick="closeModal()" aria-label="Cancel">&times;</button>
               <h2 style="font-size:1.1rem; font-weight:800;">${editingAdId ? 'Edit Advert' : 'Create Advert Post'}</h2>
             </div>
-            <button type="button" class="btn btn-dark btn-sm" style="border-radius:999px; padding:7px 16px;" onclick="saveAdFromModal()">${editingAdId ? 'Update' : 'Post'}</button>
           </div>
           <div class="builder-grid">
             <div>
@@ -859,7 +858,7 @@
           </div>
           <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
             <button type="button" class="btn btn-secondary btn-sm" onclick="closeModal()">Cancel</button>
-            <button type="button" class="btn btn-primary btn-sm" onclick="saveAdFromModal()">${editingAdId ? 'Update Advert' : 'Post to Feed'}</button>
+            <button type="button" class="btn btn-dark btn-sm" style="border-radius:999px; padding:7px 16px;" onclick="saveAdFromModal()">${editingAdId ? 'Update' : 'Post'}</button>
           </div>
         </div>
       </div>
@@ -1217,7 +1216,6 @@
         <div class="card" style="margin-bottom:0;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
             <h2 style="font-size:1.05rem;">Your Adverts (${myPosts.length})</h2>
-            <button class="btn btn-secondary btn-sm" onclick="showProviderDashboard('feed')">Open Full Feed →</button>
           </div>
           ${myPosts.length === 0
             ? `<p style="color:var(--text-muted); font-size:0.88rem; margin-top:10px;">No adverts posted yet. Click <strong>Post</strong> on the left to publish one to the feed.</p>`
