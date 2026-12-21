@@ -73,6 +73,7 @@
     .role-pill { display: inline-block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 3px 9px; border-radius: 999px; margin-bottom: 10px; }
     .role-pill--customer { background: #e0f2fe; color: #0369a1; }
     .role-pill--provider { background: var(--emerald-bg); color: var(--emerald); }
+    .role-pill--pending { background: var(--amber-bg); color: #92400e; border: 1px solid var(--amber-border); }
 
     .card-title { font-size: 1.4rem; font-weight: 800; color: var(--text-primary); margin-bottom: 4px; }
     .card-subtitle { font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 18px; }
@@ -142,7 +143,7 @@
     .x-nav-btn { width: 100%; text-align: left; background: transparent; border: none; padding: 11px 14px; border-radius: 999px; font-size: 0.98rem; font-weight: 700; color: var(--text-primary); cursor: pointer; display: flex; align-items: center; gap: 10px; font-family: inherit; }
     .x-nav-btn:hover { background: var(--bg-subtle); }
     .x-nav-btn.active { background: #e0f2fe; color: var(--navy); }
-    .x-compose-btn { margin-top: 8px; width: 100%; padding: 12px 16px; border-radius: 999px; font-size: 0.95rem; font-weight: 800; }
+    .x-compose-btn { margin-top: 8px; width: 100%; padding: 12px 16px; border-radius: 999px; font-size: 0.92rem; font-weight: 800; }
 
     .x-right-rail { position: sticky; top: 76px; display: flex; flex-direction: column; gap: 14px; }
     .rail-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); font-size: 0.86rem; }
@@ -222,11 +223,15 @@
   let memoryData = { accounts: {}, bets: [], clicks: [], feed: [] };
 
   let providerVerifiedState = {
-    verified: false,
+    sent: false,
     running: false,
     refCode: '',
     fingerprint: ''
   };
+
+  function isProviderPending(user) {
+    return Boolean(user && user.role === 'provider' && user.verificationStatus === 'pending_verification');
+  }
 
   function readConsentCookie() {
     const match = document.cookie.split('; ').find(row => row.startsWith(COOKIE_CONSENT_KEY + '='));
@@ -501,11 +506,19 @@
         name: cleanName, email, password: body.password, role: body.role,
         companyNumber: body.companyNumber || '',
         licenceRef: body.licenceRef || '',
+        verificationStatus: body.role === 'provider' ? 'pending_verification' : 'verified',
+        verificationRef: body.role === 'provider' ? (body.verificationRef || ('UKGC-' + Math.floor(100000 + Math.random() * 900000))) : '',
         balance: body.role === 'customer' ? 25.00 : 0,
         handle: '@' + slug, bio: '',
         website: '',
         banner: '', avatar: ''
       };
+      data.accounts[email] = user; saveLocalData(data); return { user };
+    }
+    if (url === '/api/provider/verify-demo' && method === 'POST') {
+      const email = (body.email || '').trim().toLowerCase();
+      const user = data.accounts[email] || { ...(currentUser || {}), email };
+      user.verificationStatus = 'verified';
       data.accounts[email] = user; saveLocalData(data); return { user };
     }
     if (url === '/api/login' && method === 'POST') {
@@ -554,6 +567,8 @@
           handle: (acc && acc.handle) || '@' + slug,
           bio: (acc && acc.bio) || '',
           website: (acc && acc.website) || '',
+          verificationStatus: (acc && acc.verificationStatus) || 'verified',
+          verificationRef: (acc && acc.verificationRef) || '',
           banner: (acc && acc.banner) || '',
           avatar: (acc && acc.avatar) || '',
           emoji: '',
@@ -563,6 +578,10 @@
     }
     if (url === '/api/feed' && method === 'GET') return { feed: data.feed };
     if (url === '/api/feed' && method === 'POST') {
+      const acc = Object.values(data.accounts || {}).find(a => a.role === 'provider' && a.name.toLowerCase() === String(body.provider || '').toLowerCase());
+      if (acc && acc.verificationStatus && acc.verificationStatus !== 'verified') {
+        throw new Error('Waiting verification: regulator approval is still pending.');
+      }
       const item = { ...body, id: 'ad-' + Date.now(), time: 'Just now', likes: 0, views: 1, clicks: 0 };
       data.feed.unshift(item); saveLocalData(data); return { item, feed: data.feed };
     }
@@ -725,7 +744,7 @@
   // 1. AUTH SCREEN + PROVIDER REGULATORY VERIFICATION
   // =====================================================
   function resetProviderVerification() {
-    providerVerifiedState = { verified: false, running: false, refCode: '', fingerprint: '' };
+    providerVerifiedState = { sent: false, running: false, refCode: '', fingerprint: '' };
   }
 
   function showAuthScreen(role = 'customer', mode = 'login', errorMsg = '', duplicateAccount = null) {
@@ -759,23 +778,23 @@
         </div>
         <div class="verify-box" id="provider-verify-box">
           <div class="verify-track">
-            <div class="verify-node ${providerVerifiedState.running || providerVerifiedState.verified ? 'done' : 'active'}" id="v-node-nga">NGA App</div>
+            <div class="verify-node ${providerVerifiedState.running || providerVerifiedState.sent ? 'done' : 'active'}" id="v-node-nga">NGA App</div>
             <div class="verify-pipe">
-              <div class="verify-packet ${providerVerifiedState.verified ? 'end' : (providerVerifiedState.running ? 'mid' : '')}" id="v-packet">📦</div>
+              <div class="verify-packet ${providerVerifiedState.sent ? 'end' : (providerVerifiedState.running ? 'mid' : '')}" id="v-packet">📦</div>
             </div>
-            <div class="verify-node ${providerVerifiedState.verified ? 'done' : (providerVerifiedState.running ? 'active' : '')}" id="v-node-ukgc">Gambling Comm.</div>
+            <div class="verify-node ${providerVerifiedState.sent ? 'done' : (providerVerifiedState.running ? 'active' : '')}" id="v-node-ukgc">Gambling Comm.</div>
           </div>
           <div class="verify-status" id="v-status">
-            ${providerVerifiedState.verified
-              ? `Verified — Ref ${escapeHtml(providerVerifiedState.refCode)}. Ready to register.`
-              : 'Click Apply to send your Companies House & licence packet for verification.'}
+            ${providerVerifiedState.sent
+              ? `Packet sent — Ref ${escapeHtml(providerVerifiedState.refCode)}. Account will start as Needs to be verified.`
+              : 'Send your packet to the regulator, then register (account starts as Needs to be verified).'}
           </div>
         </div>`
       : '';
 
-    const submitButtonHtml = (isProvider && isRegister && !providerVerifiedState.verified)
-      ? `<button id="provider-apply-btn" class="btn btn-dark btn-block" type="button" onclick="runProviderVerification()" ${providerVerifiedState.running ? 'disabled' : ''}>${providerVerifiedState.running ? 'Sending Packet to Gambling Commission…' : 'Apply for Verification'}</button>`
-      : `<button class="btn btn-primary btn-block" type="submit">${isRegister ? `Register as ${isProvider ? 'Provider' : 'Customer'}` : `Sign In as ${isProvider ? 'Provider' : 'Customer'}`}</button>`;
+    const submitButtonHtml = (isProvider && isRegister && !providerVerifiedState.sent)
+      ? `<button id="provider-apply-btn" class="btn btn-dark btn-block" type="button" onclick="runProviderVerification()" ${providerVerifiedState.running ? 'disabled' : ''}>${providerVerifiedState.running ? 'Sending Packet to Gambling Commission…' : 'Send Packet to Regulator'}</button>`
+      : `<button class="btn btn-primary btn-block" type="submit">${isRegister ? `Register as ${isProvider ? 'Provider (Pending)' : 'Customer'}` : `Sign In as ${isProvider ? 'Provider' : 'Customer'}`}</button>`;
 
     app.innerHTML = `
       <div class="auth-wrapper">
@@ -786,7 +805,7 @@
         <div class="card">
           <span class="role-pill ${isProvider ? 'role-pill--provider' : 'role-pill--customer'}">${isProvider ? 'Provider Portal' : 'Customer Portal'}</span>
           <h1 class="card-title">${isProvider ? (isRegister ? 'Register as a Provider' : 'Provider Sign In') : (isRegister ? 'Register as a Customer' : 'Customer Sign In')}</h1>
-          <p class="card-subtitle">${isProvider ? 'Verify with the regulator, customize your X-style profile, and track NGA referrals.' : 'Compare licensed UK odds, customize your profile, and self-exclude in one place.'}</p>
+          <p class="card-subtitle">${isProvider ? 'Submit your packet, register into pending review, and unlock feed posts once approved.' : 'Compare licensed UK odds, customize your profile, and self-exclude in one place.'}</p>
 
           <div class="auth-tabs">
             <button class="auth-tab ${!isRegister ? 'active' : ''}" onclick="resetProviderVerification(); showAuthScreen('${role}','login')">Sign In</button>
@@ -835,19 +854,19 @@
   }
 
   function invalidateProviderVerification() {
-    if (!providerVerifiedState.verified && !providerVerifiedState.running) return;
+    if (!providerVerifiedState.sent && !providerVerifiedState.running) return;
     if (providerVerifiedState.fingerprint && currentProviderFingerprint() !== providerVerifiedState.fingerprint) {
-      providerVerifiedState.verified = false;
+      providerVerifiedState.sent = false;
       providerVerifiedState.refCode = '';
       const status = document.getElementById('v-status');
       const packet = document.getElementById('v-packet');
       const ukgcNode = document.getElementById('v-node-ukgc');
-      if (status) status.textContent = 'Details changed — click Apply to re-verify with the Gambling Commission.';
+      if (status) status.textContent = 'Details changed — send the packet again before registering.';
       if (packet) packet.classList.remove('end', 'mid');
       if (ukgcNode) ukgcNode.classList.remove('done', 'active');
       const btn = document.getElementById('provider-apply-btn');
       if (btn) {
-        btn.outerHTML = `<button id="provider-apply-btn" class="btn btn-dark btn-block" type="button" onclick="runProviderVerification()">Apply for Verification</button>`;
+        btn.outerHTML = `<button id="provider-apply-btn" class="btn btn-dark btn-block" type="button" onclick="runProviderVerification()">Send Packet to Regulator</button>`;
       }
     }
   }
@@ -888,7 +907,7 @@
     const licenceRef = (document.getElementById('auth-licence-ref')?.value || '').trim();
 
     if (!name || !email || !companyNumber || !licenceRef) {
-      return showAuthScreen('provider', 'register', 'Fill in organisation name, email, Companies House number, and licence ref before applying.');
+      return showAuthScreen('provider', 'register', 'Fill in organisation name, email, Companies House number, and licence ref before sending.');
     }
 
     const existing = await findExistingAccountMatch({ email, name, companyNumber });
@@ -910,11 +929,11 @@
 
     await new Promise(r => setTimeout(r, 700));
     if (packet) packet.classList.add('end');
-    if (status) status.textContent = 'Calculating registry & licence match…';
+    if (status) status.textContent = 'Queued for regulator review…';
 
-    await new Promise(r => setTimeout(r, 700));
+    await new Promise(r => setTimeout(r, 600));
     const refCode = 'UKGC-' + Math.floor(100000 + Math.random() * 900000);
-    providerVerifiedState = { verified: true, running: false, refCode, fingerprint: currentProviderFingerprint() };
+    providerVerifiedState = { sent: true, running: false, refCode, fingerprint: currentProviderFingerprint() };
     showAuthScreen('provider', 'register');
     const nEl = document.getElementById('auth-name');
     const eEl = document.getElementById('auth-email');
@@ -989,11 +1008,8 @@
           return showAuthScreen(role, mode, '', existing);
         }
 
-        if (role === 'provider' && !providerVerifiedState.verified) {
-          return showAuthScreen(role, mode, 'Please click Apply for Verification first.');
-        }
-
-        const res = await api('/api/register', 'POST', { name, email, password, role, companyNumber, licenceRef });
+        const verificationRef = providerVerifiedState.refCode || ('UKGC-' + Math.floor(100000 + Math.random() * 900000));
+        const res = await api('/api/register', 'POST', { name, email, password, role, companyNumber, licenceRef, verificationRef });
         resetProviderVerification();
         saveSession({ ...res.user, companyNumber, licenceRef });
       } else {
@@ -1004,6 +1020,13 @@
       if (currentUser.role === 'provider') showProviderDashboard('profile');
       else showCustomerDashboard('bet');
     } catch (err) { showAuthScreen(role, mode, err.message); }
+  }
+
+  async function approveProviderDemo() {
+    if (!currentUser || currentUser.role !== 'provider') return;
+    const res = await api('/api/provider/verify-demo', 'POST', { email: currentUser.email });
+    saveSession({ ...currentUser, ...res.user, verificationStatus: 'verified' });
+    showProviderDashboard(activeProviderTab);
   }
 
   function signOut() {
@@ -1098,6 +1121,10 @@
   // 3. COMPOSE / EDIT AD MODAL (SINGLE CANCEL + UPDATE/POST)
   // =====================================================
   function openComposeAdModal(ad = null) {
+    if (!ad && isProviderPending(currentUser)) {
+      alert('Waiting verification: your provider account must be verified before adding adverts to the feed.');
+      return;
+    }
     editingAdId = ad ? ad.id : null;
     selectedEmoji = ad && ad.emoji ? ad.emoji : '🎰';
     const titleVal = ad ? ad.title : '';
@@ -1171,14 +1198,18 @@
     const bg = document.getElementById('ad-bg').value;
     const color = document.getElementById('ad-color').value;
 
-    if (editingAdId) {
-      await api('/api/feed/' + encodeURIComponent(editingAdId), 'PUT', { title, emoji: selectedEmoji, bg, color });
-      closeModal();
-      showProviderDashboard(activeProviderTab);
-    } else {
-      await api('/api/feed', 'POST', { provider: currentUser.name, title, emoji: selectedEmoji, bg, color });
-      closeModal();
-      showProviderDashboard('feed');
+    try {
+      if (editingAdId) {
+        await api('/api/feed/' + encodeURIComponent(editingAdId), 'PUT', { title, emoji: selectedEmoji, bg, color });
+        closeModal();
+        showProviderDashboard(activeProviderTab);
+      } else {
+        await api('/api/feed', 'POST', { provider: currentUser.name, email: currentUser.email, title, emoji: selectedEmoji, bg, color });
+        closeModal();
+        showProviderDashboard('feed');
+      }
+    } catch (err) {
+      alert(err.message);
     }
   }
 
@@ -1195,6 +1226,9 @@
     const { provider } = await api('/api/providers/' + encodeURIComponent(providerName));
     const backAction = currentUser.role === 'provider' ? `showProviderDashboard('feed')` : `showCustomerDashboard('bet')`;
     const profileSiteUrl = buildProviderSiteUrl(provider.name);
+    const pendingBadge = provider.verificationStatus === 'pending_verification'
+      ? `<span class="role-pill role-pill--pending">Needs to be verified</span>`
+      : `<span>✅ Verified NGA Prototype Operator</span>`;
 
     const postsHtml = (provider.posts && provider.posts.length > 0)
       ? provider.posts.map(item => {
@@ -1228,7 +1262,7 @@
               : provider.website
                 ? `<span>🔗 ${escapeHtml(provider.website)}</span>`
                 : ''}
-            <span>✅ Verified NGA Prototype Operator</span>
+            ${pendingBadge}
           </div>
         </div>
       </div>
@@ -1446,12 +1480,21 @@
     ]);
 
     cachedFeed = feed;
+    const pending = isProviderPending(currentUser);
     const myPosts = feed.filter(f => f.provider.toLowerCase() === currentUser.name.toLowerCase());
     const ownerSiteUrl = buildProviderSiteUrl(currentUser.name);
+
+    const pendingBannerHtml = pending
+      ? `<div class="test-banner" style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+          <div><strong>Needs to be verified:</strong> Ref ${escapeHtml(currentUser.verificationRef || 'UKGC-PENDING')}. Posting to the feed is locked (<em>Waiting verification</em>) until approval.</div>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="approveProviderDemo()">Simulate Regulator Approval</button>
+        </div>`
+      : '';
 
     let centerHtml = '';
     if (tab === 'feed') {
       centerHtml = `
+        ${pendingBannerHtml}
         <div class="card" style="margin-bottom:0;">
           <h1 class="card-title" style="margin-bottom:4px;">Feed</h1>
           <p style="font-size:0.84rem; color:var(--text-muted);">Live provider advertising feed. Click any advert to inspect that operator's NGA profile.</p>
@@ -1466,6 +1509,7 @@
         </div>`;
     } else if (tab === 'stats') {
       centerHtml = `
+        ${pendingBannerHtml}
         <div class="card" style="margin-bottom:14px;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
             <div>
@@ -1516,6 +1560,7 @@
         </div>`;
     } else {
       centerHtml = `
+        ${pendingBannerHtml}
         <div class="x-profile-card">
           <div class="x-banner" style="${renderBannerStyle(currentUser.banner)}"></div>
           <div class="x-profile-body">
@@ -1532,7 +1577,9 @@
                 : currentUser.website
                   ? `<span>🔗 ${escapeHtml(currentUser.website)}</span>`
                   : `<span>🔗 <button type="button" class="link-btn" onclick="openEditProfileModal(true)">Add website</button></span>`}
-              <span>✅ Verified NGA Provider</span>
+              ${pending
+                ? `<span class="role-pill role-pill--pending" style="margin:0;">Needs to be verified</span>`
+                : `<span>✅ Verified NGA Provider</span>`}
             </div>
           </div>
         </div>
@@ -1541,7 +1588,7 @@
             <h2 style="font-size:1.05rem;">Your Adverts (${myPosts.length})</h2>
           </div>
           ${myPosts.length === 0
-            ? `<p style="color:var(--text-muted); font-size:0.88rem; margin-top:10px;">No adverts posted yet. Click <strong>Post</strong> on the left to publish one to the feed.</p>`
+            ? `<p style="color:var(--text-muted); font-size:0.88rem; margin-top:10px;">${pending ? 'Waiting verification — you can publish adverts to the feed once approved.' : 'No adverts posted yet. Click <strong>Post</strong> on the left to publish one to the feed.'}</p>`
             : myPosts.map(item => {
                 const itemSiteUrl = buildProviderSiteUrl(item.provider);
                 return `
@@ -1568,7 +1615,7 @@
         <aside class="x-sidebar" aria-label="Provider navigation">
           <button type="button" class="x-nav-btn ${tab==='feed'?'active':''}" onclick="showProviderDashboard('feed')">📰 Feed</button>
           <button type="button" class="x-nav-btn ${tab==='profile'?'active':''}" onclick="showProviderDashboard('profile')">👤 Profile</button>
-          <button type="button" class="btn btn-dark x-compose-btn" onclick="openComposeAdModal()">Post</button>
+          <button type="button" class="btn btn-dark x-compose-btn ${pending ? 'disabled' : ''}" ${pending ? 'disabled title="Waiting verification"' : 'onclick="openComposeAdModal()"'}>${pending ? 'Waiting verification' : 'Post'}</button>
         </aside>
         <section>${centerHtml}</section>
         <aside class="x-right-rail">
