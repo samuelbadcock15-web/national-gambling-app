@@ -354,6 +354,23 @@ app.post('/api/feed', (req, res) => {
   res.json({ item, feed: data.feed });
 });
 
+app.put('/api/feed/:id', (req, res) => {
+  const { title, emoji, bg, color } = req.body || {};
+  const data = readData();
+  const idx = (data.feed || []).findIndex(item => item.id === req.params.id);
+  if (idx === -1) return res.status(404).json({ error: 'Advert not found.' });
+
+  const item = data.feed[idx];
+  if (title && title.trim()) item.title = title.trim();
+  if (typeof emoji === 'string' && emoji.trim()) item.emoji = emoji.trim();
+  if (typeof bg === 'string' && bg.trim()) item.bg = bg.trim();
+  if (typeof color === 'string' && color.trim()) item.color = color.trim();
+  item.editedAt = Date.now();
+
+  writeData(data);
+  res.json({ item, feed: data.feed });
+});
+
 app.get('/api/provider/stats/:name', (req, res) => {
   const data = readData();
   const name = req.params.name;
