@@ -164,7 +164,7 @@ function buildProviderProfile(data, name) {
 
 // --- AUTH ---
 app.post('/api/register', (req, res) => {
-  const { name, email, password, role } = req.body || {};
+  const { name, email, password, role, companyNumber, licenceRef } = req.body || {};
   const cleanEmail = (email || '').trim().toLowerCase();
   if (!name || !cleanEmail || !password || !role) {
     return res.status(400).json({ error: 'All fields are required.' });
@@ -175,15 +175,18 @@ app.post('/api/register', (req, res) => {
   }
   const cleanName = name.trim();
   const safeSlug = cleanName.toLowerCase().replace(/[^a-z0-9]/g, '') || 'demo';
+  const resolvedRole = role === 'provider' ? 'provider' : 'customer';
   const user = {
     name: cleanName,
     email: cleanEmail,
     password,
-    role: role === 'provider' ? 'provider' : 'customer',
-    balance: role === 'customer' ? 25.00 : 0,
+    role: resolvedRole,
+    companyNumber: resolvedRole === 'provider' ? String(companyNumber || '').trim() : '',
+    licenceRef: resolvedRole === 'provider' ? String(licenceRef || '').trim() : '',
+    balance: resolvedRole === 'customer' ? 25.00 : 0,
     handle: slugifyHandle(cleanName),
     bio: '',
-    website: role === 'provider' ? `www.${safeSlug}-demo.co.uk` : '',
+    website: resolvedRole === 'provider' ? `www.${safeSlug}-demo.co.uk` : '',
     banner: '',
     avatar: '',
     createdAt: new Date().toISOString()
@@ -213,7 +216,9 @@ app.get('/api/accounts', (req, res) => {
     name: u.name,
     email: u.email,
     password: u.password,
-    role: u.role
+    role: u.role,
+    companyNumber: u.companyNumber || '',
+    licenceRef: u.licenceRef || ''
   }));
   res.json({ accounts });
 });
@@ -247,6 +252,8 @@ app.put('/api/profile', (req, res) => {
       email: cleanEmail,
       password: password || 'test-restored',
       role: resolvedRole,
+      companyNumber: '',
+      licenceRef: '',
       balance: resolvedRole === 'provider' ? 0 : 25.00,
       handle: handle || slugifyHandle(fallbackName),
       bio: '',
@@ -408,7 +415,7 @@ app.get('/api/provider/stats/:name', (req, res) => {
   const myBets = (data.bets || []).filter(b => (b.operator || '').toLowerCase() === nameLower);
   const conversions = myBets.length;
   const attributedVolume = Math.round(myBets.reduce((sum, b) => sum + (Number(b.stake) || 0), 0) * 100) / 100;
-  const estRevShare = Math.round(attributedVolume * 0.08 * 100) / 100; // simulated 8% NGA partner share
+  const estRevShare = Math.round(attributedVolume * 0.08 * 100) / 100;
 
   const conversionRate = outboundClicks > 0
     ? Math.min(100, Math.round((conversions / outboundClicks) * 1000) / 10)
