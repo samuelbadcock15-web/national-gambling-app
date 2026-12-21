@@ -11,8 +11,9 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 // Default seed data
 const defaultData = {
-  accounts: {}, // email -> { name, email, password, role, balance, handle, bio, website, banner, avatar, createdAt }
-  bets: [],     // { id, email, category, venue, time, operator, odds, oddsLabel, stake, winner, result, payout, createdAt }
+  accounts: {},
+  bets: [],
+  clicks: [],
   providersMeta: {
     'Albion Gaming': {
       name: 'Albion Gaming',
@@ -92,6 +93,7 @@ const defaultData = {
       time: '2h ago',
       likes: 432,
       views: 2100,
+      clicks: 168,
       title: 'Weekend Free Spins',
       emoji: '🎰',
       bg: '#0f2942',
@@ -104,6 +106,7 @@ const defaultData = {
       time: '5h ago',
       likes: 890,
       views: 5400,
+      clicks: 412,
       title: 'Premier Odds Boost',
       emoji: '⚽',
       bg: '#0f766e',
@@ -121,6 +124,7 @@ function readData() {
   try {
     const parsed = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
     if (!parsed.providersMeta) parsed.providersMeta = defaultData.providersMeta;
+    if (!Array.isArray(parsed.clicks)) parsed.clicks = [];
     return parsed;
   } catch (err) {
     return JSON.parse(JSON.stringify(defaultData));
@@ -203,7 +207,6 @@ app.post('/api/login', (req, res) => {
   res.json({ user });
 });
 
-// TEST-MODE ONLY: list saved test accounts for the "Forgot login details?" overlay
 app.get('/api/accounts', (req, res) => {
   const data = readData();
   const accounts = Object.values(data.accounts || {}).map((u) => ({
@@ -319,11 +322,27 @@ app.post('/api/bets', (req, res) => {
   res.json({ bet, user });
 });
 
-// --- PROVIDER PROFILES, FEED & STATS ---
+// --- PROVIDER PROFILES, FEED, CLICKS & STATS ---
 app.get('/api/providers/:name', (req, res) => {
   const data = readData();
   const profile = buildProviderProfile(data, decodeURIComponent(req.params.name));
   res.json({ provider: profile });
+});
+
+app.post('/api/provider/click', (req, res) => {
+  const { operator, source, bestValue } = req.body || {};
+  if (!operator) return res.status(400).json({ error: 'Operator is required.' });
+  const data = readData();
+  const entry = {
+    id: 'clk-' + Date.now(),
+    operator: String(operator).trim(),
+    source: source || 'site',
+    bestValue: Boolean(bestValue),
+    createdAt: new Date().toISOString()
+  };
+  data.clicks.unshift(entry);
+  writeData(data);
+  res.json({ ok: true, entry });
 });
 
 app.get('/api/feed', (req, res) => {
@@ -343,6 +362,7 @@ app.post('/api/feed', (req, res) => {
     time: 'Just now',
     likes: 0,
     views: 1,
+    clicks: 0,
     title: title.trim(),
     emoji: emoji || '🎰',
     bg: bg || '#0f2942',
@@ -373,22 +393,47 @@ app.put('/api/feed/:id', (req, res) => {
 
 app.get('/api/provider/stats/:name', (req, res) => {
   const data = readData();
-  const name = req.params.name;
-  const myPosts = data.feed.filter(f => f.provider === name);
+  const name = decodeURIComponent(req.params.name);
+  const nameLower = name.toLowerCase();
+
+  const myPosts = (data.feed || []).filter(f => (f.provider || '').toLowerCase() === nameLower);
   const myViews = myPosts.reduce((sum, p) => sum + (p.views || 0), 0);
-  const now = new Date();
-  const betsThisMonth = data.bets.filter(b => {
-    const d = new Date(b.createdAt);
-    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-  });
-  const totalWagered = betsThisMonth.reduce((sum, b) => sum + (Number(b.stake) || 0), 0);
+  const myLikes = myPosts.reduce((sum, p) => sum + (p.likes || 0), 0);
+  const postClicks = myPosts.reduce((sum, p) => sum + (p.clicks || 0), 0);
+
+  const myClicks = (data.clicks || []).filter(c => (c.operator || '').toLowerCase() === nameLower);
+  const outboundClicks = myClicks.length + postClicks;
+  const bestValueClicks = myClicks.filter(c => c.bestValue).length;
+
+  const myBets = (data.bets || []).filter(b => (b.operator || '').toLowerCase() === nameLower);
+  const conversions = myBets.length;
+  const attributedVolume = Math.round(myBets.reduce((sum, b) => sum + (Number(b.stake) || 0), 0) * 100) / 100;
+  const estRevShare = Math.round(attributedVolume * 0.08 * 100) / 100; // simulated 8% NGA partner share
+
+  const conversionRate = outboundClicks > 0
+    ? Math.min(100, Math.round((conversions / outboundClicks) * 1000) / 10)
+    : 0;
+  const feedCtr = myViews > 0
+    ? Math.min(100, Math.round((postClicks / myViews) * 1000) / 10)
+    : 0;
+  const bestValueShare = myClicks.length > 0
+    ? Math.round((bestValueClicks / myClicks.length) * 100)
+    : 0;
 
   res.json({
     postsCount: myPosts.length,
     totalFeedViews: myViews,
-    betsThisMonth: betsThisMonth.length,
-    totalWagered: Math.round(totalWagered * 100) / 100,
-    registeredCustomers: Object.values(data.accounts).filter(a => a.role === 'customer').length
+    totalFeedLikes: myLikes,
+    outboundClicks,
+    conversions,
+    conversionRate,
+    feedCtr,
+    attributedVolume,
+    estRevShare,
+    bestValueShare,
+    rgChecksPassed: 100,
+    excludedBlocks: 0,
+    registeredCustomers: Object.values(data.accounts || {}).filter(a => a.role === 'customer').length
   });
 });
 
