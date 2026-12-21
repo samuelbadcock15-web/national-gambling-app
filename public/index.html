@@ -86,19 +86,26 @@
     .msg-error { background: var(--danger-bg); border: 1px solid var(--danger-border); color: var(--danger); font-size: 0.83rem; padding: 9px 12px; border-radius: 8px; margin-bottom: 14px; }
     .msg-success { background: var(--emerald-bg); border: 1px solid #99f6e4; color: var(--emerald); font-size: 0.83rem; padding: 9px 12px; border-radius: 8px; margin-bottom: 14px; }
 
-    /* X-style Profile Card */
+    /* X-style Profile Card (blank grey defaults) */
     .x-profile-card { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); margin-bottom: 18px; }
-    .x-banner { height: 170px; background: linear-gradient(135deg, #0f2942 0%, #0b5ed7 100%); background-size: cover; background-position: center; position: relative; }
-    .x-profile-body { padding: 0 22px 22px; }
-    .x-avatar-row { display: flex; align-items: flex-end; justify-content: space-between; margin-top: -46px; margin-bottom: 12px; gap: 12px; flex-wrap: wrap; position: relative; z-index: 2; }
-    .x-avatar { width: 92px; height: 92px; border-radius: 50%; border: 4px solid #ffffff; background: var(--navy); color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 800; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.12); }
+    .x-banner { height: 156px; background: #cbd5e1; background-size: cover; background-position: center; position: relative; }
+    .x-profile-body { padding: 0 22px 20px; }
+    .x-avatar-row { display: flex; align-items: flex-end; justify-content: space-between; margin-top: -44px; margin-bottom: 12px; gap: 12px; flex-wrap: wrap; position: relative; z-index: 2; }
+    .x-avatar { width: 88px; height: 88px; border-radius: 50%; border: 4px solid #ffffff; background: #cbd5e1; color: #475569; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 800; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.12); }
     .x-avatar img { width: 100%; height: 100%; object-fit: cover; }
-    .x-name { font-size: 1.35rem; font-weight: 800; }
-    .x-handle { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 8px; }
-    .x-bio { font-size: 0.93rem; color: var(--text-primary); margin-bottom: 10px; }
-    .x-meta { display: flex; gap: 16px; flex-wrap: wrap; font-size: 0.85rem; color: var(--text-secondary); }
+    .x-name { font-size: 1.3rem; font-weight: 800; }
+    .x-handle { color: var(--text-muted); font-size: 0.88rem; margin-bottom: 6px; }
+    .x-bio { font-size: 0.92rem; color: var(--text-primary); margin-bottom: 10px; }
+    .x-meta { display: flex; gap: 16px; flex-wrap: wrap; font-size: 0.84rem; color: var(--text-secondary); }
     .x-meta a { color: var(--blue); text-decoration: none; font-weight: 600; }
     .x-meta a:hover { text-decoration: underline; }
+
+    /* Compact profile strip on main customer dashboard */
+    .x-profile-card--compact .x-banner { height: 92px; }
+    .x-profile-card--compact .x-avatar { width: 64px; height: 64px; font-size: 1.15rem; }
+    .x-profile-card--compact .x-avatar-row { margin-top: -32px; margin-bottom: 8px; }
+    .x-profile-card--compact .x-profile-body { padding: 0 18px 16px; }
+    .x-profile-card--compact .x-name { font-size: 1.12rem; }
 
     /* Modal Overlay */
     .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 41, 66, 0.62); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
@@ -159,31 +166,97 @@
 
 <script>
   const STORAGE_KEY = 'nga_prototype_data_v1';
-  const SESSION_KEY = 'nga_active_user_v1';
+  const SESSION_KEY = 'nga_remembered_user_v1';
 
-  const UK_ODDS_POOL = [
-    { label: '1/100', num: 1, den: 100 },
-    { label: '1/10', num: 1, den: 10 },
-    { label: '1/4', num: 1, den: 4 },
-    { label: '2/5', num: 2, den: 5 },
-    { label: '1/2', num: 1, den: 2 },
-    { label: '4/7', num: 4, den: 7 },
-    { label: '4/6', num: 4, den: 6 },
-    { label: '4/5', num: 4, den: 5 },
-    { label: 'EVS (1/1)', num: 1, den: 1 },
-    { label: '6/5', num: 6, den: 5 },
-    { label: '5/4', num: 5, den: 4 },
-    { label: '6/4', num: 6, den: 4 },
-    { label: '7/4', num: 7, den: 4 },
-    { label: '2/1', num: 2, den: 1 },
-    { label: '9/4', num: 9, den: 4 },
-    { label: '5/2', num: 5, den: 2 },
-    { label: '3/1', num: 3, den: 1 },
-    { label: '7/2', num: 7, den: 2 },
-    { label: '4/1', num: 4, den: 1 },
-    { label: '5/1', num: 5, den: 1 },
-    { label: '6/1', num: 6, den: 1 }
-  ].map(o => ({ ...o, ratio: o.num / o.den, decimal: 1 + (o.num / o.den) }));
+  const categories = {
+    esport: {
+      label: 'eSports',
+      timeLabel: 'Match / Kick-off',
+      venues: ['CS2 Arena', 'Dota 2 Pro', 'LoL LEC', 'FIFA eCup'],
+      markets: [
+        { label: 'Match Winner (Bo3)', oddsLabel: '4/6', score: 1.67, decimal: 1.67 },
+        { label: 'Map 1 Handicap -1.5', oddsLabel: '6/4', score: 2.50, decimal: 2.50 },
+        { label: 'Underdog Sweep', oddsLabel: '5/2', score: 3.50, decimal: 3.50 },
+        { label: 'Total Rounds Over 21.5', oddsLabel: '10/11', score: 1.91, decimal: 1.91 }
+      ]
+    },
+    fantasy: {
+      label: 'Fantasy Arena',
+      timeLabel: 'Lock Time',
+      venues: ['Premier League Daily', 'Six-a-Side Cup', 'Euro Fantasy'],
+      markets: [
+        { label: '£500 Guarantee • Top 10%', oddsLabel: 'Top 10%', score: 3.0, decimal: 2.2 },
+        { label: 'Head-to-Head Contest', oddsLabel: '10/11', score: 1.91, decimal: 1.91 },
+        { label: 'Double-Up Room', oddsLabel: 'EVS (1/1)', score: 2.0, decimal: 2.0 },
+        { label: 'Winner-Takes-All', oddsLabel: '3/1', score: 4.0, decimal: 4.0 }
+      ]
+    },
+    pup: {
+      label: 'Greyhound Racing',
+      timeLabel: 'Trap Time',
+      venues: ['Romford', 'Monmore', 'Crayford', 'Towcester', 'Newcastle', 'Sheffield'],
+      markets: [
+        { label: 'Trap 1 (Rails)', oddsLabel: '4/6', score: 1.67, decimal: 1.67 },
+        { label: 'Trap 2', oddsLabel: '6/4', score: 2.50, decimal: 2.50 },
+        { label: 'Trap 4', oddsLabel: '2/1', score: 3.00, decimal: 3.00 },
+        { label: 'Trap 6 (Wide)', oddsLabel: '7/2', score: 4.50, decimal: 4.50 },
+        { label: 'Trap 3', oddsLabel: '1/5', score: 1.20, decimal: 1.20 }
+      ]
+    },
+    pony: {
+      label: 'Horse Racing',
+      timeLabel: 'Race Time',
+      venues: ['Ascot', 'Cheltenham', 'Newmarket', 'Aintree', 'York', 'Epsom'],
+      markets: [
+        { label: 'No.1 Favourite', oddsLabel: '4/6', score: 1.67, decimal: 1.67 },
+        { label: 'No.2 Each-Way Contender', oddsLabel: '6/4', score: 2.50, decimal: 2.50 },
+        { label: 'No.3 Midfield Shot', oddsLabel: '5/2', score: 3.50, decimal: 3.50 },
+        { label: 'No.4 Stayer', oddsLabel: '4/1', score: 5.00, decimal: 5.00 },
+        { label: 'No.5 Short Chalk', oddsLabel: '1/4', score: 1.25, decimal: 1.25 }
+      ]
+    },
+    casino: {
+      label: 'Casino Games',
+      timeLabel: 'Lobby',
+      venues: ['Roulette (European)', 'Blackjack (6-Deck)', 'Slots (Classic 3-Reel)'],
+      markets: [
+        { label: '97.3% RTP • Single-Zero', oddsLabel: '97.3% RTP', score: 3.73, decimal: 2.0 },
+        { label: '99.5% RTP • £1–£500 Table', oddsLabel: '99.5% RTP', score: 5.95, decimal: 2.0 },
+        { label: '96.5% RTP • 10 Free Spins', oddsLabel: '96.5% RTP', score: 2.65, decimal: 2.4 },
+        { label: '98.6% RTP • Side Bet Bonus', oddsLabel: '98.6% RTP', score: 4.86, decimal: 2.2 }
+      ]
+    },
+    landarcade: {
+      label: 'Land-Based Venues',
+      timeLabel: 'Session',
+      venues: ['Casinos', 'Arcades', 'Bingo', 'Bookmakers', 'FEC', 'Service Stations'],
+      markets: []
+    },
+    pool: {
+      label: 'Pool Bets',
+      timeLabel: 'Pool Close',
+      venues: ['Jackpot Pool', 'Forecast Pool', 'Tote Syndicate'],
+      markets: [
+        { label: 'Est. £1,240 Dividend Pool', oddsLabel: 'Est. £1,240', score: 4.2, decimal: 2.6 },
+        { label: 'Placepot Unit Share', oddsLabel: '2/1', score: 3.0, decimal: 3.0 },
+        { label: 'Exacta Syndicate', oddsLabel: '5/1', score: 6.0, decimal: 6.0 }
+      ]
+    },
+    sports: {
+      label: 'Sports',
+      timeLabel: 'Kick-off',
+      venues: ['Football (Chelsea vs Arsenal)', 'Football (Man City vs Spurs)', 'Tennis', 'Basketball', 'Rugby', 'Boxing'],
+      markets: [
+        { label: 'Home Side to Win', oddsLabel: '11/10', score: 2.10, decimal: 2.10 },
+        { label: 'Both Teams to Score', oddsLabel: '4/5', score: 1.80, decimal: 1.80 },
+        { label: 'Draw / Tie', oddsLabel: '12/5', score: 3.40, decimal: 3.40 },
+        { label: 'Away Side -1 Handicap', oddsLabel: '6/4', score: 2.50, decimal: 2.50 }
+      ]
+    }
+  };
+
+  const raceTimes = ['Next Off (2 min)', '14:15', '14:30', '14:45', '15:00', '15:15', '15:30', '16:00'];
+  const demoOperators = ['Albion Gaming', 'Crown Play', 'Metro Bet', 'Neon Odds', 'NorthStar Bet'];
 
   function getLocalData() {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -199,14 +272,29 @@
   }
   function saveLocalData(d) { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); }
 
+  function mirrorAccountToLocal(user) {
+    if (!user || !user.email) return;
+    const data = getLocalData();
+    data.accounts[user.email.toLowerCase()] = {
+      ...(data.accounts[user.email.toLowerCase()] || {}),
+      ...user
+    };
+    saveLocalData(data);
+  }
+
   function saveSession(user) {
     currentUser = user;
-    if (user) sessionStorage.setItem(SESSION_KEY, JSON.stringify(user));
-    else sessionStorage.removeItem(SESSION_KEY);
+    if (user) {
+      localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+      mirrorAccountToLocal(user);
+    } else {
+      localStorage.removeItem(SESSION_KEY);
+    }
   }
+
   function loadSession() {
     try {
-      const raw = sessionStorage.getItem(SESSION_KEY);
+      const raw = localStorage.getItem(SESSION_KEY);
       return raw ? JSON.parse(raw) : null;
     } catch { return null; }
   }
@@ -241,7 +329,7 @@
         name: cleanName, email, password: body.password, role: body.role,
         balance: body.role === 'customer' ? 25.00 : 0,
         handle: '@' + slug,
-        bio: body.role === 'provider' ? `${cleanName} — licensed UK prototype operator.` : 'Testing the NGA prototype.',
+        bio: '',
         website: body.role === 'provider' ? `www.${slug}-demo.co.uk` : '',
         banner: '', avatar: ''
       };
@@ -263,13 +351,15 @@
       return { user };
     }
     if (url === '/api/profile' && method === 'PUT') {
-      const user = data.accounts[body.email.toLowerCase()];
+      const emailKey = body.email.toLowerCase();
+      const user = data.accounts[emailKey] || { ...(currentUser || {}), email: emailKey };
       if (body.name) user.name = body.name.trim();
       if (typeof body.handle === 'string') user.handle = body.handle;
       if (typeof body.bio === 'string') user.bio = body.bio;
       if (typeof body.website === 'string') user.website = body.website;
       if (typeof body.banner === 'string') user.banner = body.banner;
       if (typeof body.avatar === 'string') user.avatar = body.avatar;
+      data.accounts[emailKey] = user;
       saveLocalData(data);
       return { user };
     }
@@ -285,14 +375,17 @@
     }
     if (url.startsWith('/api/providers/')) {
       const name = decodeURIComponent(url.replace('/api/providers/', ''));
+      const acc = Object.values(data.accounts || {}).find(a => a.role === 'provider' && a.name.toLowerCase() === name.toLowerCase());
       const slug = name.toLowerCase().replace(/[^a-z0-9]/g, '') || 'demo';
       return {
         provider: {
-          name, handle: '@' + slug,
-          bio: `${name} is a simulated operator on the NGA prototype.`,
-          website: `www.${slug}-demo.co.uk`,
-          banner: 'linear-gradient(135deg, #0f2942 0%, #0b5ed7 100%)',
-          avatar: '', emoji: '🏇',
+          name: acc ? acc.name : name,
+          handle: (acc && acc.handle) || '@' + slug,
+          bio: (acc && acc.bio) || '',
+          website: (acc && acc.website) || `www.${slug}-demo.co.uk`,
+          banner: (acc && acc.banner) || '',
+          avatar: (acc && acc.avatar) || '',
+          emoji: '',
           posts: data.feed.filter(f => f.provider.toLowerCase() === name.toLowerCase())
         }
       };
@@ -319,27 +412,14 @@
   }
 
   let currentUser = null;
-  let selectedEmoji = "🎰";
+  let selectedEmoji = '🎰';
   let lastDeals = [];
-  let pendingBanner = null;
-  let pendingAvatar = null;
+  let pendingBanner = '';
+  let pendingAvatar = '';
 
-  const app = document.getElementById("app");
-  const headerActions = document.getElementById("header-actions");
-  const modalRoot = document.getElementById("modal-root");
-
-  const categories = {
-    esport: { label: "eSports", venues: ["CS2 Arena", "Dota 2 Pro", "LoL LEC", "FIFA eCup"] },
-    fantasy: { label: "Fantasy Arena", venues: ["Premier League Daily", "Six-a-Side Cup", "Euro Fantasy"] },
-    pup: { label: "Greyhound Racing", venues: ["Romford", "Monmore", "Crayford", "Towcester", "Newcastle", "Sheffield"] },
-    pony: { label: "Horse Racing", venues: ["Ascot", "Cheltenham", "Newmarket", "Aintree", "York", "Epsom"] },
-    landarcade: { label: "Land-Based Venues", venues: ["Casinos", "Arcades", "Bingo", "Bookmakers", "FEC", "Service Stations"] },
-    pool: { label: "Pool Bets", venues: ["Jackpot Pool", "Forecast Pool", "Tote Syndicate"] },
-    sports: { label: "Sports", venues: ["Football", "Tennis", "Basketball", "Rugby", "Boxing"] }
-  };
-
-  const raceTimes = ["Next Off (2 min)", "14:15", "14:30", "14:45", "15:00", "15:15", "15:30", "16:00"];
-  const demoOperators = ["Albion Gaming", "Crown Play", "Metro Bet", "Neon Odds", "NorthStar Bet"];
+  const app = document.getElementById('app');
+  const headerActions = document.getElementById('header-actions');
+  const modalRoot = document.getElementById('modal-root');
 
   function setHeader(html) { headerActions.innerHTML = html; }
 
@@ -348,16 +428,16 @@
   }
 
   function renderBannerStyle(banner) {
-    if (!banner) return 'background: linear-gradient(135deg, #0f2942 0%, #0b5ed7 100%);';
+    if (!banner) return 'background: #cbd5e1;';
     if (banner.startsWith('data:image') || banner.startsWith('http')) {
       return `background-image: url('${banner}'); background-size: cover; background-position: center;`;
     }
     return `background: ${banner};`;
   }
 
-  function renderAvatarHtml(avatar, fallbackText) {
-    if (avatar) return `<img src="${avatar}" alt="Avatar" />`;
-    return escapeHtml(fallbackText || 'U');
+  function renderAvatarHtml(avatar) {
+    if (avatar) return `<img src="${avatar}" alt="Profile picture" />`;
+    return `<span style="font-size:0.72rem; font-weight:700; color:#475569;">NO PIC</span>`;
   }
 
   function readImageFile(input, target) {
@@ -369,11 +449,11 @@
       if (target === 'banner') {
         pendingBanner = reader.result;
         const preview = document.getElementById('edit-banner-preview');
-        if (preview) preview.style.cssText = renderBannerStyle(pendingBanner);
+        if (preview) preview.style.cssText = `height:105px; ${renderBannerStyle(pendingBanner)}`;
       } else {
         pendingAvatar = reader.result;
         const preview = document.getElementById('edit-avatar-preview');
-        if (preview) preview.innerHTML = `<img src="${pendingAvatar}" alt="Preview" />`;
+        if (preview) preview.innerHTML = renderAvatarHtml(pendingAvatar);
       }
     };
     reader.readAsDataURL(file);
@@ -386,6 +466,7 @@
       params.set('catLabel', categories[slip.catKey]?.label || slip.catKey);
       params.set('venue', slip.venue);
       params.set('time', slip.time);
+      params.set('marketLabel', slip.marketLabel);
       params.set('oddsLabel', slip.oddsLabel);
       params.set('decimalOdds', String(slip.decimalOdds));
       params.set('stake', String(slip.stake));
@@ -396,9 +477,9 @@
   // =====================================================
   // 1. UNIFIED AUTH SCREEN + FORGOT LOGIN OVERLAY
   // =====================================================
-  function showAuthScreen(role = "customer", mode = "login", errorMsg = "") {
-    const isProvider = role === "provider";
-    const isRegister = mode === "register";
+  function showAuthScreen(role = 'customer', mode = 'login', errorMsg = '') {
+    const isProvider = role === 'provider';
+    const isRegister = mode === 'register';
     setHeader(`<a class="btn btn-header" href="faq.html">FAQ</a>`);
 
     app.innerHTML = `
@@ -495,7 +576,8 @@
     closeModal();
     try {
       const res = await api('/api/login', 'POST', { email, password });
-      saveSession(res.user);
+      const localAcc = getLocalData().accounts[email.toLowerCase()] || {};
+      saveSession({ ...localAcc, ...res.user });
       if (currentUser.role === 'provider') showProviderDashboard('overview');
       else showCustomerDashboard('bet');
     } catch (err) {
@@ -514,7 +596,8 @@
         saveSession(res.user);
       } else {
         const res = await api('/api/login', 'POST', { email, password });
-        saveSession(res.user);
+        const localAcc = getLocalData().accounts[email.toLowerCase()] || {};
+        saveSession({ ...localAcc, ...res.user });
       }
       if (currentUser.role === 'provider') showProviderDashboard('overview');
       else showCustomerDashboard('bet');
@@ -547,7 +630,7 @@
             <div class="x-banner" id="edit-banner-preview" style="height:105px; ${renderBannerStyle(pendingBanner)}"></div>
             <div class="x-profile-body" style="padding:0 14px 12px;">
               <div class="x-avatar-row" style="margin-top:-32px; margin-bottom:4px;">
-                <div class="x-avatar" id="edit-avatar-preview" style="width:64px; height:64px; font-size:1.3rem;">${renderAvatarHtml(pendingAvatar, (currentUser.name || 'U')[0])}</div>
+                <div class="x-avatar" id="edit-avatar-preview" style="width:64px; height:64px;">${renderAvatarHtml(pendingAvatar)}</div>
               </div>
             </div>
           </div>
@@ -586,10 +669,10 @@
       avatar: pendingAvatar
     };
     const res = await api('/api/profile', 'PUT', payload);
-    saveSession(res.user);
+    saveSession({ ...currentUser, ...res.user, banner: pendingBanner, avatar: pendingAvatar });
     closeModal();
     if (currentUser.role === 'provider') showProviderDashboard('profile');
-    else showCustomerDashboard('profile');
+    else showCustomerDashboard('bet');
   }
 
   // =====================================================
@@ -609,12 +692,12 @@
 
     const postsHtml = (provider.posts && provider.posts.length > 0)
       ? provider.posts.map(item => `
-          <div class="feed-card" style="cursor:default;">
+          <div class="feed-card" onclick="window.location.href='${buildProviderSiteUrl(item.provider)}'">
             <div class="feed-header"><strong>${escapeHtml(item.provider)}</strong><span style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(item.time)}</span></div>
             <div class="tile-preview" style="height:110px; background:${item.bg}; color:${item.color};">
               <div style="font-size:1.6rem; margin-bottom:4px;">${item.emoji}</div><div>${escapeHtml(item.title)}</div>
             </div>
-            <div class="feed-stats"><span>Likes: ${item.likes}</span><span>Views: ${item.views}</span></div>
+            <div class="feed-stats"><span>Likes: ${item.likes} &nbsp;•&nbsp; Views: ${item.views}</span><span style="color:var(--blue); font-weight:700;">Open Website →</span></div>
           </div>
         `).join('')
       : `<p style="color:var(--text-muted); font-size:0.9rem; margin-top:8px;">No adverts posted by ${escapeHtml(provider.name)} yet.</p>`;
@@ -628,12 +711,12 @@
         <div class="x-banner" style="${renderBannerStyle(provider.banner)}"></div>
         <div class="x-profile-body">
           <div class="x-avatar-row">
-            <div class="x-avatar">${renderAvatarHtml(provider.avatar, provider.emoji || provider.name[0])}</div>
+            <div class="x-avatar">${renderAvatarHtml(provider.avatar)}</div>
             <a class="btn btn-primary btn-sm" href="${buildProviderSiteUrl(provider.name)}">Visit Provider Website ↗</a>
           </div>
           <div class="x-name">${escapeHtml(provider.name)}</div>
           <div class="x-handle">${escapeHtml(provider.handle)}</div>
-          <div class="x-bio">${escapeHtml(provider.bio)}</div>
+          <div class="x-bio">${escapeHtml(provider.bio || 'No bio added yet.')}</div>
           <div class="x-meta">
             <span>🔗 <a href="${buildProviderSiteUrl(provider.name)}">${escapeHtml(provider.website)}</a></span>
             <span>✅ Verified NGA Prototype Operator</span>
@@ -649,7 +732,7 @@
   }
 
   // =====================================================
-  // 4. CUSTOMER DASHBOARD (BET, FEED, PROFILE, ACCOUNT)
+  // 4. CUSTOMER DASHBOARD (PROFILE STRIP + BET, FEED, ACCOUNT)
   // =====================================================
   async function showCustomerDashboard(tab = 'bet') {
     setHeader(`
@@ -659,31 +742,26 @@
       <button class="btn btn-header" onclick="signOut()">Sign Out</button>
     `);
 
+    const profileStripHtml = `
+      <div class="x-profile-card x-profile-card--compact">
+        <div class="x-banner" style="${renderBannerStyle(currentUser.banner)}"></div>
+        <div class="x-profile-body">
+          <div class="x-avatar-row">
+            <div class="x-avatar">${renderAvatarHtml(currentUser.avatar)}</div>
+            <button class="btn btn-secondary btn-sm" onclick="openEditProfileModal()">Edit Profile</button>
+          </div>
+          <div class="x-name">${escapeHtml(currentUser.name)}</div>
+          <div class="x-handle">${escapeHtml(currentUser.handle || '@customer')}</div>
+          <div class="x-bio">${escapeHtml(currentUser.bio || 'Add a short bio, banner, and profile picture to personalise your NGA profile.')}</div>
+        </div>
+      </div>
+    `;
+
     let contentHtml = '';
     if (tab === 'bet') contentHtml = renderCustomerBetting();
     if (tab === 'feed') {
       const { feed } = await api('/api/feed');
       contentHtml = renderFeedCards(feed, false);
-    }
-    if (tab === 'profile') {
-      contentHtml = `
-        <div class="x-profile-card">
-          <div class="x-banner" style="${renderBannerStyle(currentUser.banner)}"></div>
-          <div class="x-profile-body">
-            <div class="x-avatar-row">
-              <div class="x-avatar">${renderAvatarHtml(currentUser.avatar, (currentUser.name || 'U')[0])}</div>
-              <button class="btn btn-secondary btn-sm" onclick="openEditProfileModal()">Edit Profile</button>
-            </div>
-            <div class="x-name">${escapeHtml(currentUser.name)}</div>
-            <div class="x-handle">${escapeHtml(currentUser.handle || '@customer')}</div>
-            <div class="x-bio">${escapeHtml(currentUser.bio || 'No bio added yet.')}</div>
-            <div class="x-meta">
-              <span>💰 Test Balance: £${Number(currentUser.balance || 0).toFixed(2)}</span>
-              <span>🛡️ Customer Portal</span>
-            </div>
-          </div>
-        </div>
-      `;
     }
     if (tab === 'account') {
       const { bets } = await api('/api/bets/' + encodeURIComponent(currentUser.email));
@@ -699,10 +777,10 @@
         <div class="nav-tabs">
           <button class="btn btn-sm ${tab==='bet'?'btn-primary':'btn-secondary'}" onclick="showCustomerDashboard('bet')">Place a Bet</button>
           <button class="btn btn-sm ${tab==='feed'?'btn-primary':'btn-secondary'}" onclick="showCustomerDashboard('feed')">Provider Feed</button>
-          <button class="btn btn-sm ${tab==='profile'?'btn-primary':'btn-secondary'}" onclick="showCustomerDashboard('profile')">My Profile</button>
           <button class="btn btn-sm ${tab==='account'?'btn-primary':'btn-secondary'}" onclick="showCustomerDashboard('account')">My Account</button>
         </div>
       </div>
+      ${profileStripHtml}
       ${contentHtml}
     `;
   }
@@ -719,19 +797,20 @@
               <option value="fantasy">Fantasy Arena</option>
               <option value="pup" selected>Greyhound Racing</option>
               <option value="pony">Horse Racing</option>
+              <option value="casino">Casino Games (Roulette, Blackjack, Slots)</option>
               <option value="landarcade">Land-Based Venues</option>
               <option value="pool">Pool Bets</option>
               <option value="sports">Sports</option>
             </select>
           </div>
           <div class="form-group">
-            <label for="venue-select">Track / Venue</label>
+            <label for="venue-select" id="venue-label">Track / Venue</label>
             <select class="form-control" id="venue-select">
               ${categories.pup.venues.map(v => `<option>${v}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label for="time-select">Race / Start Time</label>
+            <label for="time-select" id="time-label">Trap Time</label>
             <select class="form-control" id="time-select">
               ${raceTimes.map(t => `<option>${t}</option>`).join('')}
             </select>
@@ -749,12 +828,16 @@
 
   function updateVenueDropdown() {
     const key = document.getElementById('cat-select').value;
-    document.getElementById('venue-select').innerHTML = categories[key].venues.map(v => `<option>${v}</option>`).join('');
+    const cat = categories[key];
+    document.getElementById('venue-label').textContent = key === 'casino' ? 'Game Type' : key === 'sports' ? 'Fixture / Sport' : 'Track / Venue';
+    document.getElementById('time-label').textContent = cat.timeLabel || 'Time';
+    document.getElementById('venue-select').innerHTML = cat.venues.map(v => `<option>${v}</option>`).join('');
     document.getElementById('deals-area').innerHTML = '';
   }
 
   function findBestDeals() {
     const catKey = document.getElementById('cat-select').value;
+    const cat = categories[catKey];
     const venue = document.getElementById('venue-select').value;
     const time = document.getElementById('time-select').value;
     const stake = Number(document.getElementById('stake-input').value) || 5;
@@ -771,25 +854,28 @@
       return;
     }
 
-    const shuffled = [...UK_ODDS_POOL].sort(() => Math.random() - 0.5);
+    const pool = [...cat.markets].sort(() => Math.random() - 0.5);
     lastDeals = demoOperators.map((op, idx) => {
-      const odd = shuffled[idx % shuffled.length];
+      const m = pool[idx % pool.length];
       return {
         operator: op,
-        oddsLabel: odd.label,
-        ratio: odd.ratio,
-        decimalOdds: odd.decimal
+        marketLabel: m.label,
+        oddsLabel: m.oddsLabel,
+        score: m.score,
+        decimalOdds: m.decimal
       };
-    }).sort((a, b) => b.ratio - a.ratio);
+    }).sort((a, b) => b.score - a.score);
+
+    const isCasinoOrPool = catKey === 'casino' || catKey === 'fantasy' || catKey === 'pool';
 
     dealsArea.innerHTML = `
       <div class="card">
         <h3 style="font-size:1rem; margin-bottom:4px;">Best Licensed Deals — ${escapeHtml(venue)} (${escapeHtml(time)})</h3>
         <p style="font-size:0.82rem; color:var(--text-muted);">
-          Click an <strong>operator name</strong> to view their NGA profile, or click <strong>Place Bet →</strong> to go straight to their live website &amp; watch the event.
+          Click an <strong>operator name</strong> to view their NGA profile, or click <strong>Place Bet →</strong> to go straight to their live website.
         </p>
         <table>
-          <thead><tr><th>Rank</th><th>Operator</th><th>UK Odds</th><th>Est. Return (£${stake})</th><th>Action</th></tr></thead>
+          <thead><tr><th>Rank</th><th>Operator</th><th>Market / Offer</th><th>${isCasinoOrPool ? 'Terms' : 'UK Odds'}</th><th>Action</th></tr></thead>
           <tbody>
             ${lastDeals.map((d, i) => `
               <tr>
@@ -798,10 +884,10 @@
                   <button class="link-btn" style="font-weight:700;" onclick='viewProviderProfile(${JSON.stringify(d.operator)})'>${escapeHtml(d.operator)}</button>
                   ${i === 0 ? '<span class="role-pill role-pill--provider" style="margin:0 0 0 6px;">Best Value</span>' : ''}
                 </td>
+                <td>${escapeHtml(d.marketLabel)}</td>
                 <td><strong>${escapeHtml(d.oddsLabel)}</strong></td>
-                <td>£${(stake * d.decimalOdds).toFixed(2)}</td>
                 <td>
-                  <a class="btn btn-success btn-sm" href="${buildProviderSiteUrl(d.operator, { catKey, venue, time, oddsLabel: d.oddsLabel, decimalOdds: d.decimalOdds, stake })}">Place Bet →</a>
+                  <a class="btn btn-success btn-sm" href="${buildProviderSiteUrl(d.operator, { catKey, venue, time, marketLabel: d.marketLabel, oddsLabel: d.oddsLabel, decimalOdds: d.decimalOdds, stake })}">Place Bet →</a>
                 </td>
               </tr>`).join('')}
           </tbody>
@@ -836,7 +922,7 @@
         <h2 style="font-size:1.05rem; margin-bottom:8px;">Recent Bets (${bets.length})</h2>
         ${bets.length === 0 ? `<p style="color:var(--text-muted); font-size:0.88rem;">No bets placed yet.</p>` : `
           <table>
-            <thead><tr><th>Venue</th><th>Operator</th><th>Stake</th><th>UK Odds</th><th>Result</th><th>Payout</th></tr></thead>
+            <thead><tr><th>Venue</th><th>Operator</th><th>Stake</th><th>Odds / Terms</th><th>Result</th><th>Payout</th></tr></thead>
             <tbody>
               ${bets.map(b => `
                 <tr>
@@ -859,7 +945,7 @@
     const newPassword = document.getElementById('acc-pass').value;
     try {
       const res = await api('/api/account', 'PUT', { currentEmail: currentUser.email, name, newPassword });
-      saveSession(res.user);
+      saveSession({ ...currentUser, ...res.user });
       document.getElementById('account-msg').innerHTML = `<div class="msg-success">Account updated.</div>`;
     } catch (err) {
       document.getElementById('account-msg').innerHTML = `<div class="msg-error">${escapeHtml(err.message)}</div>`;
@@ -870,7 +956,7 @@
     const amount = Number(document.getElementById('deposit-amt').value);
     try {
       const res = await api('/api/deposit', 'POST', { email: currentUser.email, amount });
-      saveSession(res.user);
+      saveSession({ ...currentUser, ...res.user });
       showCustomerDashboard('account');
     } catch (err) {
       document.getElementById('deposit-msg').innerHTML = `<div class="msg-error">${escapeHtml(err.message)}</div>`;
@@ -906,7 +992,7 @@
           <div class="x-banner" style="${renderBannerStyle(currentUser.banner)}"></div>
           <div class="x-profile-body">
             <div class="x-avatar-row">
-              <div class="x-avatar">${renderAvatarHtml(currentUser.avatar, (currentUser.name || 'P')[0])}</div>
+              <div class="x-avatar">${renderAvatarHtml(currentUser.avatar)}</div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <button class="btn btn-secondary btn-sm" onclick="openEditProfileModal()">Edit Profile</button>
                 <a class="btn btn-primary btn-sm" href="${buildProviderSiteUrl(currentUser.name)}">Preview Fake Website ↗</a>
@@ -947,7 +1033,7 @@
   }
 
   function renderProviderBuilder() {
-    const emojis = ["🎰", "⚽", "🐎", "🐕", "🎲", "💎", "🏆", "🔥"];
+    const emojis = ['🎰', '⚽', '🐎', '🐕', '🎲', '💎', '🏆', '🔥'];
     return `
       <div class="card">
         <div class="builder-grid">
@@ -1020,7 +1106,8 @@
 
   const savedUser = loadSession();
   if (savedUser && savedUser.email) {
-    currentUser = savedUser;
+    const localAcc = getLocalData().accounts[savedUser.email.toLowerCase()] || {};
+    currentUser = { ...localAcc, ...savedUser };
     if (currentUser.role === 'provider') showProviderDashboard('overview');
     else showCustomerDashboard('bet');
   } else {
