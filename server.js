@@ -162,6 +162,13 @@ function buildProviderProfile(data, name) {
   };
 }
 
+// --- TEST RESET ---
+app.post('/api/reset', (req, res) => {
+  const freshData = JSON.parse(JSON.stringify(defaultData));
+  writeData(freshData);
+  res.json({ ok: true });
+});
+
 // --- AUTH ---
 app.post('/api/register', (req, res) => {
   const { name, email, password, role, companyNumber, licenceRef } = req.body || {};
