@@ -1,183 +1,504 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>IOIO.IO | Safe-Zone Overdrive</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <style>
-        :root {
-            --red: #ff0033; --green: #00ff66; --gold: #ff0033; --white: #fff; --bulb-glow: #ff4d6d;
-        }
-        body {
-            background: radial-gradient(circle at center, #1b021a 0%, #08000d 100%);
-            margin: 0; min-height: 100vh;
-            display: flex; justify-content: center; align-items: center;
-            overflow-x: hidden; text-transform: uppercase; font-family: 'Arial Black', sans-serif;
-            padding: 20px;
-            box-sizing: border-box;
-            user-select: none;
-            -webkit-user-select: none;
-        }
+const express = require('express');
+const fs = require('fs');
+const path = require('path');
 
-        /* STAGE LIGHTING GLOW FRAME */
-        .stage-frame {
-            position: relative;
-            padding: 40px 50px 60px 50px;
-            background: rgba(10, 2, 18, 0.85);
-            border: 4px solid var(--red);
-            border-radius: 24px;
-            box-shadow: 
-                0 0 50px rgba(255, 0, 51, 0.3),
-                inset 0 0 30px rgba(255, 0, 51, 0.2);
-            max-width: 100%;
-            box-sizing: border-box;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            overflow: hidden;
-        }
+const app = express();
+const PORT = process.env.PORT || 3000;
+const DATA_FILE = path.join(__dirname, 'data.json');
 
-        h1 {
-            font-size: clamp(1.5rem, 5vw, 4.5rem);
-            display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline;
-            perspective: 1000px;
-            width: 100%; text-align: center;
-            position: relative; z-index: 1;
-            margin: 0;
-            gap: 4px;
-            padding-bottom: 45px;
-        }
+app.use(express.json({ limit: '5mb' }));
+app.use(express.static(path.join(__dirname, 'public')));
 
-        /* GAME SHOW LIGHT BULB LETTER STYLING */
-        .char {
-            color: #2b000a;
-            display: inline-block;
-            transition: all 0.04s;
-            position: relative;
-            /* Marquee Light Bulb Border & Multi-Layer Glow */
-            -webkit-text-stroke: 2.5px var(--red);
-            text-shadow: 
-                0 0 2px var(--white),
-                0 0 6px var(--bulb-glow),
-                0 0 12px var(--red),
-                0 0 22px var(--red),
-                inset 0 0 8px var(--white);
-        }
-
-        /* DECORATIVE CHASE LIGHT CONTAINER */
-        #start-btn {
-            background: linear-gradient(135deg, #1f0412 0%, #3a0822 100%); 
-            border: 2px solid var(--red);
-            color: var(--white); font-family: 'Arial Black', sans-serif;
-            padding: 6px 12px; cursor: default;
-            width: 85%; max-width: 260px;
-            position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
-            display: flex; align-items: center; justify-content: center; gap: 6px;
-            box-shadow: 0 0 15px rgba(255, 0, 51, 0.5), inset 0 0 8px rgba(255, 0, 51, 0.3);
-            border-radius: 8px;
-            box-sizing: border-box;
-            pointer-events: none; 
-        }
-        
-        #start-btn svg { 
-            width: clamp(12px, 2.5vw, 16px); 
-            height: clamp(12px, 2.5vw, 16px); 
-            fill: #33000f; /* Dim state */
-            opacity: 0.3;
-            filter: none;
-            transition: fill 0.15s, opacity 0.15s, filter 0.15s;
-        }
-        
-        #start-btn svg.active {
-            fill: var(--red);
-            opacity: 1;
-            filter: drop-shadow(0 0 8px var(--red)) drop-shadow(0 0 2px var(--white));
-        }
-
-        /* BOTTOM-LEFT CORNER-MOUNTED ARCADE TAB */
-        .visit-tab {
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            background: linear-gradient(135deg, #ff0033 0%, #2b0314 100%);
-            color: var(--white);
-            text-decoration: none;
-            font-family: 'Arial Black', sans-serif;
-            font-size: 0.68rem;
-            letter-spacing: 0.1em;
-            padding: 7px 22px 6px 18px;
-            border-top: 2px solid var(--red);
-            border-right: 2px solid var(--red);
-            border-top-right-radius: 16px;
-            box-shadow: 4px -4px 18px rgba(255, 0, 51, 0.45);
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            z-index: 3;
-            transition: padding 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
-        }
-        .visit-tab:hover {
-            padding: 8px 26px 7px 22px;
-            box-shadow: 4px -4px 26px rgba(255, 0, 51, 0.85);
-            filter: brightness(1.15);
-        }
-        .visit-tab:focus-visible {
-            outline: 2px solid var(--white);
-            outline-offset: -3px;
-        }
-
-        @media (max-width: 650px) {
-            .stage-frame {
-                padding: 30px 15px 50px 15px;
-            }
-            .visit-tab {
-                font-size: 0.56rem;
-                padding: 5px 15px 4px 12px;
-            }
-        }
-    </style>
-</head>
-<body>
-
-<div class="stage-frame">
-    <h1 id="stage">
-        <span class="char">I</span><span class="char">O</span><span class="char">I</span><span class="char">I</span><span class="char">.</span><span class="char">I</span><span class="char">O</span>
-        
-        <div id="start-btn">
-            <svg class="btn-star" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-            <svg class="btn-star" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-            <svg class="btn-star" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-            <svg class="btn-star" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-            <svg class="btn-star" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-        </div>
-    </h1>
-
-    <a
-        class="visit-tab"
-        href="https://national-gambling-app.onrender.com/"
-        target="_blank"
-        rel="noopener noreferrer"
-    >
-        Visit Site ↗
-    </a>
-</div>
-
-<script>
-const btnStars = document.querySelectorAll('.btn-star');
-let activeStarIndex = 0;
-
-setInterval(() => {
-    if (btnStars.length > 0) {
-        btnStars.forEach((star, index) => {
-            if (index === activeStarIndex) {
-                star.classList.add('active');
-            } else {
-                star.classList.remove('active');
-            }
-        });
-        activeStarIndex = (activeStarIndex + 1) % btnStars.length;
+// Default seed data (5 core operators only)
+const defaultData = {
+  accounts: {},
+  bets: [],
+  clicks: [],
+  providersMeta: {
+    'Albion Gaming': {
+      name: 'Albion Gaming',
+      handle: '@albiongaming',
+      bio: 'UK-licensed racing & sports betting prototype operator. Best-odds guarantee on all virtual UK race meetings.',
+      website: 'www.albiongaming-demo.co.uk',
+      banner: '',
+      avatar: '',
+      accent: '#1d4ed8',
+      emoji: ''
+    },
+    'Crown Play': {
+      name: 'Crown Play',
+      handle: '@crownplayuk',
+      bio: 'Competitive fractional odds across horse racing, greyhounds, and weekend football accumulators.',
+      website: 'www.crownplay-demo.co.uk',
+      banner: '',
+      avatar: '',
+      accent: '#7c3aed',
+      emoji: ''
+    },
+    'Metro Bet': {
+      name: 'Metro Bet',
+      handle: '@metrobet',
+      bio: 'Fast markets, live race cards, and instant test payouts on the National Gambling App network.',
+      website: 'www.metrobet-demo.co.uk',
+      banner: '',
+      avatar: '',
+      accent: '#0f766e',
+      emoji: ''
+    },
+    'Neon Odds': {
+      name: 'Neon Odds',
+      handle: '@neonodds',
+      bio: 'Modern odds comparison partner featuring daily boosts on eSports, football, and UK tracks.',
+      website: 'www.neonodds-demo.co.uk',
+      banner: '',
+      avatar: '',
+      accent: '#0284c7',
+      emoji: ''
+    },
+    'NorthStar Bet': {
+      name: 'NorthStar Bet',
+      handle: '@northstarbet',
+      bio: 'Northern UK racing specialist covering Newcastle, York, Sheffield, and Cheltenham.',
+      website: 'www.northstarbet-demo.co.uk',
+      banner: '',
+      avatar: '',
+      accent: '#ea580c',
+      emoji: ''
     }
-}, 150);
-</script>
-</body>
-</html>
+  },
+  feed: [
+    {
+      id: 'ad-albion-1',
+      provider: 'Albion Gaming',
+      time: '1h ago',
+      likes: 412,
+      views: 2150,
+      clicks: 164,
+      title: 'Best-Odds Guarantee on UK Racing',
+      emoji: '🐎',
+      bg: '#1e3a8a',
+      color: '#ffffff',
+      createdAt: Date.now() - 3600000
+    },
+    {
+      id: 'ad-crown-1',
+      provider: 'Crown Play',
+      time: '2h ago',
+      likes: 628,
+      views: 3420,
+      clicks: 248,
+      title: 'Weekend Football Accumulator Boost',
+      emoji: '👑',
+      bg: '#5b21b6',
+      color: '#ffffff',
+      createdAt: Date.now() - 7200000
+    },
+    {
+      id: 'ad-metro-1',
+      provider: 'Metro Bet',
+      time: '3h ago',
+      likes: 389,
+      views: 1980,
+      clicks: 142,
+      title: 'Instant Payouts & Live Race Cards',
+      emoji: '⚡',
+      bg: '#0f766e',
+      color: '#ffffff',
+      createdAt: Date.now() - 10800000
+    },
+    {
+      id: 'ad-neon-1',
+      provider: 'Neon Odds',
+      time: '4h ago',
+      likes: 754,
+      views: 4180,
+      clicks: 319,
+      title: 'Daily eSports & Live Market Boosts',
+      emoji: '🎮',
+      bg: '#0f172a',
+      color: '#38bdf8',
+      createdAt: Date.now() - 14400000
+    },
+    {
+      id: 'ad-northstar-1',
+      provider: 'NorthStar Bet',
+      time: '5h ago',
+      likes: 315,
+      views: 1640,
+      clicks: 118,
+      title: 'Northern Track Specials: York & Newcastle',
+      emoji: '⭐',
+      bg: '#c2410c',
+      color: '#ffffff',
+      createdAt: Date.now() - 18000000
+    }
+  ]
+};
+
+function readData() {
+  if (!fs.existsSync(DATA_FILE)) {
+    fs.writeFileSync(DATA_FILE, JSON.stringify(defaultData, null, 2));
+    return JSON.parse(JSON.stringify(defaultData));
+  }
+  try {
+    const parsed = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+    if (!parsed.providersMeta) parsed.providersMeta = defaultData.providersMeta;
+    if (!Array.isArray(parsed.clicks)) parsed.clicks = [];
+    return parsed;
+  } catch (err) {
+    return JSON.parse(JSON.stringify(defaultData));
+  }
+}
+
+function writeData(data) {
+  fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2));
+}
+
+function slugifyHandle(name) {
+  return '@' + String(name || 'user').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 18);
+}
+
+function buildProviderProfile(data, name) {
+  const registered = Object.values(data.accounts || {}).find(
+    (a) => a.role === 'provider' && a.name.toLowerCase() === name.toLowerCase()
+  );
+  const meta = data.providersMeta[name] || {};
+  const profileName = registered ? registered.name : (meta.name || name);
+  const safeSlug = profileName.toLowerCase().replace(/[^a-z0-9]/g, '') || 'provider';
+  const posts = (data.feed || []).filter((f) => f.provider.toLowerCase() === profileName.toLowerCase());
+
+  return {
+    name: profileName,
+    handle: (registered && registered.handle) || meta.handle || slugifyHandle(profileName),
+    bio: (registered && registered.bio) || meta.bio || '',
+    website: (registered && registered.website) || meta.website || '',
+    verificationStatus: registered ? (registered.verificationStatus || 'verified') : 'verified',
+    verificationRef: registered ? (registered.verificationRef || '') : '',
+    banner: (registered && registered.banner) || meta.banner || '',
+    avatar: (registered && registered.avatar) || meta.avatar || '',
+    accent: meta.accent || '#0b5ed7',
+    emoji: meta.emoji || '',
+    joined: registered ? registered.createdAt : '2026-08-01T00:00:00.000Z',
+    posts
+  };
+}
+
+// --- TEST RESET ---
+app.post('/api/reset', (req, res) => {
+  const freshData = JSON.parse(JSON.stringify(defaultData));
+  writeData(freshData);
+  res.json({ ok: true });
+});
+
+// --- AUTH ---
+app.post('/api/register', (req, res) => {
+  const { name, email, password, role, companyNumber, licenceRef, verificationRef } = req.body || {};
+  const cleanEmail = (email || '').trim().toLowerCase();
+  if (!name || !cleanEmail || !password || !role) {
+    return res.status(400).json({ error: 'All fields are required.' });
+  }
+  const data = readData();
+  if (data.accounts[cleanEmail]) {
+    return res.status(409).json({ error: 'A test account with that email already exists.' });
+  }
+  const cleanName = name.trim();
+  const resolvedRole = role === 'provider' ? 'provider' : 'customer';
+  const user = {
+    name: cleanName,
+    email: cleanEmail,
+    password,
+    role: resolvedRole,
+    companyNumber: resolvedRole === 'provider' ? String(companyNumber || '').trim() : '',
+    licenceRef: resolvedRole === 'provider' ? String(licenceRef || '').trim() : '',
+    verificationStatus: resolvedRole === 'provider' ? 'pending_verification' : 'verified',
+    verificationRef: resolvedRole === 'provider' ? (String(verificationRef || '').trim() || ('UKGC-' + Math.floor(100000 + Math.random() * 900000))) : '',
+    balance: resolvedRole === 'customer' ? 25.00 : 0,
+    handle: slugifyHandle(cleanName),
+    bio: '',
+    website: '',
+    banner: '',
+    avatar: '',
+    createdAt: new Date().toISOString()
+  };
+  data.accounts[cleanEmail] = user;
+  writeData(data);
+  res.json({ user });
+});
+
+app.post('/api/provider/verify-demo', (req, res) => {
+  const { email } = req.body || {};
+  const cleanEmail = (email || '').trim().toLowerCase();
+  const data = readData();
+  const user = data.accounts[cleanEmail];
+  if (!user) return res.status(404).json({ error: 'Account not found.' });
+  user.verificationStatus = 'verified';
+  if (!user.verificationRef) {
+    user.verificationRef = 'UKGC-' + Math.floor(100000 + Math.random() * 900000);
+  }
+  writeData(data);
+  res.json({ user });
+});
+
+app.post('/api/login', (req, res) => {
+  const { email, password } = req.body || {};
+  const cleanEmail = (email || '').trim().toLowerCase();
+  const data = readData();
+  const user = data.accounts[cleanEmail];
+  if (!user) {
+    return res.status(404).json({ error: 'No test account found for that email. Please register first.' });
+  }
+  if (user.password !== password) {
+    return res.status(401).json({ error: 'Incorrect password.' });
+  }
+  res.json({ user });
+});
+
+app.get('/api/accounts', (req, res) => {
+  const data = readData();
+  const accounts = Object.values(data.accounts || {}).map((u) => ({
+    name: u.name,
+    email: u.email,
+    password: u.password,
+    role: u.role,
+    companyNumber: u.companyNumber || '',
+    licenceRef: u.licenceRef || '',
+    verificationStatus: u.verificationStatus || 'verified'
+  }));
+  res.json({ accounts });
+});
+
+// --- ACCOUNT & PROFILE ---
+app.put('/api/account', (req, res) => {
+  const { currentEmail, name, newPassword } = req.body || {};
+  const data = readData();
+  const user = data.accounts[(currentEmail || '').toLowerCase()];
+  if (!user) return res.status(404).json({ error: 'Account not found.' });
+
+  if (name && name.trim()) user.name = name.trim();
+  if (newPassword && newPassword.trim()) user.password = newPassword.trim();
+  writeData(data);
+  res.json({ user });
+});
+
+app.put('/api/profile', (req, res) => {
+  const { email, name, handle, bio, website, banner, avatar, role, password } = req.body || {};
+  const cleanEmail = (email || '').trim().toLowerCase();
+  const data = readData();
+  let user = data.accounts[cleanEmail];
+  let restored = false;
+
+  if (!user) {
+    if (!cleanEmail) return res.status(404).json({ error: 'Account not found.' });
+    const fallbackName = (name || 'Test User').trim();
+    const resolvedRole = role === 'provider' ? 'provider' : 'customer';
+    user = {
+      name: fallbackName,
+      email: cleanEmail,
+      password: password || 'test-restored',
+      role: resolvedRole,
+      companyNumber: '',
+      licenceRef: '',
+      verificationStatus: resolvedRole === 'provider' ? 'pending_verification' : 'verified',
+      verificationRef: '',
+      balance: resolvedRole === 'provider' ? 0 : 25.00,
+      handle: handle || slugifyHandle(fallbackName),
+      bio: '',
+      website: '',
+      banner: '',
+      avatar: '',
+      createdAt: new Date().toISOString()
+    };
+    data.accounts[cleanEmail] = user;
+    restored = true;
+  }
+
+  if (name && name.trim()) user.name = name.trim();
+  if (typeof handle === 'string') user.handle = handle.trim() || slugifyHandle(user.name);
+  if (typeof bio === 'string') user.bio = bio.trim();
+  if (typeof website === 'string') user.website = website.trim();
+  if (typeof banner === 'string') user.banner = banner;
+  if (typeof avatar === 'string') user.avatar = avatar;
+
+  writeData(data);
+  res.json({ user, restored });
+});
+
+app.post('/api/deposit', (req, res) => {
+  const { email, amount } = req.body || {};
+  const num = Number(amount);
+  if (!num || num <= 0 || num > 1000) {
+    return res.status(400).json({ error: 'Enter a test deposit between £1 and £1,000.' });
+  }
+  const data = readData();
+  const user = data.accounts[(email || '').toLowerCase()];
+  if (!user) return res.status(404).json({ error: 'Account not found.' });
+
+  user.balance = Math.round((Number(user.balance || 0) + num) * 100) / 100;
+  writeData(data);
+  res.json({ user });
+});
+
+// --- BETS ---
+app.get('/api/bets/:email', (req, res) => {
+  const data = readData();
+  const email = req.params.email.toLowerCase();
+  res.json({ bets: data.bets.filter(b => b.email === email) });
+});
+
+app.post('/api/bets', (req, res) => {
+  const { email, category, venue, time, operator, odds, oddsLabel, stake, winner, result, payout } = req.body || {};
+  const numStake = Number(stake);
+  const data = readData();
+  const user = data.accounts[(email || '').toLowerCase()];
+  if (!user) return res.status(404).json({ error: 'Account not found.' });
+  if (!numStake || numStake <= 0) return res.status(400).json({ error: 'Invalid stake amount.' });
+  if (user.balance < numStake) return res.status(400).json({ error: 'Insufficient test balance. Deposit more in My Account.' });
+
+  user.balance = Math.round((user.balance - numStake + (Number(payout) || 0)) * 100) / 100;
+  const bet = {
+    id: 'bet-' + Date.now(),
+    email: user.email,
+    category,
+    venue,
+    time,
+    operator,
+    odds,
+    oddsLabel: oddsLabel || `${odds}x`,
+    stake: numStake,
+    winner,
+    result,
+    payout: Number(payout) || 0,
+    createdAt: new Date().toISOString()
+  };
+  data.bets.unshift(bet);
+  writeData(data);
+  res.json({ bet, user });
+});
+
+// --- PROVIDER PROFILES, FEED, CLICKS & STATS ---
+app.get('/api/providers/:name', (req, res) => {
+  const data = readData();
+  const profile = buildProviderProfile(data, decodeURIComponent(req.params.name));
+  res.json({ provider: profile });
+});
+
+app.post('/api/provider/click', (req, res) => {
+  const { operator, source, bestValue } = req.body || {};
+  if (!operator) return res.status(400).json({ error: 'Operator is required.' });
+  const data = readData();
+  const entry = {
+    id: 'clk-' + Date.now(),
+    operator: String(operator).trim(),
+    source: source || 'site',
+    bestValue: Boolean(bestValue),
+    createdAt: new Date().toISOString()
+  };
+  data.clicks.unshift(entry);
+  writeData(data);
+  res.json({ ok: true, entry });
+});
+
+app.get('/api/feed', (req, res) => {
+  const data = readData();
+  res.json({ feed: data.feed });
+});
+
+app.post('/api/feed', (req, res) => {
+  const { provider, email, title, emoji, bg, color } = req.body || {};
+  if (!provider || !title) {
+    return res.status(400).json({ error: 'Provider and title are required.' });
+  }
+  const data = readData();
+  const account =
+    (email && data.accounts[String(email).trim().toLowerCase()]) ||
+    Object.values(data.accounts || {}).find(
+      (a) => a.role === 'provider' && a.name.toLowerCase() === String(provider).trim().toLowerCase()
+    );
+  if (account && account.verificationStatus && account.verificationStatus !== 'verified') {
+    return res.status(403).json({ error: 'Waiting verification: regulator approval is still pending.' });
+  }
+
+  const item = {
+    id: 'ad-' + Date.now(),
+    provider,
+    time: 'Just now',
+    likes: 0,
+    views: 1,
+    clicks: 0,
+    title: title.trim(),
+    emoji: emoji || '🎰',
+    bg: bg || '#0f2942',
+    color: color || '#ffffff',
+    createdAt: Date.now()
+  };
+  data.feed.unshift(item);
+  writeData(data);
+  res.json({ item, feed: data.feed });
+});
+
+app.put('/api/feed/:id', (req, res) => {
+  const { title, emoji, bg, color } = req.body || {};
+  const data = readData();
+  const idx = (data.feed || []).findIndex(item => item.id === req.params.id);
+  if (idx === -1) return res.status(404).json({ error: 'Advert not found.' });
+
+  const item = data.feed[idx];
+  if (title && title.trim()) item.title = title.trim();
+  if (typeof emoji === 'string' && emoji.trim()) item.emoji = emoji.trim();
+  if (typeof bg === 'string' && bg.trim()) item.bg = bg.trim();
+  if (typeof color === 'string' && color.trim()) item.color = color.trim();
+  item.editedAt = Date.now();
+
+  writeData(data);
+  res.json({ item, feed: data.feed });
+});
+
+app.get('/api/provider/stats/:name', (req, res) => {
+  const data = readData();
+  const name = decodeURIComponent(req.params.name);
+  const nameLower = name.toLowerCase();
+
+  const myPosts = (data.feed || []).filter(f => (f.provider || '').toLowerCase() === nameLower);
+  const myViews = myPosts.reduce((sum, p) => sum + (p.views || 0), 0);
+  const myLikes = myPosts.reduce((sum, p) => sum + (p.likes || 0), 0);
+  const postClicks = myPosts.reduce((sum, p) => sum + (p.clicks || 0), 0);
+
+  const myClicks = (data.clicks || []).filter(c => (c.operator || '').toLowerCase() === nameLower);
+  const outboundClicks = myClicks.length + postClicks;
+  const bestValueClicks = myClicks.filter(c => c.bestValue).length;
+
+  const myBets = (data.bets || []).filter(b => (b.operator || '').toLowerCase() === nameLower);
+  const conversions = myBets.length;
+  const attributedVolume = Math.round(myBets.reduce((sum, b) => sum + (Number(b.stake) || 0), 0) * 100) / 100;
+  const estRevShare = Math.round(attributedVolume * 0.08 * 100) / 100;
+
+  const conversionRate = outboundClicks > 0
+    ? Math.min(100, Math.round((conversions / outboundClicks) * 1000) / 10)
+    : 0;
+  const feedCtr = myViews > 0
+    ? Math.min(100, Math.round((postClicks / myViews) * 1000) / 10)
+    : 0;
+  const bestValueShare = myClicks.length > 0
+    ? Math.round((bestValueClicks / myClicks.length) * 100)
+    : 0;
+
+  res.json({
+    postsCount: myPosts.length,
+    totalFeedViews: myViews,
+    totalFeedLikes: myLikes,
+    outboundClicks,
+    conversions,
+    conversionRate,
+    feedCtr,
+    attributedVolume,
+    estRevShare,
+    bestValueShare,
+    rgChecksPassed: 100,
+    excludedBlocks: 0,
+    registeredCustomers: Object.values(data.accounts || {}).filter(a => a.role === 'customer').length
+  });
+});
+
+app.listen(PORT, () => {
+  console.log(`NGA Prototype Server running at http://localhost:${PORT}`);
+});
