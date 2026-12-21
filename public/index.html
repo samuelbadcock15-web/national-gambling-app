@@ -60,7 +60,7 @@
     .btn-danger:hover { background: #991b1b; }
     .btn-sm { padding: 6px 11px; font-size: 0.8rem; }
     .btn-block { width: 100%; }
-    .btn:disabled { opacity: 0.65; cursor: not-allowed; }
+    .btn:disabled, .btn.disabled { opacity: 0.55; cursor: not-allowed; pointer-events: none; }
     .link-btn { background: none; border: none; color: var(--blue); font-weight: 600; font-size: inherit; cursor: pointer; text-decoration: underline; padding: 0; font-family: inherit; }
 
     main { max-width: 1160px; margin: 24px auto 60px; padding: 0 16px; }
@@ -684,7 +684,21 @@
     }
   }
 
+  const OPERATOR_SITE_FILES = {
+    'albion gaming': 'sites/albion-gaming.html',
+    'crown play': 'sites/crown-play.html',
+    'metro bet': 'sites/metro-bet.html',
+    'neon odds': 'sites/neon-odds.html',
+    'northstar bet': 'sites/northstar-bet.html'
+  };
+
+  function hasOperatorSite(operator) {
+    return Boolean(OPERATOR_SITE_FILES[String(operator || '').trim().toLowerCase()]);
+  }
+
   function buildProviderSiteUrl(operator, slip = null) {
+    const file = OPERATOR_SITE_FILES[String(operator || '').trim().toLowerCase()];
+    if (!file) return null;
     const params = new URLSearchParams({ name: operator });
     if (slip) {
       params.set('cat', slip.catKey);
@@ -696,7 +710,15 @@
       params.set('decimalOdds', String(slip.decimalOdds));
       params.set('stake', String(slip.stake));
     }
-    return `provider-site.html?${params.toString()}`;
+    return `${file}?${params.toString()}`;
+  }
+
+  function openOperatorSiteFromCard(operator, source, event) {
+    if (event) event.stopPropagation();
+    const siteUrl = buildProviderSiteUrl(operator);
+    if (!siteUrl) return;
+    trackProviderClick(operator, source, false);
+    window.location.href = siteUrl;
   }
 
   // =====================================================
@@ -1168,17 +1190,21 @@
 
     const { provider } = await api('/api/providers/' + encodeURIComponent(providerName));
     const backAction = currentUser.role === 'provider' ? `showProviderDashboard('feed')` : `showCustomerDashboard('bet')`;
+    const profileSiteUrl = buildProviderSiteUrl(provider.name);
 
     const postsHtml = (provider.posts && provider.posts.length > 0)
-      ? provider.posts.map(item => `
-          <div class="feed-card" onclick='trackProviderClick(${JSON.stringify(item.provider)}, "feed", false); window.location.href=${JSON.stringify(buildProviderSiteUrl(item.provider))}'>
-            <div class="feed-header"><strong>${escapeHtml(item.provider)}</strong><span style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(item.time)}</span></div>
-            <div class="tile-preview" style="height:110px; background:${item.bg}; color:${item.color};">
-              <div style="font-size:1.6rem; margin-bottom:4px;">${item.emoji}</div><div>${escapeHtml(item.title)}</div>
+      ? provider.posts.map(item => {
+          const itemSiteUrl = buildProviderSiteUrl(item.provider);
+          return `
+            <div class="feed-card" onclick='openOperatorSiteFromCard(${JSON.stringify(item.provider)}, "feed", event)'>
+              <div class="feed-header"><strong>${escapeHtml(item.provider)}</strong><span style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(item.time)}</span></div>
+              <div class="tile-preview" style="height:110px; background:${item.bg}; color:${item.color};">
+                <div style="font-size:1.6rem; margin-bottom:4px;">${item.emoji}</div><div>${escapeHtml(item.title)}</div>
+              </div>
+              <div class="feed-stats"><span>Likes: ${item.likes} &nbsp;•&nbsp; Views: ${item.views}</span>${itemSiteUrl ? `<span style="color:var(--blue); font-weight:700;">Open Website →</span>` : `<span style="color:var(--text-muted);">NGA Profile Only</span>`}</div>
             </div>
-            <div class="feed-stats"><span>Likes: ${item.likes} &nbsp;•&nbsp; Views: ${item.views}</span><span style="color:var(--blue); font-weight:700;">Open Website →</span></div>
-          </div>
-        `).join('')
+          `;
+        }).join('')
       : `<p style="color:var(--text-muted); font-size:0.9rem; margin-top:8px;">No adverts posted by ${escapeHtml(provider.name)} yet.</p>`;
 
     app.innerHTML = `
@@ -1193,7 +1219,9 @@
           <div class="x-handle">${escapeHtml(provider.handle)}</div>
           <div class="x-bio">${escapeHtml(provider.bio || 'No bio added yet.')}</div>
           <div class="x-meta">
-            <span>🔗 <a href="${buildProviderSiteUrl(provider.name)}" onclick='trackProviderClick(${JSON.stringify(provider.name)}, "profile_link", false)'>${escapeHtml(provider.website)}</a></span>
+            ${profileSiteUrl
+              ? `<span>🔗 <a href="${profileSiteUrl}" onclick='trackProviderClick(${JSON.stringify(provider.name)}, "profile_link", false)'>${escapeHtml(provider.website)}</a></span>`
+              : ''}
             <span>✅ Verified NGA Prototype Operator</span>
           </div>
         </div>
@@ -1315,14 +1343,20 @@
         <table>
           <thead><tr><th>Rank</th><th>Operator</th><th>Market / Offer</th><th>${isCasinoOrPool ? 'Terms' : 'UK Odds'}</th><th>Action</th></tr></thead>
           <tbody>
-            ${lastDeals.map((d, i) => `
-              <tr>
-                <td>#${i + 1}</td>
-                <td><button class="link-btn" style="font-weight:700;" onclick='viewProviderProfile(${JSON.stringify(d.operator)})'>${escapeHtml(d.operator)}</button>${i === 0 ? '<span class="role-pill role-pill--provider" style="margin:0 0 0 6px;">Best Value</span>' : ''}</td>
-                <td>${escapeHtml(d.marketLabel)}</td>
-                <td><strong>${escapeHtml(d.oddsLabel)}</strong></td>
-                <td><a class="btn btn-success btn-sm" href="${buildProviderSiteUrl(d.operator, { catKey, venue, time, marketLabel: d.marketLabel, oddsLabel: d.oddsLabel, decimalOdds: d.decimalOdds, stake })}" onclick='trackProviderClick(${JSON.stringify(d.operator)}, "deals_table", ${i === 0})'>Place Bet →</a></td>
-              </tr>`).join('')}
+            ${lastDeals.map((d, i) => {
+              const siteUrl = buildProviderSiteUrl(d.operator, { catKey, venue, time, marketLabel: d.marketLabel, oddsLabel: d.oddsLabel, decimalOdds: d.decimalOdds, stake });
+              const actionHtml = siteUrl
+                ? `<a class="btn btn-success btn-sm" href="${siteUrl}" onclick='trackProviderClick(${JSON.stringify(d.operator)}, "deals_table", ${i === 0})'>Place Bet →</a>`
+                : `<span class="btn btn-secondary btn-sm disabled" aria-disabled="true">No Site</span>`;
+              return `
+                <tr>
+                  <td>#${i + 1}</td>
+                  <td><button class="link-btn" style="font-weight:700;" onclick='viewProviderProfile(${JSON.stringify(d.operator)})'>${escapeHtml(d.operator)}</button>${i === 0 ? '<span class="role-pill role-pill--provider" style="margin:0 0 0 6px;">Best Value</span>' : ''}</td>
+                  <td>${escapeHtml(d.marketLabel)}</td>
+                  <td><strong>${escapeHtml(d.oddsLabel)}</strong></td>
+                  <td>${actionHtml}</td>
+                </tr>`;
+            }).join('')}
           </tbody>
         </table>
       </div>`;
@@ -1407,6 +1441,7 @@
 
     cachedFeed = feed;
     const myPosts = feed.filter(f => f.provider.toLowerCase() === currentUser.name.toLowerCase());
+    const ownerSiteUrl = buildProviderSiteUrl(currentUser.name);
 
     let centerHtml = '';
     if (tab === 'feed') {
@@ -1486,7 +1521,9 @@
             <div class="x-handle">${escapeHtml(currentUser.handle || '@provider')}</div>
             <div class="x-bio">${escapeHtml(currentUser.bio || 'No bio added yet. Click Edit Profile to set up your operator profile.')}</div>
             <div class="x-meta">
-              <span>🔗 <a href="${buildProviderSiteUrl(currentUser.name)}" onclick='trackProviderClick(${JSON.stringify(currentUser.name)}, "owner_website", false)'>${escapeHtml(currentUser.website || 'www.demo-operator.co.uk')}</a></span>
+              ${ownerSiteUrl
+                ? `<span>🔗 <a href="${ownerSiteUrl}" onclick='trackProviderClick(${JSON.stringify(currentUser.name)}, "owner_website", false)'>${escapeHtml(currentUser.website || 'www.demo-operator.co.uk')}</a></span>`
+                : ''}
               <span>✅ Verified NGA Provider</span>
             </div>
           </div>
@@ -1497,20 +1534,24 @@
           </div>
           ${myPosts.length === 0
             ? `<p style="color:var(--text-muted); font-size:0.88rem; margin-top:10px;">No adverts posted yet. Click <strong>Post</strong> on the left to publish one to the feed.</p>`
-            : myPosts.map(item => `
-                <div class="feed-card" onclick='trackProviderClick(${JSON.stringify(item.provider)}, "owner_ad", false); window.location.href=${JSON.stringify(buildProviderSiteUrl(item.provider))}'>
-                  <div class="feed-header">
-                    <strong>${escapeHtml(item.provider)}</strong>
-                    <div style="display:flex; align-items:center; gap:8px;">
-                      <span style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(item.time)}</span>
-                      <button type="button" class="btn btn-secondary btn-sm" onclick='openEditAdModalById(${JSON.stringify(item.id)}, event)'>Edit Ad</button>
+            : myPosts.map(item => {
+                const itemSiteUrl = buildProviderSiteUrl(item.provider);
+                return `
+                  <div class="feed-card" onclick='openOperatorSiteFromCard(${JSON.stringify(item.provider)}, "owner_ad", event)'>
+                    <div class="feed-header">
+                      <strong>${escapeHtml(item.provider)}</strong>
+                      <div style="display:flex; align-items:center; gap:8px;">
+                        <span style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(item.time)}</span>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick='openEditAdModalById(${JSON.stringify(item.id)}, event)'>Edit Ad</button>
+                      </div>
                     </div>
+                    <div class="tile-preview" style="height:105px; background:${item.bg}; color:${item.color};">
+                      <div style="font-size:1.5rem; margin-bottom:4px;">${item.emoji}</div><div>${escapeHtml(item.title)}</div>
+                    </div>
+                    <div class="feed-stats"><span>Likes: ${item.likes} &nbsp;•&nbsp; Views: ${item.views}</span>${itemSiteUrl ? `<span style="color:var(--blue); font-weight:700;">Open Website →</span>` : `<span style="color:var(--text-muted);">NGA Profile Only</span>`}</div>
                   </div>
-                  <div class="tile-preview" style="height:105px; background:${item.bg}; color:${item.color};">
-                    <div style="font-size:1.5rem; margin-bottom:4px;">${item.emoji}</div><div>${escapeHtml(item.title)}</div>
-                  </div>
-                  <div class="feed-stats"><span>Likes: ${item.likes} &nbsp;•&nbsp; Views: ${item.views}</span><span style="color:var(--blue); font-weight:700;">Open Website →</span></div>
-                </div>`).join('')}
+                `;
+              }).join('')}
         </div>`;
     }
 
