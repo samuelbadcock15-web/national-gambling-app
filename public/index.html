@@ -62,7 +62,7 @@
 
     main { max-width: 1160px; margin: 24px auto 60px; padding: 0 16px; }
     .card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); margin-bottom: 18px; }
-    .auth-wrapper { max-width: 440px; margin: 12px auto 0; }
+    .auth-wrapper { max-width: 460px; margin: 12px auto 0; }
 
     .test-banner { background: var(--amber-bg); border: 1px solid var(--amber-border); color: var(--amber); border-radius: 10px; padding: 12px 14px; font-size: 0.82rem; margin-bottom: 18px; line-height: 1.45; }
     .test-banner strong { color: #92400e; }
@@ -86,8 +86,61 @@
 
     .auth-footer { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); text-align: center; font-size: 0.84rem; color: var(--text-secondary); }
     .forgot-row { margin-top: 12px; text-align: center; font-size: 0.83rem; }
-    .msg-error { background: var(--danger-bg); border: 1px solid var(--danger-border); color: var(--danger); font-size: 0.83rem; padding: 9px 12px; border-radius: 8px; margin-bottom: 14px; }
-    .msg-success { background: var(--emerald-bg); border: 1px solid #99f6e4; color: var(--emerald); font-size: 0.83rem; padding: 9px 12px; border-radius: 8px; margin-bottom: 14px; }
+    .msg-error { background: var(--danger-bg); border: 1px solid var(--danger-border); color: var(--danger); font-size: 0.83rem; padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; }
+    .msg-success { background: var(--emerald-bg); border: 1px solid #99f6e4; color: var(--emerald); font-size: 0.83rem; padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; }
+
+    /* Provider Verification Packet Graphic */
+    .verify-box {
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+    .verify-track {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+    .verify-node {
+      background: #ffffff;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 7px 9px;
+      text-align: center;
+    }
+    .verify-node.active { border-color: var(--blue); color: var(--blue); box-shadow: 0 0 0 2px rgba(11,94,215,0.12); }
+    .verify-node.done { border-color: var(--emerald); background: var(--emerald-bg); color: var(--emerald); }
+    .verify-pipe {
+      position: relative;
+      height: 6px;
+      width: 48px;
+      background: #cbd5e1;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .verify-packet {
+      position: absolute;
+      top: -5px;
+      left: 0;
+      width: 16px;
+      height: 16px;
+      border-radius: 5px;
+      background: var(--blue);
+      color: #ffffff;
+      font-size: 0.62rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.55s ease;
+    }
+    .verify-packet.mid { transform: translateX(16px); }
+    .verify-packet.end { transform: translateX(32px); background: var(--emerald); }
+    .verify-status { margin-top: 8px; font-size: 0.79rem; color: var(--text-secondary); font-weight: 600; }
 
     /* Bottom-right docked Cookie Banner */
     .cookie-backdrop {
@@ -227,6 +280,13 @@
 
   let cookieConsent = 'pending';
   let memoryData = { accounts: {}, bets: [], clicks: [], feed: [] };
+
+  let providerVerifiedState = {
+    verified: false,
+    running: false,
+    refCode: '',
+    fingerprint: ''
+  };
 
   function readConsentCookie() {
     const match = document.cookie.split('; ').find(row => row.startsWith(COOKIE_CONSENT_KEY + '='));
@@ -443,6 +503,8 @@
       const slug = cleanName.toLowerCase().replace(/[^a-z0-9]/g, '') || 'demo';
       const user = {
         name: cleanName, email, password: body.password, role: body.role,
+        companyNumber: body.companyNumber || '',
+        licenceRef: body.licenceRef || '',
         balance: body.role === 'customer' ? 25.00 : 0,
         handle: '@' + slug, bio: '',
         website: body.role === 'provider' ? `www.${slug}-demo.co.uk` : '',
@@ -642,9 +704,13 @@
   }
 
   // =====================================================
-  // 1. AUTH SCREEN
+  // 1. AUTH SCREEN + PROVIDER REGULATORY VERIFICATION
   // =====================================================
-  function showAuthScreen(role = 'customer', mode = 'login', errorMsg = '') {
+  function resetProviderVerification() {
+    providerVerifiedState = { verified: false, running: false, refCode: '', fingerprint: '' };
+  }
+
+  function showAuthScreen(role = 'customer', mode = 'login', errorMsg = '', duplicateAccount = null) {
     const isProvider = role === 'provider';
     const isRegister = mode === 'register';
     setHeader(`<a class="btn btn-header" href="faq.html">FAQ</a>`);
@@ -652,6 +718,46 @@
     const cookieNote = cookieConsent === 'declined'
       ? `<div class="test-banner" style="background:#f8fafc; border-color:#cbd5e1; color:#334155;">Cookies declined: session/profile data will <strong>not</strong> be stored in your browser after you leave.</div>`
       : '';
+
+    const duplicateHtml = duplicateAccount
+      ? `<div class="msg-error">
+          <strong>Account already exists:</strong> ${escapeHtml(duplicateAccount.name || duplicateAccount.email)} is already registered (${escapeHtml(duplicateAccount.role || 'account')}).
+          <div style="margin-top:8px;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="switchToExistingLogin('${escapeHtml(duplicateAccount.email)}','${escapeHtml(duplicateAccount.role || role)}')">Switch to Sign In</button>
+          </div>
+        </div>`
+      : '';
+
+    const providerVerifyHtml = (isProvider && isRegister)
+      ? `<div class="form-grid">
+          <div class="form-group">
+            <label>Companies House Number (Test)</label>
+            <input class="form-control" id="auth-company-no" type="text" value="testno.123456" oninput="invalidateProviderVerification()" required />
+          </div>
+          <div class="form-group">
+            <label>Gambling Commission Ref (Test)</label>
+            <input class="form-control" id="auth-licence-ref" type="text" value="UKGC-DEMO-001" oninput="invalidateProviderVerification()" required />
+          </div>
+        </div>
+        <div class="verify-box" id="provider-verify-box">
+          <div class="verify-track">
+            <div class="verify-node ${providerVerifiedState.running || providerVerifiedState.verified ? 'done' : 'active'}" id="v-node-nga">NGA App</div>
+            <div class="verify-pipe">
+              <div class="verify-packet ${providerVerifiedState.verified ? 'end' : (providerVerifiedState.running ? 'mid' : '')}" id="v-packet">📦</div>
+            </div>
+            <div class="verify-node ${providerVerifiedState.verified ? 'done' : (providerVerifiedState.running ? 'active' : '')}" id="v-node-ukgc">Gambling Comm.</div>
+          </div>
+          <div class="verify-status" id="v-status">
+            ${providerVerifiedState.verified
+              ? `Verified — Ref ${escapeHtml(providerVerifiedState.refCode)}. Ready to register.`
+              : 'Click Apply to send your Companies House & licence packet for verification.'}
+          </div>
+        </div>`
+      : '';
+
+    const submitButtonHtml = (isProvider && isRegister && !providerVerifiedState.verified)
+      ? `<button id="provider-apply-btn" class="btn btn-dark btn-block" type="button" onclick="runProviderVerification()" ${providerVerifiedState.running ? 'disabled' : ''}>${providerVerifiedState.running ? 'Sending Packet to Gambling Commission…' : 'Apply for Verification'}</button>`
+      : `<button class="btn btn-primary btn-block" type="submit">${isRegister ? `Register as ${isProvider ? 'Provider' : 'Customer'}` : `Sign In as ${isProvider ? 'Provider' : 'Customer'}`}</button>`;
 
     app.innerHTML = `
       <div class="auth-wrapper">
@@ -662,42 +768,144 @@
         <div class="card">
           <span class="role-pill ${isProvider ? 'role-pill--provider' : 'role-pill--customer'}">${isProvider ? 'Provider Portal' : 'Customer Portal'}</span>
           <h1 class="card-title">${isProvider ? (isRegister ? 'Register as a Provider' : 'Provider Sign In') : (isRegister ? 'Register as a Customer' : 'Customer Sign In')}</h1>
-          <p class="card-subtitle">${isProvider ? 'Manage adverts, customize your X-style profile, and track NGA referrals.' : 'Compare licensed UK odds, customize your profile, and self-exclude in one place.'}</p>
+          <p class="card-subtitle">${isProvider ? 'Verify with the regulator, customize your X-style profile, and track NGA referrals.' : 'Compare licensed UK odds, customize your profile, and self-exclude in one place.'}</p>
 
           <div class="auth-tabs">
-            <button class="auth-tab ${!isRegister ? 'active' : ''}" onclick="showAuthScreen('${role}','login')">Sign In</button>
-            <button class="auth-tab ${isRegister ? 'active' : ''}" onclick="showAuthScreen('${role}','register')">Register</button>
+            <button class="auth-tab ${!isRegister ? 'active' : ''}" onclick="resetProviderVerification(); showAuthScreen('${role}','login')">Sign In</button>
+            <button class="auth-tab ${isRegister ? 'active' : ''}" onclick="resetProviderVerification(); showAuthScreen('${role}','register')">Register</button>
           </div>
 
-          ${errorMsg ? `<div class="msg-error">${escapeHtml(errorMsg)}</div>` : ''}
+          ${duplicateHtml}
+          ${errorMsg && !duplicateAccount ? `<div class="msg-error">${escapeHtml(errorMsg)}</div>` : ''}
 
           <form onsubmit="handleAuth(event,'${role}','${mode}')">
             ${isRegister ? `
               <div class="form-group">
                 <label>${isProvider ? 'Organisation Name (Test)' : 'Display Name (Test)'}</label>
-                <input class="form-control" id="auth-name" type="text" placeholder="${isProvider ? 'e.g. Demo Betting Ltd' : 'e.g. Alex Test'}" required />
+                <input class="form-control" id="auth-name" type="text" placeholder="${isProvider ? 'e.g. Demo Betting Ltd' : 'e.g. Alex Test'}" oninput="invalidateProviderVerification()" required />
               </div>` : ''}
             <div class="form-group">
               <label>Email Address (Test only)</label>
-              <input class="form-control" id="auth-email" type="email" placeholder="test@example.com" required />
+              <input class="form-control" id="auth-email" type="email" placeholder="test@example.com" oninput="invalidateProviderVerification()" required />
             </div>
             <div class="form-group">
               <label>Password</label>
               <input class="form-control" id="auth-password" type="password" placeholder="Enter a test password" autocomplete="off" required />
             </div>
-            <button class="btn btn-primary btn-block" type="submit">${isRegister ? `Register as ${isProvider ? 'Provider' : 'Customer'}` : `Sign In as ${isProvider ? 'Provider' : 'Customer'}`}</button>
+            ${providerVerifyHtml}
+            ${submitButtonHtml}
           </form>
 
           ${!isRegister ? `<div class="forgot-row"><button type="button" class="link-btn" onclick="openForgotModal()">Forgot login details?</button></div>` : ''}
 
           <div class="auth-footer">
             ${isProvider
-              ? `Customer looking to bet? <button class="link-btn" onclick="showAuthScreen('customer','login')">Sign in as a Customer</button>`
-              : `Licensed gambling operator? <button class="link-btn" onclick="showAuthScreen('provider','login')">Register or sign in as a Provider</button>`}
+              ? `Customer looking to bet? <button class="link-btn" onclick="resetProviderVerification(); showAuthScreen('customer','login')">Sign in as a Customer</button>`
+              : `Licensed gambling operator? <button class="link-btn" onclick="resetProviderVerification(); showAuthScreen('provider','login')">Register or sign in as a Provider</button>`}
           </div>
         </div>
       </div>
     `;
+  }
+
+  function currentProviderFingerprint() {
+    const name = (document.getElementById('auth-name')?.value || '').trim().toLowerCase();
+    const email = (document.getElementById('auth-email')?.value || '').trim().toLowerCase();
+    const companyNo = (document.getElementById('auth-company-no')?.value || '').trim().toLowerCase();
+    const licenceRef = (document.getElementById('auth-licence-ref')?.value || '').trim().toLowerCase();
+    return `${name}|${email}|${companyNo}|${licenceRef}`;
+  }
+
+  function invalidateProviderVerification() {
+    if (!providerVerifiedState.verified && !providerVerifiedState.running) return;
+    if (providerVerifiedState.fingerprint && currentProviderFingerprint() !== providerVerifiedState.fingerprint) {
+      providerVerifiedState.verified = false;
+      providerVerifiedState.refCode = '';
+      const status = document.getElementById('v-status');
+      const packet = document.getElementById('v-packet');
+      const ukgcNode = document.getElementById('v-node-ukgc');
+      if (status) status.textContent = 'Details changed — click Apply to re-verify with the Gambling Commission.';
+      if (packet) packet.classList.remove('end', 'mid');
+      if (ukgcNode) ukgcNode.classList.remove('done', 'active');
+      const btn = document.getElementById('provider-apply-btn');
+      if (btn) {
+        btn.outerHTML = `<button id="provider-apply-btn" class="btn btn-dark btn-block" type="button" onclick="runProviderVerification()">Apply for Verification</button>`;
+      }
+    }
+  }
+
+  async function findExistingAccountMatch({ email, name, companyNumber }) {
+    let accounts = [];
+    try {
+      const res = await api('/api/accounts', 'GET');
+      if (Array.isArray(res.accounts)) accounts = res.accounts;
+    } catch {}
+    const localAccounts = Object.values(getLocalData().accounts || {});
+    const merged = [...accounts, ...localAccounts];
+
+    const emailLow = (email || '').trim().toLowerCase();
+    const nameLow = (name || '').trim().toLowerCase();
+    const compLow = (companyNumber || '').trim().toLowerCase();
+
+    return merged.find(acc => {
+      if (!acc) return false;
+      if (emailLow && (acc.email || '').toLowerCase() === emailLow) return true;
+      if (nameLow && (acc.name || '').toLowerCase() === nameLow) return true;
+      if (compLow && compLow !== 'testno.123456' && (acc.companyNumber || '').toLowerCase() === compLow) return true;
+      return false;
+    }) || null;
+  }
+
+  function switchToExistingLogin(email, role) {
+    resetProviderVerification();
+    showAuthScreen(role === 'provider' ? 'provider' : 'customer', 'login');
+    const el = document.getElementById('auth-email');
+    if (el) el.value = email;
+  }
+
+  async function runProviderVerification() {
+    const name = (document.getElementById('auth-name')?.value || '').trim();
+    const email = (document.getElementById('auth-email')?.value || '').trim();
+    const companyNumber = (document.getElementById('auth-company-no')?.value || '').trim();
+    const licenceRef = (document.getElementById('auth-licence-ref')?.value || '').trim();
+
+    if (!name || !email || !companyNumber || !licenceRef) {
+      return showAuthScreen('provider', 'register', 'Fill in organisation name, email, Companies House number, and licence ref before applying.');
+    }
+
+    const existing = await findExistingAccountMatch({ email, name, companyNumber });
+    if (existing) {
+      return showAuthScreen('provider', 'register', '', existing);
+    }
+
+    providerVerifiedState.running = true;
+    providerVerifiedState.fingerprint = currentProviderFingerprint();
+    const btn = document.getElementById('provider-apply-btn');
+    const packet = document.getElementById('v-packet');
+    const ukgcNode = document.getElementById('v-node-ukgc');
+    const status = document.getElementById('v-status');
+
+    if (btn) { btn.disabled = true; btn.textContent = 'Sending Packet to Gambling Commission…'; }
+    if (packet) packet.classList.add('mid');
+    if (ukgcNode) ukgcNode.classList.add('active');
+    if (status) status.textContent = `Dispatching ${companyNumber} to Gambling Commission…`;
+
+    await new Promise(r => setTimeout(r, 700));
+    if (packet) packet.classList.add('end');
+    if (status) status.textContent = 'Calculating registry & licence match…';
+
+    await new Promise(r => setTimeout(r, 700));
+    const refCode = 'UKGC-' + Math.floor(100000 + Math.random() * 900000);
+    providerVerifiedState = { verified: true, running: false, refCode, fingerprint: currentProviderFingerprint() };
+    showAuthScreen('provider', 'register');
+    const nEl = document.getElementById('auth-name');
+    const eEl = document.getElementById('auth-email');
+    const cEl = document.getElementById('auth-company-no');
+    const lEl = document.getElementById('auth-licence-ref');
+    if (nEl) nEl.value = name;
+    if (eEl) eEl.value = email;
+    if (cEl) cEl.value = companyNumber;
+    if (lEl) lEl.value = licenceRef;
   }
 
   async function openForgotModal() {
@@ -755,8 +963,21 @@
     try {
       if (mode === 'register') {
         const name = document.getElementById('auth-name').value.trim();
-        const res = await api('/api/register', 'POST', { name, email, password, role });
-        saveSession(res.user);
+        const companyNumber = document.getElementById('auth-company-no')?.value.trim() || '';
+        const licenceRef = document.getElementById('auth-licence-ref')?.value.trim() || '';
+
+        const existing = await findExistingAccountMatch({ email, name, companyNumber });
+        if (existing) {
+          return showAuthScreen(role, mode, '', existing);
+        }
+
+        if (role === 'provider' && !providerVerifiedState.verified) {
+          return showAuthScreen(role, mode, 'Please click Apply for Verification first.');
+        }
+
+        const res = await api('/api/register', 'POST', { name, email, password, role, companyNumber, licenceRef });
+        resetProviderVerification();
+        saveSession({ ...res.user, companyNumber, licenceRef });
       } else {
         const res = await api('/api/login', 'POST', { email, password });
         const localAcc = getLocalData().accounts[email.toLowerCase()] || {};
@@ -768,6 +989,7 @@
   }
 
   function signOut() {
+    resetProviderVerification();
     saveSession(null);
     showAuthScreen('customer', 'login');
   }
