@@ -87,12 +87,19 @@
     .msg-error { background: var(--danger-bg); border: 1px solid var(--danger-border); color: var(--danger); font-size: 0.83rem; padding: 9px 12px; border-radius: 8px; margin-bottom: 14px; }
     .msg-success { background: var(--emerald-bg); border: 1px solid #99f6e4; color: var(--emerald); font-size: 0.83rem; padding: 9px 12px; border-radius: 8px; margin-bottom: 14px; }
 
-    /* X-style Profile Card (blank grey defaults) */
+    /* X-style Profile Card (blank grey defaults, full-height framing) */
     .x-profile-card { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); margin-bottom: 18px; }
     .x-banner { height: 220px; background: #cbd5e1; background-size: cover; background-position: center; position: relative; }
     .x-profile-body { padding: 0 24px 22px; }
     .x-avatar-row { display: flex; align-items: flex-end; justify-content: space-between; margin-top: -58px; margin-bottom: 12px; gap: 12px; flex-wrap: wrap; position: relative; z-index: 2; }
     .x-avatar { width: 116px; height: 116px; border-radius: 50%; border: 4px solid #ffffff; background: #cbd5e1; color: #475569; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; font-weight: 800; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.12); }
+    .x-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .x-name { font-size: 1.3rem; font-weight: 800; }
+    .x-handle { color: var(--text-muted); font-size: 0.88rem; margin-bottom: 6px; }
+    .x-bio { font-size: 0.92rem; color: var(--text-primary); margin-bottom: 10px; }
+    .x-meta { display: flex; gap: 16px; flex-wrap: wrap; font-size: 0.84rem; color: var(--text-secondary); }
+    .x-meta a { color: var(--blue); text-decoration: none; font-weight: 600; }
+    .x-meta a:hover { text-decoration: underline; }
 
     /* Compact profile strip on main customer dashboard */
     .x-profile-card--compact .x-banner { height: 195px; }
@@ -161,6 +168,7 @@
 <script>
   const STORAGE_KEY = 'nga_prototype_data_v1';
   const SESSION_KEY = 'nga_remembered_user_v1';
+  const LAST_LOGIN_HINT_KEY = 'nga_last_login_hint_v1';
 
   const categories = {
     esport: {
@@ -281,17 +289,23 @@
   function saveSession(user) {
     currentUser = user;
     if (user) {
-      try { localStorage.setItem(SESSION_KEY, JSON.stringify(user)); } catch (e) {}
+      try {
+        localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+        localStorage.setItem(LAST_LOGIN_HINT_KEY, JSON.stringify({
+          email: user.email,
+          role: user.role || 'customer',
+          name: user.name || ''
+        }));
+      } catch (e) {}
       mirrorAccountToLocal(user);
     } else {
       try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
     }
   }
 
-  function loadSession() {
+  function getLastLoginHint() {
     try {
-      const raw = localStorage.getItem(SESSION_KEY);
-      return raw ? JSON.parse(raw) : null;
+      return JSON.parse(localStorage.getItem(LAST_LOGIN_HINT_KEY) || 'null');
     } catch { return null; }
   }
 
@@ -701,7 +715,9 @@
       bio: document.getElementById('prof-bio').value.trim(),
       website: document.getElementById('prof-website') ? document.getElementById('prof-website').value.trim() : (currentUser.website || ''),
       banner: pendingBanner,
-      avatar: pendingAvatar
+      avatar: pendingAvatar,
+      role: currentUser.role,
+      password: currentUser.password
     };
 
     try {
@@ -711,7 +727,6 @@
       if (currentUser.role === 'provider') showProviderDashboard('profile');
       else showCustomerDashboard('bet');
     } catch (err) {
-      // Save locally so the user's changes aren't lost if the server rejects or is mid-deploy
       saveSession({ ...currentUser, ...payload });
       if (errBox) {
         errBox.innerHTML = `<div class="msg-error">Server save failed (${escapeHtml(err.message)}). Saved in this browser instead.</div>`;
@@ -1155,14 +1170,13 @@
       </div>`;
   }
 
-  const savedUser = loadSession();
-  if (savedUser && savedUser.email) {
-    const localAcc = getLocalData().accounts[savedUser.email.toLowerCase()] || {};
-    currentUser = { ...localAcc, ...savedUser };
-    if (currentUser.role === 'provider') showProviderDashboard('overview');
-    else showCustomerDashboard('bet');
-  } else {
-    showAuthScreen('customer', 'login');
+  // Always show the Sign In screen on a fresh visit so Customer vs Provider is explicit
+  const lastHint = getLastLoginHint();
+  currentUser = null;
+  showAuthScreen(lastHint?.role === 'provider' ? 'provider' : 'customer', 'login');
+  if (lastHint?.email) {
+    const emailInput = document.getElementById('auth-email');
+    if (emailInput) emailInput.value = lastHint.email;
   }
 </script>
 </body>
