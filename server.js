@@ -212,7 +212,7 @@ app.post('/api/register', (req, res) => {
     balance: resolvedRole === 'customer' ? 25.00 : 0,
     handle: slugifyHandle(cleanName),
     bio: '',
-    website: resolvedRole === 'provider' ? `www.${safeSlug}-demo.co.uk` : '',
+    website: '',
     banner: '',
     avatar: '',
     createdAt: new Date().toISOString()
