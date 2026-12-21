@@ -627,25 +627,33 @@
             <button class="modal-close" type="button" onclick="closeModal()">&times;</button>
           </div>
           <div class="x-profile-card" style="margin-bottom:14px;">
-            <div class="x-banner" id="edit-banner-preview" style="height:105px; ${renderBannerStyle(pendingBanner)}"></div>
+            <div
+              class="x-banner"
+              id="edit-banner-preview"
+              title="Click to upload banner"
+              onclick="document.getElementById('banner-file-input').click()"
+              style="height:125px; cursor:pointer; display:flex; align-items:flex-start; justify-content:flex-end; padding:10px; ${renderBannerStyle(pendingBanner)}"
+            >
+              <span style="background:rgba(15,41,66,0.72); color:#fff; font-size:0.74rem; font-weight:700; padding:4px 9px; border-radius:999px;">📷 Change Banner</span>
+            </div>
             <div class="x-profile-body" style="padding:0 14px 12px;">
-              <div class="x-avatar-row" style="margin-top:-32px; margin-bottom:4px;">
-                <div class="x-avatar" id="edit-avatar-preview" style="width:64px; height:64px;">${renderAvatarHtml(pendingAvatar)}</div>
+              <div class="x-avatar-row" style="margin-top:-36px; margin-bottom:4px;">
+                <div
+                  class="x-avatar"
+                  id="edit-avatar-preview"
+                  title="Click to upload profile picture"
+                  onclick="document.getElementById('avatar-file-input').click()"
+                  style="width:72px; height:72px; cursor:pointer;"
+                >${renderAvatarHtml(pendingAvatar)}</div>
+                <span style="font-size:0.78rem; color:var(--text-muted); font-weight:600;">Click banner or avatar to choose an image</span>
               </div>
             </div>
           </div>
 
+          <input id="banner-file-input" type="file" accept="image/*" style="display:none;" onchange="readImageFile(this,'banner')" />
+          <input id="avatar-file-input" type="file" accept="image/*" style="display:none;" onchange="readImageFile(this,'avatar')" />
+
           <form onsubmit="saveProfileChanges(event)">
-            <div class="form-grid">
-              <div class="form-group">
-                <label>Upload Banner Image</label>
-                <input class="form-control" type="file" accept="image/*" onchange="readImageFile(this,'banner')" />
-              </div>
-              <div class="form-group">
-                <label>Upload Profile Picture</label>
-                <input class="form-control" type="file" accept="image/*" onchange="readImageFile(this,'avatar')" />
-              </div>
-            </div>
             <div class="form-group"><label>Display Name</label><input class="form-control" id="prof-name" value="${escapeHtml(currentUser.name)}" required /></div>
             <div class="form-group"><label>Handle</label><input class="form-control" id="prof-handle" value="${escapeHtml(currentUser.handle || '')}" placeholder="@yourhandle" /></div>
             <div class="form-group"><label>Bio</label><textarea class="form-control" id="prof-bio" rows="2" placeholder="Tell people about yourself...">${escapeHtml(currentUser.bio || '')}</textarea></div>
