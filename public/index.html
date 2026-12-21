@@ -87,6 +87,16 @@
     .msg-error { background: var(--danger-bg); border: 1px solid var(--danger-border); color: var(--danger); font-size: 0.83rem; padding: 9px 12px; border-radius: 8px; margin-bottom: 14px; }
     .msg-success { background: var(--emerald-bg); border: 1px solid #99f6e4; color: var(--emerald); font-size: 0.83rem; padding: 9px 12px; border-radius: 8px; margin-bottom: 14px; }
 
+    /* Cookie Consent Modal */
+    .cookie-backdrop { position: fixed; inset: 0; background: rgba(10, 15, 25, 0.72); display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 200; }
+    .cookie-card { background: #dc0000; color: #ffffff; max-width: 520px; width: 100%; border-radius: 10px; padding: 30px 28px; box-shadow: 0 22px 54px rgba(0, 0, 0, 0.45); }
+    .cookie-card h2 { font-size: 1.75rem; font-weight: 700; margin-bottom: 12px; letter-spacing: -0.01em; }
+    .cookie-card p { font-size: 1.02rem; line-height: 1.5; margin-bottom: 24px; color: rgba(255, 255, 255, 0.96); }
+    .cookie-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .cookie-btn { background: #ffffff; color: #111827; border: none; border-radius: 6px; padding: 13px 16px; font-size: 0.92rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
+    .cookie-btn:hover { background: #f1f5f9; }
+    @media (max-width: 520px) { .cookie-actions { grid-template-columns: 1fr; } }
+
     /* X-style Profile Card (blank grey defaults, full-height framing) */
     .x-profile-card { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); margin-bottom: 18px; }
     .x-banner { height: 220px; background: #cbd5e1; background-size: cover; background-position: center; position: relative; }
@@ -164,11 +174,69 @@
 
 <main id="app"></main>
 <div id="modal-root"></div>
+<div id="cookie-root"></div>
 
 <script>
   const STORAGE_KEY = 'nga_prototype_data_v1';
   const SESSION_KEY = 'nga_remembered_user_v1';
   const LAST_LOGIN_HINT_KEY = 'nga_last_login_hint_v1';
+  const COOKIE_CONSENT_KEY = 'nga_cookie_consent_v1';
+
+  let cookieConsent = 'pending'; // 'accepted' | 'declined' | 'pending'
+  let memoryData = { accounts: {}, bets: [], feed: [] };
+
+  function readConsentCookie() {
+    const match = document.cookie.split('; ').find(row => row.startsWith(COOKIE_CONSENT_KEY + '='));
+    if (match) return decodeURIComponent(match.split('=')[1]);
+    try { return localStorage.getItem(COOKIE_CONSENT_KEY) || 'pending'; } catch { return 'pending'; }
+  }
+
+  function writeConsentCookie(value) {
+    cookieConsent = value;
+    document.cookie = `${COOKIE_CONSENT_KEY}=${encodeURIComponent(value)}; max-age=2592000; path=/; SameSite=Lax`;
+    if (value === 'accepted') {
+      try { localStorage.setItem(COOKIE_CONSENT_KEY, 'accepted'); } catch {}
+    } else {
+      try {
+        localStorage.removeItem(COOKIE_CONSENT_KEY);
+        localStorage.removeItem(SESSION_KEY);
+        localStorage.removeItem(LAST_LOGIN_HINT_KEY);
+        localStorage.removeItem(STORAGE_KEY);
+      } catch {}
+    }
+  }
+
+  function canPersistCookies() {
+    return cookieConsent === 'accepted';
+  }
+
+  function renderCookieConsentModal() {
+    const root = document.getElementById('cookie-root');
+    if (cookieConsent !== 'pending') {
+      root.innerHTML = '';
+      return;
+    }
+    root.innerHTML = `
+      <div class="cookie-backdrop" role="dialog" aria-modal="true" aria-labelledby="cookie-title">
+        <div class="cookie-card">
+          <h2 id="cookie-title">This website uses cookies.</h2>
+          <p>We use cookies to analyze website traffic and optimize your website experience. By accepting our use of cookies, your data will be aggregated with all other user data.</p>
+          <div class="cookie-actions">
+            <button type="button" class="cookie-btn" onclick="handleCookieChoice('declined')">Decline</button>
+            <button type="button" class="cookie-btn" onclick="handleCookieChoice('accepted')">Accept</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function handleCookieChoice(choice) {
+    writeConsentCookie(choice);
+    renderCookieConsentModal();
+    const hint = getLastLoginHint();
+    const emailInput = document.getElementById('auth-email');
+    if (hint?.email && emailInput && !emailInput.value) emailInput.value = hint.email;
+  }
 
   const categories = {
     esport: {
@@ -260,9 +328,7 @@
   const raceTimes = ['Next Off (2 min)', '14:15', '14:30', '14:45', '15:00', '15:15', '15:30', '16:00'];
   const demoOperators = ['Albion Gaming', 'Crown Play', 'Metro Bet', 'Neon Odds', 'NorthStar Bet'];
 
-  function getLocalData() {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) { try { return JSON.parse(raw); } catch (e) {} }
+  function defaultLocalData() {
     return {
       accounts: {},
       bets: [],
@@ -272,7 +338,17 @@
       ]
     };
   }
+
+  function getLocalData() {
+    if (!canPersistCookies()) return memoryData;
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) { try { return JSON.parse(raw); } catch (e) {} }
+    return defaultLocalData();
+  }
+
   function saveLocalData(d) {
+    memoryData = d;
+    if (!canPersistCookies()) return;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); } catch (e) {}
   }
 
@@ -286,27 +362,33 @@
     saveLocalData(data);
   }
 
+  let rememberedHintMemory = null;
+
   function saveSession(user) {
     currentUser = user;
     if (user) {
-      try {
-        localStorage.setItem(SESSION_KEY, JSON.stringify(user));
-        localStorage.setItem(LAST_LOGIN_HINT_KEY, JSON.stringify({
-          email: user.email,
-          role: user.role || 'customer',
-          name: user.name || ''
-        }));
-      } catch (e) {}
-      mirrorAccountToLocal(user);
-    } else {
+      rememberedHintMemory = {
+        email: user.email,
+        role: user.role || 'customer',
+        name: user.name || ''
+      };
+      if (canPersistCookies()) {
+        try {
+          localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+          localStorage.setItem(LAST_LOGIN_HINT_KEY, JSON.stringify(rememberedHintMemory));
+        } catch (e) {}
+        mirrorAccountToLocal(user);
+      }
+    } else if (canPersistCookies()) {
       try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
     }
   }
 
   function getLastLoginHint() {
+    if (!canPersistCookies()) return rememberedHintMemory;
     try {
       return JSON.parse(localStorage.getItem(LAST_LOGIN_HINT_KEY) || 'null');
-    } catch { return null; }
+    } catch { return rememberedHintMemory; }
   }
 
   async function api(url, method = 'GET', body = null) {
@@ -517,11 +599,16 @@
     const isRegister = mode === 'register';
     setHeader(`<a class="btn btn-header" href="faq.html">FAQ</a>`);
 
+    const cookieNote = cookieConsent === 'declined'
+      ? `<div class="test-banner" style="background:#f8fafc; border-color:#cbd5e1; color:#334155;">Cookies declined: session/profile data will <strong>not</strong> be stored in your browser after you leave.</div>`
+      : '';
+
     app.innerHTML = `
       <div class="auth-wrapper">
         <div class="test-banner">
           <strong>Prototype / Test Mode — Do Not Enter Real Details:</strong> Data entered here may be stored on a test server. Please <strong>do not</strong> enter real names, emails, passwords, or banking info—use fake test details only.
         </div>
+        ${cookieNote}
         <div class="card">
           <span class="role-pill ${isProvider ? 'role-pill--provider' : 'role-pill--customer'}">${isProvider ? 'Provider Portal' : 'Customer Portal'}</span>
           <h1 class="card-title">${isProvider ? (isRegister ? 'Register as a Provider' : 'Provider Sign In') : (isRegister ? 'Register as a Customer' : 'Customer Sign In')}</h1>
@@ -729,7 +816,7 @@
     } catch (err) {
       saveSession({ ...currentUser, ...payload });
       if (errBox) {
-        errBox.innerHTML = `<div class="msg-error">Server save failed (${escapeHtml(err.message)}). Saved in this browser instead.</div>`;
+        errBox.innerHTML = `<div class="msg-error">Server save failed (${escapeHtml(err.message)}). Saved for this session instead.</div>`;
       }
       setTimeout(() => {
         closeModal();
@@ -1170,7 +1257,16 @@
       </div>`;
   }
 
-  // Always show the Sign In screen on a fresh visit so Customer vs Provider is explicit
+  memoryData = defaultLocalData();
+  cookieConsent = readConsentCookie();
+  if (!canPersistCookies()) {
+    try {
+      localStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem(LAST_LOGIN_HINT_KEY);
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {}
+  }
+
   const lastHint = getLastLoginHint();
   currentUser = null;
   showAuthScreen(lastHint?.role === 'provider' ? 'provider' : 'customer', 'login');
@@ -1178,6 +1274,7 @@
     const emailInput = document.getElementById('auth-email');
     if (emailInput) emailInput.value = lastHint.email;
   }
+  renderCookieConsentModal();
 </script>
 </body>
 </html>
