@@ -293,6 +293,13 @@
     }
   }
 
+  function cleanSpeechText(raw) {
+    return String(raw || "")
+      .replace(/^\s*(Q|A)\.\s*/i, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
   function toggleReadFaq(btn) {
     if (!("speechSynthesis" in window)) return alert("Text-to-speech is not supported in this browser.");
     const item = btn.closest(".faq-item");
@@ -301,9 +308,11 @@
     resetAllListenButtons();
     if (wasSame) return;
 
-    const text = item.hasAttribute("open")
+    const rawText = item.hasAttribute("open")
       ? item.querySelector(".faq-a-text").innerText
       : item.querySelector(".faq-q-text").innerText;
+    const text = cleanSpeechText(rawText);
+
     const u = new SpeechSynthesisUtterance(text);
     u.lang = "en-GB";
     activeListenItem = item;
