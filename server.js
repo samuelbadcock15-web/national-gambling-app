@@ -9,7 +9,7 @@ const DATA_FILE = path.join(__dirname, 'data.json');
 app.use(express.json({ limit: '5mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Default seed data
+// Default seed data (5 core operators only)
 const defaultData = {
   accounts: {},
   bets: [],
@@ -64,52 +64,71 @@ const defaultData = {
       avatar: '',
       accent: '#ea580c',
       emoji: ''
-    },
-    'NeonSlots UK': {
-      name: 'NeonSlots UK',
-      handle: '@neonslotsuk',
-      bio: 'Verified NGA feed partner offering weekend promotions and slots demos.',
-      website: 'www.neonslots-demo.co.uk',
-      banner: '',
-      avatar: '',
-      accent: '#0b5ed7',
-      emoji: ''
-    },
-    'PixelPlay Gaming': {
-      name: 'PixelPlay Gaming',
-      handle: '@pixelplaygaming',
-      bio: 'Premier odds boosts and interactive sportsbook prototype.',
-      website: 'www.pixelplay-demo.co.uk',
-      banner: '',
-      avatar: '',
-      accent: '#0f766e',
-      emoji: ''
     }
   },
   feed: [
     {
-      id: 'ad-1',
-      provider: 'NeonSlots UK',
+      id: 'ad-albion-1',
+      provider: 'Albion Gaming',
+      time: '1h ago',
+      likes: 412,
+      views: 2150,
+      clicks: 164,
+      title: 'Best-Odds Guarantee on UK Racing',
+      emoji: '🐎',
+      bg: '#1e3a8a',
+      color: '#ffffff',
+      createdAt: Date.now() - 3600000
+    },
+    {
+      id: 'ad-crown-1',
+      provider: 'Crown Play',
       time: '2h ago',
-      likes: 432,
-      views: 2100,
-      clicks: 168,
-      title: 'Weekend Free Spins',
-      emoji: '🎰',
-      bg: '#0f2942',
+      likes: 628,
+      views: 3420,
+      clicks: 248,
+      title: 'Weekend Football Accumulator Boost',
+      emoji: '👑',
+      bg: '#5b21b6',
       color: '#ffffff',
       createdAt: Date.now() - 7200000
     },
     {
-      id: 'ad-2',
-      provider: 'PixelPlay Gaming',
-      time: '5h ago',
-      likes: 890,
-      views: 5400,
-      clicks: 412,
-      title: 'Premier Odds Boost',
-      emoji: '⚽',
+      id: 'ad-metro-1',
+      provider: 'Metro Bet',
+      time: '3h ago',
+      likes: 389,
+      views: 1980,
+      clicks: 142,
+      title: 'Instant Payouts & Live Race Cards',
+      emoji: '⚡',
       bg: '#0f766e',
+      color: '#ffffff',
+      createdAt: Date.now() - 10800000
+    },
+    {
+      id: 'ad-neon-1',
+      provider: 'Neon Odds',
+      time: '4h ago',
+      likes: 754,
+      views: 4180,
+      clicks: 319,
+      title: 'Daily eSports & Live Market Boosts',
+      emoji: '🎮',
+      bg: '#0f172a',
+      color: '#38bdf8',
+      createdAt: Date.now() - 14400000
+    },
+    {
+      id: 'ad-northstar-1',
+      provider: 'NorthStar Bet',
+      time: '5h ago',
+      likes: 315,
+      views: 1640,
+      clicks: 118,
+      title: 'Northern Track Specials: York & Newcastle',
+      emoji: '⭐',
+      bg: '#c2410c',
       color: '#ffffff',
       createdAt: Date.now() - 18000000
     }
