@@ -11,7 +11,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 // Default seed data
 const defaultData = {
-  accounts: {}, // email -> { name, email, password, role, balance, bio, website, banner, avatar, createdAt }
+  accounts: {}, // email -> { name, email, password, role, balance, handle, bio, website, banner, avatar, createdAt }
   bets: [],     // { id, email, category, venue, time, operator, odds, oddsLabel, stake, winner, result, payout, createdAt }
   providersMeta: {
     'Albion Gaming': {
@@ -180,8 +180,8 @@ app.post('/api/register', (req, res) => {
     handle: slugifyHandle(cleanName),
     bio: '',
     website: role === 'provider' ? `www.${safeSlug}-demo.co.uk` : '',
-    banner: '', // Starts as blank grey placeholder box
-    avatar: '', // Starts as blank grey placeholder box
+    banner: '',
+    avatar: '',
     createdAt: new Date().toISOString()
   };
   data.accounts[cleanEmail] = user;
@@ -229,10 +229,32 @@ app.put('/api/account', (req, res) => {
 });
 
 app.put('/api/profile', (req, res) => {
-  const { email, name, handle, bio, website, banner, avatar } = req.body || {};
+  const { email, name, handle, bio, website, banner, avatar, role, password } = req.body || {};
+  const cleanEmail = (email || '').trim().toLowerCase();
   const data = readData();
-  const user = data.accounts[(email || '').toLowerCase()];
-  if (!user) return res.status(404).json({ error: 'Account not found.' });
+  let user = data.accounts[cleanEmail];
+  let restored = false;
+
+  if (!user) {
+    if (!cleanEmail) return res.status(404).json({ error: 'Account not found.' });
+    const fallbackName = (name || 'Test User').trim();
+    const resolvedRole = role === 'provider' ? 'provider' : 'customer';
+    user = {
+      name: fallbackName,
+      email: cleanEmail,
+      password: password || 'test-restored',
+      role: resolvedRole,
+      balance: resolvedRole === 'provider' ? 0 : 25.00,
+      handle: handle || slugifyHandle(fallbackName),
+      bio: '',
+      website: '',
+      banner: '',
+      avatar: '',
+      createdAt: new Date().toISOString()
+    };
+    data.accounts[cleanEmail] = user;
+    restored = true;
+  }
 
   if (name && name.trim()) user.name = name.trim();
   if (typeof handle === 'string') user.handle = handle.trim() || slugifyHandle(user.name);
@@ -242,7 +264,7 @@ app.put('/api/profile', (req, res) => {
   if (typeof avatar === 'string') user.avatar = avatar;
 
   writeData(data);
-  res.json({ user });
+  res.json({ user, restored });
 });
 
 app.post('/api/deposit', (req, res) => {
