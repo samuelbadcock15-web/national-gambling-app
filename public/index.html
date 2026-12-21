@@ -1237,7 +1237,7 @@
           <p style="font-size:0.86rem; color:var(--text-muted);">Test balance: <strong>£${Number(currentUser.balance || 0).toFixed(2)}</strong></p>
         </div>
         <div class="nav-tabs">
-          <button class="btn btn-sm ${tab==='bet'?'btn-primary':'btn-secondary'}" onclick="showCustomerDashboard('bet')">Place a Bet</button>
+          ${tab !== 'bet' ? `<button class="btn btn-sm btn-secondary" onclick="showCustomerDashboard('bet')">← Deal Finder</button>` : ''}
           <button class="btn btn-sm ${tab==='feed'?'btn-primary':'btn-secondary'}" onclick="showCustomerDashboard('feed')">Provider Feed</button>
           <button class="btn btn-sm ${tab==='account'?'btn-primary':'btn-secondary'}" onclick="showCustomerDashboard('account')">My Account</button>
         </div>
