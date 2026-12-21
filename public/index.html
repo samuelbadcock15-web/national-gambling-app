@@ -55,7 +55,7 @@
     .btn-danger:hover { background: #991b1b; }
     .btn-sm { padding: 6px 11px; font-size: 0.8rem; }
     .btn-block { width: 100%; }
-    .link-btn { background: none; border: none; color: var(--blue); font-weight: 600; font-size: inherit; cursor: pointer; text-decoration: underline; padding: 0; }
+    .link-btn { background: none; border: none; color: var(--blue); font-weight: 600; font-size: inherit; cursor: pointer; text-decoration: underline; padding: 0; font-family: inherit; }
 
     main { max-width: 980px; margin: 24px auto 60px; padding: 0 16px; }
     .card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); margin-bottom: 18px; }
@@ -100,12 +100,6 @@
     .x-meta a { color: var(--blue); text-decoration: none; font-weight: 600; }
     .x-meta a:hover { text-decoration: underline; }
 
-    /* Bet Slip on Provider Profile */
-    .betslip-box { border: 2px solid var(--blue); background: #eff6ff; border-radius: 10px; padding: 16px; margin-bottom: 18px; }
-    .betslip-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 10px 0 14px; font-size: 0.88rem; }
-    .betslip-grid div { background: #fff; padding: 8px 10px; border-radius: 7px; border: 1px solid #bfdbfe; }
-    .betslip-grid span { display: block; font-size: 0.72rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; }
-
     /* Modal Overlay */
     .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 41, 66, 0.62); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
     .modal-card { background: #fff; border-radius: 12px; max-width: 520px; width: 100%; max-height: 85vh; overflow-y: auto; padding: 22px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25); }
@@ -126,13 +120,6 @@
     .stat-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; box-shadow: var(--shadow); }
     .stat-label { font-size: 0.76rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; }
     .stat-value { font-size: 1.55rem; font-weight: 800; color: var(--navy); }
-
-    .race-track { position: relative; background: #ecfdf5; border: 2px solid #059669; border-radius: 10px; padding: 12px; margin: 14px 0; overflow: hidden; }
-    .race-lane { position: relative; height: 38px; border-bottom: 1px dashed #a7f3d0; display: flex; align-items: center; }
-    .race-lane:last-child { border-bottom: none; }
-    .race-finish { position: absolute; right: 24px; top: 0; bottom: 0; width: 4px; background: repeating-linear-gradient(to bottom, #111 0, #111 6px, #fff 6px, #fff 12px); }
-    .runner { position: absolute; left: 0; font-size: 1.35rem; transition: left 0.12s linear; white-space: nowrap; }
-    .runner-label { font-size: 0.74rem; font-weight: 700; background: #fff; padding: 1px 5px; border-radius: 4px; border: 1px solid #d1fae5; margin-left: 4px; }
 
     .venue-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-top: 12px; }
     .venue-card { display: block; padding: 14px; border: 1px solid var(--border); border-radius: 9px; text-decoration: none; color: var(--text-primary); font-weight: 700; background: var(--bg-subtle); }
@@ -174,7 +161,6 @@
   const STORAGE_KEY = 'nga_prototype_data_v1';
   const SESSION_KEY = 'nga_active_user_v1';
 
-  // UK fractional odds pool (sorted by num/den payout ratio so best odds always sit at the top)
   const UK_ODDS_POOL = [
     { label: '1/100', num: 1, den: 100 },
     { label: '1/10', num: 1, den: 10 },
@@ -297,15 +283,6 @@
       const email = decodeURIComponent(url.replace('/api/bets/', '')).toLowerCase();
       return { bets: data.bets.filter(b => b.email === email) };
     }
-    if (url === '/api/bets' && method === 'POST') {
-      const user = data.accounts[body.email.toLowerCase()];
-      if (user.balance < Number(body.stake)) throw new Error('Insufficient test balance. Deposit more in My Account.');
-      user.balance = Math.round((user.balance - Number(body.stake) + (Number(body.payout) || 0)) * 100) / 100;
-      const bet = { ...body, id: 'bet-' + Date.now(), createdAt: new Date().toISOString() };
-      data.bets.unshift(bet);
-      saveLocalData(data);
-      return { bet, user };
-    }
     if (url.startsWith('/api/providers/')) {
       const name = decodeURIComponent(url.replace('/api/providers/', ''));
       const slug = name.toLowerCase().replace(/[^a-z0-9]/g, '') || 'demo';
@@ -400,6 +377,20 @@
       }
     };
     reader.readAsDataURL(file);
+  }
+
+  function buildProviderSiteUrl(operator, slip = null) {
+    const params = new URLSearchParams({ name: operator });
+    if (slip) {
+      params.set('cat', slip.catKey);
+      params.set('catLabel', categories[slip.catKey]?.label || slip.catKey);
+      params.set('venue', slip.venue);
+      params.set('time', slip.time);
+      params.set('oddsLabel', slip.oddsLabel);
+      params.set('decimalOdds', String(slip.decimalOdds));
+      params.set('stake', String(slip.stake));
+    }
+    return `provider-site.html?${params.toString()}`;
   }
 
   // =====================================================
@@ -602,9 +593,9 @@
   }
 
   // =====================================================
-  // 3. VIEW ANY PROVIDER PROFILE (+ OPTIONAL BET SLIP)
+  // 3. VIEW ANY PROVIDER PROFILE (CLICK COMPANY NAME OR AD)
   // =====================================================
-  async function viewProviderProfile(providerName, betSlip = null) {
+  async function viewProviderProfile(providerName) {
     setHeader(`
       ${currentUser.role === 'customer' ? `<span class="balance-chip">£${Number(currentUser.balance || 0).toFixed(2)}</span>` : ''}
       <a class="btn btn-header" href="faq.html">FAQ</a>
@@ -614,22 +605,7 @@
     const { provider } = await api('/api/providers/' + encodeURIComponent(providerName));
     const backAction = currentUser.role === 'provider'
       ? `showProviderDashboard('feed')`
-      : `showCustomerDashboard('${betSlip ? 'bet' : 'feed'}')`;
-
-    const slipHtml = betSlip ? `
-      <div class="betslip-box">
-        <h3 style="font-size:1.02rem; color:var(--navy);">Pre-Loaded Bet Slip — ${escapeHtml(provider.name)}</h3>
-        <div class="betslip-grid">
-          <div><span>Event</span><strong>${escapeHtml(betSlip.venue)}</strong></div>
-          <div><span>Time</span><strong>${escapeHtml(betSlip.time)}</strong></div>
-          <div><span>UK Odds</span><strong>${escapeHtml(betSlip.oddsLabel)}</strong></div>
-          <div><span>Stake</span><strong>£${Number(betSlip.stake).toFixed(2)}</strong></div>
-          <div><span>Est. Return</span><strong>£${(betSlip.stake * betSlip.decimalOdds).toFixed(2)}</strong></div>
-        </div>
-        <button class="btn btn-success" onclick='confirmBetAndRace(${JSON.stringify(betSlip).replace(/'/g, "&#39;")})'>Confirm Bet &amp; Watch Race</button>
-        <div id="race-area" style="margin-top:12px;"></div>
-      </div>
-    ` : '';
+      : `showCustomerDashboard('bet')`;
 
     const postsHtml = (provider.posts && provider.posts.length > 0)
       ? provider.posts.map(item => `
@@ -648,20 +624,18 @@
         <button class="btn btn-secondary btn-sm" onclick="${backAction}">← Back</button>
       </div>
 
-      ${slipHtml}
-
       <div class="x-profile-card">
         <div class="x-banner" style="${renderBannerStyle(provider.banner)}"></div>
         <div class="x-profile-body">
           <div class="x-avatar-row">
             <div class="x-avatar">${renderAvatarHtml(provider.avatar, provider.emoji || provider.name[0])}</div>
-            <a class="btn btn-primary btn-sm" href="provider-site.html?name=${encodeURIComponent(provider.name)}">Visit Provider Website ↗</a>
+            <a class="btn btn-primary btn-sm" href="${buildProviderSiteUrl(provider.name)}">Visit Provider Website ↗</a>
           </div>
           <div class="x-name">${escapeHtml(provider.name)}</div>
           <div class="x-handle">${escapeHtml(provider.handle)}</div>
           <div class="x-bio">${escapeHtml(provider.bio)}</div>
           <div class="x-meta">
-            <span>🔗 <a href="provider-site.html?name=${encodeURIComponent(provider.name)}">${escapeHtml(provider.website)}</a></span>
+            <span>🔗 <a href="${buildProviderSiteUrl(provider.name)}">${escapeHtml(provider.website)}</a></span>
             <span>✅ Verified NGA Prototype Operator</span>
           </div>
         </div>
@@ -797,7 +771,6 @@
       return;
     }
 
-    // Pick random unique UK fractional odds for each operator, then sort highest profit ratio FIRST
     const shuffled = [...UK_ODDS_POOL].sort(() => Math.random() - 0.5);
     lastDeals = demoOperators.map((op, idx) => {
       const odd = shuffled[idx % shuffled.length];
@@ -812,83 +785,28 @@
     dealsArea.innerHTML = `
       <div class="card">
         <h3 style="font-size:1rem; margin-bottom:4px;">Best Licensed Deals — ${escapeHtml(venue)} (${escapeHtml(time)})</h3>
-        <p style="font-size:0.82rem; color:var(--text-muted);">UK fractional odds sorted <strong>best payout first</strong>. Clicking Place Bet opens that operator's profile with your bet slip ready.</p>
+        <p style="font-size:0.82rem; color:var(--text-muted);">
+          Click an <strong>operator name</strong> to view their NGA profile, or click <strong>Place Bet →</strong> to go straight to their live website &amp; watch the event.
+        </p>
         <table>
           <thead><tr><th>Rank</th><th>Operator</th><th>UK Odds</th><th>Est. Return (£${stake})</th><th>Action</th></tr></thead>
           <tbody>
             ${lastDeals.map((d, i) => `
               <tr>
                 <td>#${i + 1}</td>
-                <td><strong>${escapeHtml(d.operator)}</strong> ${i === 0 ? '<span class="role-pill role-pill--provider" style="margin:0 0 0 6px;">Best Value</span>' : ''}</td>
+                <td>
+                  <button class="link-btn" style="font-weight:700;" onclick='viewProviderProfile(${JSON.stringify(d.operator)})'>${escapeHtml(d.operator)}</button>
+                  ${i === 0 ? '<span class="role-pill role-pill--provider" style="margin:0 0 0 6px;">Best Value</span>' : ''}
+                </td>
                 <td><strong>${escapeHtml(d.oddsLabel)}</strong></td>
                 <td>£${(stake * d.decimalOdds).toFixed(2)}</td>
-                <td><button class="btn btn-success btn-sm" onclick='viewProviderProfile(${JSON.stringify(d.operator)}, ${JSON.stringify({ catKey, venue, time, operator: d.operator, oddsLabel: d.oddsLabel, decimalOdds: d.decimalOdds, stake })})'>Place Bet →</button></td>
+                <td>
+                  <a class="btn btn-success btn-sm" href="${buildProviderSiteUrl(d.operator, { catKey, venue, time, oddsLabel: d.oddsLabel, decimalOdds: d.decimalOdds, stake })}">Place Bet →</a>
+                </td>
               </tr>`).join('')}
           </tbody>
         </table>
       </div>`;
-  }
-
-  async function confirmBetAndRace(slip) {
-    const { catKey, venue, time, operator, oddsLabel, decimalOdds, stake } = slip;
-    const raceArea = document.getElementById('race-area');
-    if (Number(currentUser.balance) < Number(stake)) {
-      raceArea.innerHTML = `<div class="msg-error">Insufficient test balance (£${Number(currentUser.balance).toFixed(2)}). Top up in <strong>My Account</strong>.</div>`;
-      return;
-    }
-
-    const icon = catKey === 'pony' ? '🐎' : catKey === 'pup' ? '🐕' : catKey === 'esport' ? '🎮' : '⚡';
-    const runners = [
-      { id: 0, name: 'Runner 1 (Your Pick)', pos: 0 },
-      { id: 1, name: 'Runner 2', pos: 0 },
-      { id: 2, name: 'Runner 3', pos: 0 },
-      { id: 3, name: 'Runner 4', pos: 0 }
-    ];
-
-    raceArea.innerHTML = `
-      <div class="card" style="margin-bottom:0;">
-        <h3 style="font-size:1rem;">Virtual Event — ${escapeHtml(venue)} (${escapeHtml(time)}) with ${escapeHtml(operator)} (${escapeHtml(oddsLabel)})</h3>
-        <div class="race-track">
-          <div class="race-finish"></div>
-          ${runners.map(r => `
-            <div class="race-lane">
-              <div class="runner" id="runner-${r.id}" style="left:0%;">${icon}<span class="runner-label">${r.name}</span></div>
-            </div>`).join('')}
-        </div>
-        <div id="race-result" style="font-weight:700; color:var(--text-secondary);">Race in progress...</div>
-      </div>`;
-
-    const interval = setInterval(async () => {
-      let winner = null;
-      runners.forEach(r => {
-        r.pos += Math.random() * 8 + 2;
-        const el = document.getElementById('runner-' + r.id);
-        if (el) el.style.left = Math.min(r.pos, 82) + '%';
-        if (r.pos >= 82 && !winner) winner = r;
-      });
-      if (winner) {
-        clearInterval(interval);
-        const won = winner.id === 0;
-        const payout = won ? Math.round(stake * decimalOdds * 100) / 100 : 0;
-        try {
-          const res = await api('/api/bets', 'POST', {
-            email: currentUser.email, category: categories[catKey].label, venue, time, operator,
-            odds: decimalOdds, oddsLabel, stake, winner: winner.name, result: won ? 'Won' : 'Lost', payout
-          });
-          saveSession(res.user);
-          setHeader(`
-            <span class="balance-chip">£${Number(currentUser.balance).toFixed(2)}</span>
-            <a class="btn btn-header" href="faq.html">FAQ</a>
-            <button class="btn btn-header" onclick="signOut()">Sign Out</button>
-          `);
-          document.getElementById('race-result').innerHTML = won
-            ? `<div class="msg-success">Winner: ${winner.name}! You won <strong>£${payout.toFixed(2)}</strong> at ${escapeHtml(oddsLabel)}. New balance: <strong>£${currentUser.balance.toFixed(2)}</strong>.</div>`
-            : `<div class="msg-error">Winner: ${winner.name}. Better luck next time. New balance: <strong>£${currentUser.balance.toFixed(2)}</strong>.</div>`;
-        } catch (err) {
-          document.getElementById('race-result').innerHTML = `<div class="msg-error">${escapeHtml(err.message)}</div>`;
-        }
-      }
-    }, 120);
   }
 
   function renderCustomerAccount(bets) {
@@ -991,14 +909,14 @@
               <div class="x-avatar">${renderAvatarHtml(currentUser.avatar, (currentUser.name || 'P')[0])}</div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <button class="btn btn-secondary btn-sm" onclick="openEditProfileModal()">Edit Profile</button>
-                <a class="btn btn-primary btn-sm" href="provider-site.html?name=${encodeURIComponent(currentUser.name)}">Preview Fake Website ↗</a>
+                <a class="btn btn-primary btn-sm" href="${buildProviderSiteUrl(currentUser.name)}">Preview Fake Website ↗</a>
               </div>
             </div>
             <div class="x-name">${escapeHtml(currentUser.name)}</div>
             <div class="x-handle">${escapeHtml(currentUser.handle || '@provider')}</div>
             <div class="x-bio">${escapeHtml(currentUser.bio || 'No bio added yet.')}</div>
             <div class="x-meta">
-              <span>🔗 <a href="provider-site.html?name=${encodeURIComponent(currentUser.name)}">${escapeHtml(currentUser.website || 'www.demo-operator.co.uk')}</a></span>
+              <span>🔗 <a href="${buildProviderSiteUrl(currentUser.name)}">${escapeHtml(currentUser.website || 'www.demo-operator.co.uk')}</a></span>
               <span>✅ Verified NGA Provider</span>
             </div>
           </div>
@@ -1100,7 +1018,6 @@
       </div>`;
   }
 
-  // Restore session if returning from FAQ or provider-site.html
   const savedUser = loadSession();
   if (savedUser && savedUser.email) {
     currentUser = savedUser;
