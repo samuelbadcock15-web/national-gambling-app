@@ -553,7 +553,7 @@
           name: acc ? acc.name : name,
           handle: (acc && acc.handle) || '@' + slug,
           bio: (acc && acc.bio) || '',
-          website: (acc && acc.website) || `www.${slug}-demo.co.uk`,
+          website: (acc && acc.website) || '',
           banner: (acc && acc.banner) || '',
           avatar: (acc && acc.avatar) || '',
           emoji: '',
@@ -1015,7 +1015,7 @@
   // =====================================================
   // 2. X-STYLE PROFILE EDITOR MODAL
   // =====================================================
-  function openEditProfileModal() {
+  function openEditProfileModal(focusWebsite = false) {
     pendingBanner = currentUser.banner || '';
     pendingAvatar = currentUser.avatar || '';
     const isProvider = currentUser.role === 'provider';
@@ -1047,12 +1047,16 @@
             <div class="form-group"><label>Display Name</label><input class="form-control" id="prof-name" value="${escapeHtml(currentUser.name)}" required /></div>
             <div class="form-group"><label>Handle</label><input class="form-control" id="prof-handle" value="${escapeHtml(currentUser.handle || '')}" placeholder="@yourhandle" /></div>
             <div class="form-group"><label>Bio</label><textarea class="form-control" id="prof-bio" rows="2" placeholder="Tell people about yourself...">${escapeHtml(currentUser.bio || '')}</textarea></div>
-            ${isProvider ? `<div class="form-group"><label>Fake Website Address</label><input class="form-control" id="prof-website" value="${escapeHtml(currentUser.website || '')}" placeholder="www.yourbrand-demo.co.uk" /></div>` : ''}
+            ${isProvider ? `<div class="form-group"><label>Website Address (optional, cosmetic)</label><input class="form-control" id="prof-website" value="${escapeHtml(currentUser.website || '')}" placeholder="e.g. www.mybettingsite.co.uk" /></div>` : ''}
             <button id="save-profile-btn" class="btn btn-primary btn-block" type="submit">Save Profile</button>
           </form>
         </div>
       </div>
     `;
+
+    if (focusWebsite) {
+      setTimeout(() => document.getElementById('prof-website')?.focus(), 50);
+    }
   }
 
   async function saveProfileChanges(e) {
@@ -1220,8 +1224,10 @@
           <div class="x-bio">${escapeHtml(provider.bio || 'No bio added yet.')}</div>
           <div class="x-meta">
             ${profileSiteUrl
-              ? `<span>🔗 <a href="${profileSiteUrl}" onclick='trackProviderClick(${JSON.stringify(provider.name)}, "profile_link", false)'>${escapeHtml(provider.website)}</a></span>`
-              : ''}
+              ? `<span>🔗 <a href="${profileSiteUrl}" onclick='trackProviderClick(${JSON.stringify(provider.name)}, "profile_link", false)'>${escapeHtml(provider.website || provider.name)}</a></span>`
+              : provider.website
+                ? `<span>🔗 ${escapeHtml(provider.website)}</span>`
+                : ''}
             <span>✅ Verified NGA Prototype Operator</span>
           </div>
         </div>
@@ -1522,7 +1528,7 @@
             <div class="x-bio">${escapeHtml(currentUser.bio || 'No bio added yet. Click Edit Profile to set up your operator profile.')}</div>
             <div class="x-meta">
               ${ownerSiteUrl
-                ? `<span>🔗 <a href="${ownerSiteUrl}" onclick='trackProviderClick(${JSON.stringify(currentUser.name)}, "owner_website", false)'>${escapeHtml(currentUser.website || 'www.demo-operator.co.uk')}</a></span>`
+                ? `<span>🔗 <a href="${ownerSiteUrl}" onclick='trackProviderClick(${JSON.stringify(currentUser.name)}, "owner_website", false)'>${escapeHtml(currentUser.website || currentUser.name)}</a></span>`
                 : currentUser.website
                   ? `<span>🔗 ${escapeHtml(currentUser.website)}</span>`
                   : `<span>🔗 <button type="button" class="link-btn" onclick="openEditProfileModal(true)">Add website</button></span>`}
