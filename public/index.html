@@ -176,10 +176,11 @@
     th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
     th { background: var(--bg-subtle); color: var(--text-secondary); font-weight: 700; font-size: 0.78rem; text-transform: uppercase; }
 
-    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 16px; }
     .stat-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; padding: 15px; box-shadow: var(--shadow); }
     .stat-label { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; }
     .stat-value { font-size: 1.5rem; font-weight: 800; color: var(--navy); }
+    .stat-sub { font-size: 0.78rem; color: var(--text-secondary); margin-top: 3px; }
 
     .venue-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-top: 12px; }
     .venue-card { display: block; padding: 14px; border: 1px solid var(--border); border-radius: 9px; text-decoration: none; color: var(--text-primary); font-weight: 700; background: var(--bg-subtle); }
@@ -225,7 +226,7 @@
   const COOKIE_CONSENT_KEY = 'nga_cookie_consent_v1';
 
   let cookieConsent = 'pending';
-  let memoryData = { accounts: {}, bets: [], feed: [] };
+  let memoryData = { accounts: {}, bets: [], clicks: [], feed: [] };
 
   function readConsentCookie() {
     const match = document.cookie.split('; ').find(row => row.startsWith(COOKIE_CONSENT_KEY + '='));
@@ -357,9 +358,10 @@
     return {
       accounts: {},
       bets: [],
+      clicks: [],
       feed: [
-        { id: 'ad-1', provider: 'NeonSlots UK', time: '2h ago', likes: 432, views: 2100, title: 'Weekend Free Spins', emoji: '🎰', bg: '#0f2942', color: '#ffffff' },
-        { id: 'ad-2', provider: 'PixelPlay Gaming', time: '5h ago', likes: 890, views: 5400, title: 'Premier Odds Boost', emoji: '⚽', bg: '#0f766e', color: '#ffffff' }
+        { id: 'ad-1', provider: 'NeonSlots UK', time: '2h ago', likes: 432, views: 2100, clicks: 168, title: 'Weekend Free Spins', emoji: '🎰', bg: '#0f2942', color: '#ffffff' },
+        { id: 'ad-2', provider: 'PixelPlay Gaming', time: '5h ago', likes: 890, views: 5400, clicks: 412, title: 'Premier Odds Boost', emoji: '⚽', bg: '#0f766e', color: '#ffffff' }
       ]
     };
   }
@@ -432,6 +434,7 @@
 
   function localFallback(url, method, body) {
     const data = getLocalData();
+    if (!Array.isArray(data.clicks)) data.clicks = [];
     if (url === '/api/accounts' && method === 'GET') return { accounts: Object.values(data.accounts || {}) };
     if (url === '/api/register' && method === 'POST') {
       const email = body.email.trim().toLowerCase();
@@ -475,6 +478,10 @@
       user.balance = Math.round((Number(user.balance || 0) + Number(body.amount)) * 100) / 100;
       saveLocalData(data); return { user };
     }
+    if (url === '/api/provider/click' && method === 'POST') {
+      data.clicks.unshift({ id: 'clk-' + Date.now(), operator: body.operator, source: body.source || 'site', bestValue: Boolean(body.bestValue) });
+      saveLocalData(data); return { ok: true };
+    }
     if (url.startsWith('/api/bets/') && method === 'GET') {
       const email = decodeURIComponent(url.replace('/api/bets/', '')).toLowerCase();
       return { bets: data.bets.filter(b => b.email === email) };
@@ -498,7 +505,7 @@
     }
     if (url === '/api/feed' && method === 'GET') return { feed: data.feed };
     if (url === '/api/feed' && method === 'POST') {
-      const item = { ...body, id: 'ad-' + Date.now(), time: 'Just now', likes: 0, views: 1 };
+      const item = { ...body, id: 'ad-' + Date.now(), time: 'Just now', likes: 0, views: 1, clicks: 0 };
       data.feed.unshift(item); saveLocalData(data); return { item, feed: data.feed };
     }
     if (url.startsWith('/api/feed/') && method === 'PUT') {
@@ -513,17 +520,41 @@
       saveLocalData(data); return { item, feed: data.feed };
     }
     if (url.startsWith('/api/provider/stats/')) {
-      const name = decodeURIComponent(url.replace('/api/provider/stats/', ''));
-      const myPosts = data.feed.filter(f => f.provider === name);
+      const nameLower = decodeURIComponent(url.replace('/api/provider/stats/', '')).toLowerCase();
+      const myPosts = data.feed.filter(f => (f.provider || '').toLowerCase() === nameLower);
+      const myViews = myPosts.reduce((s, p) => s + (p.views || 0), 0);
+      const myLikes = myPosts.reduce((s, p) => s + (p.likes || 0), 0);
+      const postClicks = myPosts.reduce((s, p) => s + (p.clicks || 0), 0);
+      const myClicks = data.clicks.filter(c => (c.operator || '').toLowerCase() === nameLower);
+      const outboundClicks = myClicks.length + postClicks;
+      const myBets = data.bets.filter(b => (b.operator || '').toLowerCase() === nameLower);
+      const conversions = myBets.length;
+      const attributedVolume = Math.round(myBets.reduce((s, b) => s + Number(b.stake || 0), 0) * 100) / 100;
+      const estRevShare = Math.round(attributedVolume * 0.08 * 100) / 100;
+      const conversionRate = outboundClicks > 0 ? Math.min(100, Math.round((conversions / outboundClicks) * 1000) / 10) : 0;
+      const feedCtr = myViews > 0 ? Math.min(100, Math.round((postClicks / myViews) * 1000) / 10) : 0;
+      const bestValueShare = myClicks.length > 0 ? Math.round((myClicks.filter(c => c.bestValue).length / myClicks.length) * 100) : 0;
       return {
         postsCount: myPosts.length,
-        totalFeedViews: myPosts.reduce((s, p) => s + (p.views || 0), 0),
-        betsThisMonth: data.bets.length,
-        totalWagered: Math.round(data.bets.reduce((s, b) => s + Number(b.stake || 0), 0) * 100) / 100,
+        totalFeedViews: myViews,
+        totalFeedLikes: myLikes,
+        outboundClicks,
+        conversions,
+        conversionRate,
+        feedCtr,
+        attributedVolume,
+        estRevShare,
+        bestValueShare,
+        rgChecksPassed: 100,
+        excludedBlocks: 0,
         registeredCustomers: Object.values(data.accounts).filter(a => a.role === 'customer').length
       };
     }
     return {};
+  }
+
+  function trackProviderClick(operator, source = 'site', bestValue = false) {
+    api('/api/provider/click', 'POST', { operator, source, bestValue }).catch(() => {});
   }
 
   let currentUser = null;
@@ -631,7 +662,7 @@
         <div class="card">
           <span class="role-pill ${isProvider ? 'role-pill--provider' : 'role-pill--customer'}">${isProvider ? 'Provider Portal' : 'Customer Portal'}</span>
           <h1 class="card-title">${isProvider ? (isRegister ? 'Register as a Provider' : 'Provider Sign In') : (isRegister ? 'Register as a Customer' : 'Customer Sign In')}</h1>
-          <p class="card-subtitle">${isProvider ? 'Manage adverts, customize your X-style profile, and track NGA bet volume.' : 'Compare licensed UK odds, customize your profile, and self-exclude in one place.'}</p>
+          <p class="card-subtitle">${isProvider ? 'Manage adverts, customize your X-style profile, and track NGA referrals.' : 'Compare licensed UK odds, customize your profile, and self-exclude in one place.'}</p>
 
           <div class="auth-tabs">
             <button class="auth-tab ${!isRegister ? 'active' : ''}" onclick="showAuthScreen('${role}','login')">Sign In</button>
@@ -922,7 +953,7 @@
 
     const postsHtml = (provider.posts && provider.posts.length > 0)
       ? provider.posts.map(item => `
-          <div class="feed-card" onclick="window.location.href='${buildProviderSiteUrl(item.provider)}'">
+          <div class="feed-card" onclick='trackProviderClick(${JSON.stringify(item.provider)}, "feed", false); window.location.href=${JSON.stringify(buildProviderSiteUrl(item.provider))}'>
             <div class="feed-header"><strong>${escapeHtml(item.provider)}</strong><span style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(item.time)}</span></div>
             <div class="tile-preview" style="height:110px; background:${item.bg}; color:${item.color};">
               <div style="font-size:1.6rem; margin-bottom:4px;">${item.emoji}</div><div>${escapeHtml(item.title)}</div>
@@ -944,7 +975,7 @@
           <div class="x-handle">${escapeHtml(provider.handle)}</div>
           <div class="x-bio">${escapeHtml(provider.bio || 'No bio added yet.')}</div>
           <div class="x-meta">
-            <span>🔗 <a href="${buildProviderSiteUrl(provider.name)}">${escapeHtml(provider.website)}</a></span>
+            <span>🔗 <a href="${buildProviderSiteUrl(provider.name)}" onclick='trackProviderClick(${JSON.stringify(provider.name)}, "profile_link", false)'>${escapeHtml(provider.website)}</a></span>
             <span>✅ Verified NGA Prototype Operator</span>
           </div>
         </div>
@@ -1072,7 +1103,7 @@
                 <td><button class="link-btn" style="font-weight:700;" onclick='viewProviderProfile(${JSON.stringify(d.operator)})'>${escapeHtml(d.operator)}</button>${i === 0 ? '<span class="role-pill role-pill--provider" style="margin:0 0 0 6px;">Best Value</span>' : ''}</td>
                 <td>${escapeHtml(d.marketLabel)}</td>
                 <td><strong>${escapeHtml(d.oddsLabel)}</strong></td>
-                <td><a class="btn btn-success btn-sm" href="${buildProviderSiteUrl(d.operator, { catKey, venue, time, marketLabel: d.marketLabel, oddsLabel: d.oddsLabel, decimalOdds: d.decimalOdds, stake })}">Place Bet →</a></td>
+                <td><a class="btn btn-success btn-sm" href="${buildProviderSiteUrl(d.operator, { catKey, venue, time, marketLabel: d.marketLabel, oddsLabel: d.oddsLabel, decimalOdds: d.decimalOdds, stake })}" onclick='trackProviderClick(${JSON.stringify(d.operator)}, "deals_table", ${i === 0})'>Place Bet →</a></td>
               </tr>`).join('')}
           </tbody>
         </table>
@@ -1142,7 +1173,7 @@
   }
 
   // =====================================================
-  // 6. PROVIDER PORTAL (CLEAN X-STYLE 3-COLUMN LAYOUT)
+  // 6. PROVIDER PORTAL (OPERATOR-FOCUSED STATS)
   // =====================================================
   async function showProviderDashboard(tab = 'profile') {
     activeProviderTab = tab;
@@ -1179,21 +1210,50 @@
         <div class="card" style="margin-bottom:14px;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
             <div>
-              <h1 class="card-title">Stats &amp; Revenue</h1>
-              <p style="font-size:0.86rem; color:var(--text-muted);">Operator: <strong>${escapeHtml(currentUser.name)}</strong></p>
+              <h1 class="card-title">Partner Attribution &amp; Stats</h1>
+              <p style="font-size:0.86rem; color:var(--text-muted);">Operator: <strong>${escapeHtml(currentUser.name)}</strong> &nbsp;•&nbsp; Network reach: <strong>${stats.registeredCustomers}</strong> test customers</p>
             </div>
             <button class="btn btn-secondary btn-sm" onclick="showProviderDashboard('profile')">← Back to Profile</button>
           </div>
         </div>
         <div class="stats-grid">
-          <div class="stat-card"><div class="stat-label">Bets This Month</div><div class="stat-value">${stats.betsThisMonth}</div></div>
-          <div class="stat-card"><div class="stat-label">Total Wagered (Test)</div><div class="stat-value">£${Number(stats.totalWagered).toFixed(2)}</div></div>
-          <div class="stat-card"><div class="stat-label">Adverts Posted</div><div class="stat-value">${stats.postsCount}</div></div>
-          <div class="stat-card"><div class="stat-label">Feed Views</div><div class="stat-value">${stats.totalFeedViews}</div></div>
+          <div class="stat-card">
+            <div class="stat-label">Outbound Clicks</div>
+            <div class="stat-value">${stats.outboundClicks}</div>
+            <div class="stat-sub">NGA → your site &amp; slips</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Conversions</div>
+            <div class="stat-value">${stats.conversions}</div>
+            <div class="stat-sub">${stats.conversionRate}% click-to-slip rate</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Attributed Handle</div>
+            <div class="stat-value">£${Number(stats.attributedVolume).toFixed(2)}</div>
+            <div class="stat-sub">Test stake routed via NGA</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Est. RevShare (8%)</div>
+            <div class="stat-value">£${Number(stats.estRevShare).toFixed(2)}</div>
+            <div class="stat-sub">Simulated referral fee</div>
+          </div>
         </div>
-        <div class="card" style="margin-bottom:0;">
-          <h2 style="font-size:1.05rem; margin-bottom:6px;">Network Snapshot</h2>
-          <p style="font-size:0.9rem; color:var(--text-secondary);">Registered test customers on the network: <strong>${stats.registeredCustomers}</strong>.</p>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">Feed CTR</div>
+            <div class="stat-value">${stats.feedCtr}%</div>
+            <div class="stat-sub">${stats.totalFeedViews} views • ${stats.postsCount} ads</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Best-Value Share</div>
+            <div class="stat-value">${stats.bestValueShare}%</div>
+            <div class="stat-sub">#1 ranked deal clicks</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Safer-Play Pulse</div>
+            <div class="stat-value">${stats.rgChecksPassed}%</div>
+            <div class="stat-sub">${stats.excludedBlocks} exclusion blocks</div>
+          </div>
         </div>`;
     } else {
       centerHtml = `
@@ -1208,7 +1268,7 @@
             <div class="x-handle">${escapeHtml(currentUser.handle || '@provider')}</div>
             <div class="x-bio">${escapeHtml(currentUser.bio || 'No bio added yet. Click Edit Profile to set up your operator profile.')}</div>
             <div class="x-meta">
-              <span>🔗 <a href="${buildProviderSiteUrl(currentUser.name)}">${escapeHtml(currentUser.website || 'www.demo-operator.co.uk')}</a></span>
+              <span>🔗 <a href="${buildProviderSiteUrl(currentUser.name)}" onclick='trackProviderClick(${JSON.stringify(currentUser.name)}, "owner_website", false)'>${escapeHtml(currentUser.website || 'www.demo-operator.co.uk')}</a></span>
               <span>✅ Verified NGA Provider</span>
             </div>
           </div>
@@ -1220,7 +1280,7 @@
           ${myPosts.length === 0
             ? `<p style="color:var(--text-muted); font-size:0.88rem; margin-top:10px;">No adverts posted yet. Click <strong>Post</strong> on the left to publish one to the feed.</p>`
             : myPosts.map(item => `
-                <div class="feed-card" onclick="window.location.href='${buildProviderSiteUrl(item.provider)}'">
+                <div class="feed-card" onclick='trackProviderClick(${JSON.stringify(item.provider)}, "owner_ad", false); window.location.href=${JSON.stringify(buildProviderSiteUrl(item.provider))}'>
                   <div class="feed-header">
                     <strong>${escapeHtml(item.provider)}</strong>
                     <div style="display:flex; align-items:center; gap:8px;">
@@ -1245,17 +1305,17 @@
         </aside>
         <section>${centerHtml}</section>
         <aside class="x-right-rail">
-          <div class="rail-card rail-card--clickable" onclick="showProviderDashboard('stats')" title="Open Stats &amp; Revenue">
+          <div class="rail-card rail-card--clickable" onclick="showProviderDashboard('stats')" title="Open Partner Attribution &amp; Stats">
             <h3>Operator Snapshot</h3>
             <p style="color:var(--text-secondary); margin-bottom:10px;"><strong>${escapeHtml(currentUser.name)}</strong></p>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
               <div style="background:var(--bg-subtle); padding:8px; border-radius:8px;">
-                <div style="font-size:0.7rem; color:var(--text-muted); font-weight:700;">BETS / MO</div>
-                <div style="font-weight:800;">${stats.betsThisMonth}</div>
+                <div style="font-size:0.7rem; color:var(--text-muted); font-weight:700;">CLICKS</div>
+                <div style="font-weight:800;">${stats.outboundClicks}</div>
               </div>
               <div style="background:var(--bg-subtle); padding:8px; border-radius:8px;">
-                <div style="font-size:0.7rem; color:var(--text-muted); font-weight:700;">WAGERED</div>
-                <div style="font-weight:800;">£${Number(stats.totalWagered).toFixed(0)}</div>
+                <div style="font-size:0.7rem; color:var(--text-muted); font-weight:700;">CONV. %</div>
+                <div style="font-weight:800;">${stats.conversionRate}%</div>
               </div>
             </div>
             <span style="color:var(--blue); font-size:0.82rem; font-weight:700;">View Stats &amp; Revenue →</span>
