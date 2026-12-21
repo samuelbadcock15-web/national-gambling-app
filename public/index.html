@@ -503,7 +503,7 @@
         licenceRef: body.licenceRef || '',
         balance: body.role === 'customer' ? 25.00 : 0,
         handle: '@' + slug, bio: '',
-        website: body.role === 'provider' ? `www.${slug}-demo.co.uk` : '',
+        website: '',
         banner: '', avatar: ''
       };
       data.accounts[email] = user; saveLocalData(data); return { user };
@@ -1523,7 +1523,9 @@
             <div class="x-meta">
               ${ownerSiteUrl
                 ? `<span>🔗 <a href="${ownerSiteUrl}" onclick='trackProviderClick(${JSON.stringify(currentUser.name)}, "owner_website", false)'>${escapeHtml(currentUser.website || 'www.demo-operator.co.uk')}</a></span>`
-                : ''}
+                : currentUser.website
+                  ? `<span>🔗 ${escapeHtml(currentUser.website)}</span>`
+                  : `<span>🔗 <button type="button" class="link-btn" onclick="openEditProfileModal(true)">Add website</button></span>`}
               <span>✅ Verified NGA Provider</span>
             </div>
           </div>
