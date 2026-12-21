@@ -171,7 +171,9 @@ function buildProviderProfile(data, name) {
     name: profileName,
     handle: (registered && registered.handle) || meta.handle || slugifyHandle(profileName),
     bio: (registered && registered.bio) || meta.bio || '',
-    website: (registered && registered.website) || meta.website || `www.${safeSlug}-demo.co.uk`,
+    website: (registered && registered.website) || meta.website || '',
+    verificationStatus: registered ? (registered.verificationStatus || 'verified') : 'verified',
+    verificationRef: registered ? (registered.verificationRef || '') : '',
     banner: (registered && registered.banner) || meta.banner || '',
     avatar: (registered && registered.avatar) || meta.avatar || '',
     accent: meta.accent || '#0b5ed7',
@@ -190,7 +192,7 @@ app.post('/api/reset', (req, res) => {
 
 // --- AUTH ---
 app.post('/api/register', (req, res) => {
-  const { name, email, password, role, companyNumber, licenceRef } = req.body || {};
+  const { name, email, password, role, companyNumber, licenceRef, verificationRef } = req.body || {};
   const cleanEmail = (email || '').trim().toLowerCase();
   if (!name || !cleanEmail || !password || !role) {
     return res.status(400).json({ error: 'All fields are required.' });
@@ -200,7 +202,6 @@ app.post('/api/register', (req, res) => {
     return res.status(409).json({ error: 'A test account with that email already exists.' });
   }
   const cleanName = name.trim();
-  const safeSlug = cleanName.toLowerCase().replace(/[^a-z0-9]/g, '') || 'demo';
   const resolvedRole = role === 'provider' ? 'provider' : 'customer';
   const user = {
     name: cleanName,
@@ -209,6 +210,8 @@ app.post('/api/register', (req, res) => {
     role: resolvedRole,
     companyNumber: resolvedRole === 'provider' ? String(companyNumber || '').trim() : '',
     licenceRef: resolvedRole === 'provider' ? String(licenceRef || '').trim() : '',
+    verificationStatus: resolvedRole === 'provider' ? 'pending_verification' : 'verified',
+    verificationRef: resolvedRole === 'provider' ? (String(verificationRef || '').trim() || ('UKGC-' + Math.floor(100000 + Math.random() * 900000))) : '',
     balance: resolvedRole === 'customer' ? 25.00 : 0,
     handle: slugifyHandle(cleanName),
     bio: '',
@@ -218,6 +221,20 @@ app.post('/api/register', (req, res) => {
     createdAt: new Date().toISOString()
   };
   data.accounts[cleanEmail] = user;
+  writeData(data);
+  res.json({ user });
+});
+
+app.post('/api/provider/verify-demo', (req, res) => {
+  const { email } = req.body || {};
+  const cleanEmail = (email || '').trim().toLowerCase();
+  const data = readData();
+  const user = data.accounts[cleanEmail];
+  if (!user) return res.status(404).json({ error: 'Account not found.' });
+  user.verificationStatus = 'verified';
+  if (!user.verificationRef) {
+    user.verificationRef = 'UKGC-' + Math.floor(100000 + Math.random() * 900000);
+  }
   writeData(data);
   res.json({ user });
 });
@@ -244,7 +261,8 @@ app.get('/api/accounts', (req, res) => {
     password: u.password,
     role: u.role,
     companyNumber: u.companyNumber || '',
-    licenceRef: u.licenceRef || ''
+    licenceRef: u.licenceRef || '',
+    verificationStatus: u.verificationStatus || 'verified'
   }));
   res.json({ accounts });
 });
@@ -280,6 +298,8 @@ app.put('/api/profile', (req, res) => {
       role: resolvedRole,
       companyNumber: '',
       licenceRef: '',
+      verificationStatus: resolvedRole === 'provider' ? 'pending_verification' : 'verified',
+      verificationRef: '',
       balance: resolvedRole === 'provider' ? 0 : 25.00,
       handle: handle || slugifyHandle(fallbackName),
       bio: '',
@@ -384,11 +404,20 @@ app.get('/api/feed', (req, res) => {
 });
 
 app.post('/api/feed', (req, res) => {
-  const { provider, title, emoji, bg, color } = req.body || {};
+  const { provider, email, title, emoji, bg, color } = req.body || {};
   if (!provider || !title) {
     return res.status(400).json({ error: 'Provider and title are required.' });
   }
   const data = readData();
+  const account =
+    (email && data.accounts[String(email).trim().toLowerCase()]) ||
+    Object.values(data.accounts || {}).find(
+      (a) => a.role === 'provider' && a.name.toLowerCase() === String(provider).trim().toLowerCase()
+    );
+  if (account && account.verificationStatus && account.verificationStatus !== 'verified') {
+    return res.status(403).json({ error: 'Waiting verification: regulator approval is still pending.' });
+  }
+
   const item = {
     id: 'ad-' + Date.now(),
     provider,
