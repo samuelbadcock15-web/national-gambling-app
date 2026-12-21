@@ -6,13 +6,85 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const DATA_FILE = path.join(__dirname, 'data.json');
 
-app.use(express.json());
+app.use(express.json({ limit: '5mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Default seed data
 const defaultData = {
-  accounts: {}, // email -> { name, email, password, role, balance, createdAt }
-  bets: [],     // { id, email, category, venue, time, operator, odds, stake, winner, result, createdAt }
+  accounts: {}, // email -> { name, email, password, role, balance, bio, website, banner, avatar, createdAt }
+  bets: [],     // { id, email, category, venue, time, operator, odds, oddsLabel, stake, winner, result, payout, createdAt }
+  providersMeta: {
+    'Albion Gaming': {
+      name: 'Albion Gaming',
+      handle: '@albiongaming',
+      bio: 'UK-licensed racing & sports betting prototype operator. Best-odds guarantee on all virtual UK race meetings.',
+      website: 'www.albiongaming-demo.co.uk',
+      banner: 'linear-gradient(135deg, #0f2942 0%, #1d4ed8 100%)',
+      avatar: '',
+      accent: '#1d4ed8',
+      emoji: '🏇'
+    },
+    'Crown Play': {
+      name: 'Crown Play',
+      handle: '@crownplayuk',
+      bio: 'Competitive fractional odds across horse racing, greyhounds, and weekend football accumulators.',
+      website: 'www.crownplay-demo.co.uk',
+      banner: 'linear-gradient(135deg, #4c1d95 0%, #7c3aed 100%)',
+      avatar: '',
+      accent: '#7c3aed',
+      emoji: '👑'
+    },
+    'Metro Bet': {
+      name: 'Metro Bet',
+      handle: '@metrobet',
+      bio: 'Fast markets, live race cards, and instant test payouts on the National Gambling App network.',
+      website: 'www.metrobet-demo.co.uk',
+      banner: 'linear-gradient(135deg, #0f766e 0%, #0d9488 100%)',
+      avatar: '',
+      accent: '#0f766e',
+      emoji: '⚡'
+    },
+    'Neon Odds': {
+      name: 'Neon Odds',
+      handle: '@neonodds',
+      bio: 'Modern odds comparison partner featuring daily boosts on eSports, football, and UK tracks.',
+      website: 'www.neonodds-demo.co.uk',
+      banner: 'linear-gradient(135deg, #1e293b 0%, #0284c7 100%)',
+      avatar: '',
+      accent: '#0284c7',
+      emoji: '🎯'
+    },
+    'NorthStar Bet': {
+      name: 'NorthStar Bet',
+      handle: '@northstarbet',
+      bio: 'Northern UK racing specialist covering Newcastle, York, Sheffield, and Cheltenham.',
+      website: 'www.northstarbet-demo.co.uk',
+      banner: 'linear-gradient(135deg, #7c2d12 0%, #ea580c 100%)',
+      avatar: '',
+      accent: '#ea580c',
+      emoji: '⭐'
+    },
+    'NeonSlots UK': {
+      name: 'NeonSlots UK',
+      handle: '@neonslotsuk',
+      bio: 'Verified NGA feed partner offering weekend promotions and slots demos.',
+      website: 'www.neonslots-demo.co.uk',
+      banner: 'linear-gradient(135deg, #0f2942 0%, #0b5ed7 100%)',
+      avatar: '',
+      accent: '#0b5ed7',
+      emoji: '🎰'
+    },
+    'PixelPlay Gaming': {
+      name: 'PixelPlay Gaming',
+      handle: '@pixelplaygaming',
+      bio: 'Premier odds boosts and interactive sportsbook prototype.',
+      website: 'www.pixelplay-demo.co.uk',
+      banner: 'linear-gradient(135deg, #064e3b 0%, #0f766e 100%)',
+      avatar: '',
+      accent: '#0f766e',
+      emoji: '⚽'
+    }
+  },
   feed: [
     {
       id: 'ad-1',
@@ -47,7 +119,9 @@ function readData() {
     return JSON.parse(JSON.stringify(defaultData));
   }
   try {
-    return JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+    const parsed = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+    if (!parsed.providersMeta) parsed.providersMeta = defaultData.providersMeta;
+    return parsed;
   } catch (err) {
     return JSON.parse(JSON.stringify(defaultData));
   }
@@ -55,6 +129,33 @@ function readData() {
 
 function writeData(data) {
   fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2));
+}
+
+function slugifyHandle(name) {
+  return '@' + String(name || 'user').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 18);
+}
+
+function buildProviderProfile(data, name) {
+  const registered = Object.values(data.accounts || {}).find(
+    (a) => a.role === 'provider' && a.name.toLowerCase() === name.toLowerCase()
+  );
+  const meta = data.providersMeta[name] || {};
+  const profileName = registered ? registered.name : (meta.name || name);
+  const safeSlug = profileName.toLowerCase().replace(/[^a-z0-9]/g, '') || 'provider';
+  const posts = (data.feed || []).filter((f) => f.provider.toLowerCase() === profileName.toLowerCase());
+
+  return {
+    name: profileName,
+    handle: (registered && registered.handle) || meta.handle || slugifyHandle(profileName),
+    bio: (registered && registered.bio) || meta.bio || `${profileName} is a verified prototype operator inside the National Gambling App.`,
+    website: (registered && registered.website) || meta.website || `www.${safeSlug}-demo.co.uk`,
+    banner: (registered && registered.banner) || meta.banner || 'linear-gradient(135deg, #0f2942 0%, #0b5ed7 100%)',
+    avatar: (registered && registered.avatar) || meta.avatar || '',
+    accent: meta.accent || '#0b5ed7',
+    emoji: meta.emoji || '🏛️',
+    joined: registered ? registered.createdAt : '2026-08-01T00:00:00.000Z',
+    posts
+  };
 }
 
 // --- AUTH ---
@@ -68,12 +169,21 @@ app.post('/api/register', (req, res) => {
   if (data.accounts[cleanEmail]) {
     return res.status(409).json({ error: 'A test account with that email already exists.' });
   }
+  const cleanName = name.trim();
+  const safeSlug = cleanName.toLowerCase().replace(/[^a-z0-9]/g, '') || 'demo';
   const user = {
-    name: name.trim(),
+    name: cleanName,
     email: cleanEmail,
     password,
     role: role === 'provider' ? 'provider' : 'customer',
-    balance: role === 'customer' ? 25.00 : 0, // Starting test credit
+    balance: role === 'customer' ? 25.00 : 0,
+    handle: slugifyHandle(cleanName),
+    bio: role === 'provider'
+      ? `${cleanName} — licensed UK prototype operator on the NGA network.`
+      : 'Testing the National Gambling App prototype.',
+    website: role === 'provider' ? `www.${safeSlug}-demo.co.uk` : '',
+    banner: '',
+    avatar: '',
     createdAt: new Date().toISOString()
   };
   data.accounts[cleanEmail] = user;
@@ -107,7 +217,7 @@ app.get('/api/accounts', (req, res) => {
   res.json({ accounts });
 });
 
-// --- CUSTOMER ACCOUNT ---
+// --- ACCOUNT & PROFILE ---
 app.put('/api/account', (req, res) => {
   const { currentEmail, name, newPassword } = req.body || {};
   const data = readData();
@@ -116,6 +226,23 @@ app.put('/api/account', (req, res) => {
 
   if (name && name.trim()) user.name = name.trim();
   if (newPassword && newPassword.trim()) user.password = newPassword.trim();
+  writeData(data);
+  res.json({ user });
+});
+
+app.put('/api/profile', (req, res) => {
+  const { email, name, handle, bio, website, banner, avatar } = req.body || {};
+  const data = readData();
+  const user = data.accounts[(email || '').toLowerCase()];
+  if (!user) return res.status(404).json({ error: 'Account not found.' });
+
+  if (name && name.trim()) user.name = name.trim();
+  if (typeof handle === 'string') user.handle = handle.trim() || slugifyHandle(user.name);
+  if (typeof bio === 'string') user.bio = bio.trim();
+  if (typeof website === 'string') user.website = website.trim();
+  if (typeof banner === 'string') user.banner = banner;
+  if (typeof avatar === 'string') user.avatar = avatar;
+
   writeData(data);
   res.json({ user });
 });
@@ -143,7 +270,7 @@ app.get('/api/bets/:email', (req, res) => {
 });
 
 app.post('/api/bets', (req, res) => {
-  const { email, category, venue, time, operator, odds, stake, winner, result, payout } = req.body || {};
+  const { email, category, venue, time, operator, odds, oddsLabel, stake, winner, result, payout } = req.body || {};
   const numStake = Number(stake);
   const data = readData();
   const user = data.accounts[(email || '').toLowerCase()];
@@ -160,6 +287,7 @@ app.post('/api/bets', (req, res) => {
     time,
     operator,
     odds,
+    oddsLabel: oddsLabel || `${odds}x`,
     stake: numStake,
     winner,
     result,
@@ -171,7 +299,13 @@ app.post('/api/bets', (req, res) => {
   res.json({ bet, user });
 });
 
-// --- PROVIDER FEED & STATS ---
+// --- PROVIDER PROFILES, FEED & STATS ---
+app.get('/api/providers/:name', (req, res) => {
+  const data = readData();
+  const profile = buildProviderProfile(data, decodeURIComponent(req.params.name));
+  res.json({ provider: profile });
+});
+
 app.get('/api/feed', (req, res) => {
   const data = readData();
   res.json({ feed: data.feed });
