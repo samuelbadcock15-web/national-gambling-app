@@ -55,6 +55,7 @@
     .btn-danger:hover { background: #991b1b; }
     .btn-sm { padding: 6px 11px; font-size: 0.8rem; }
     .btn-block { width: 100%; }
+    .btn:disabled { opacity: 0.65; cursor: not-allowed; }
     .link-btn { background: none; border: none; color: var(--blue); font-weight: 600; font-size: inherit; cursor: pointer; text-decoration: underline; padding: 0; font-family: inherit; }
 
     main { max-width: 980px; margin: 24px auto 60px; padding: 0 16px; }
@@ -270,7 +271,9 @@
       ]
     };
   }
-  function saveLocalData(d) { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); }
+  function saveLocalData(d) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); } catch (e) {}
+  }
 
   function mirrorAccountToLocal(user) {
     if (!user || !user.email) return;
@@ -285,10 +288,10 @@
   function saveSession(user) {
     currentUser = user;
     if (user) {
-      localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+      try { localStorage.setItem(SESSION_KEY, JSON.stringify(user)); } catch (e) {}
       mirrorAccountToLocal(user);
     } else {
-      localStorage.removeItem(SESSION_KEY);
+      try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
     }
   }
 
@@ -307,7 +310,7 @@
       const text = await res.text();
       let json;
       try { json = JSON.parse(text); } catch { return localFallback(url, method, body); }
-      if (!res.ok) throw new Error(json.error || 'Request failed');
+      if (!res.ok) throw new Error(json.error || `Request failed (${res.status})`);
       return json;
     } catch (err) {
       if (err instanceof TypeError) return localFallback(url, method, body);
@@ -440,23 +443,48 @@
     return `<span style="font-size:0.72rem; font-weight:700; color:#475569;">NO PIC</span>`;
   }
 
-  function readImageFile(input, target) {
+  function compressImageFile(file, maxW, maxH, quality = 0.8) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          let { width, height } = img;
+          const scale = Math.min(1, maxW / width, maxH / height);
+          width = Math.max(1, Math.round(width * scale));
+          height = Math.max(1, Math.round(height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = () => resolve(reader.result);
+        img.src = reader.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function readImageFile(input, target) {
     const file = input.files && input.files[0];
     if (!file) return;
-    if (file.size > 2.5 * 1024 * 1024) return alert('Please pick an image smaller than 2.5 MB.');
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (target === 'banner') {
-        pendingBanner = reader.result;
-        const preview = document.getElementById('edit-banner-preview');
-        if (preview) preview.style.cssText = `height:105px; ${renderBannerStyle(pendingBanner)}`;
-      } else {
-        pendingAvatar = reader.result;
-        const preview = document.getElementById('edit-avatar-preview');
-        if (preview) preview.innerHTML = renderAvatarHtml(pendingAvatar);
-      }
-    };
-    reader.readAsDataURL(file);
+    if (file.size > 6 * 1024 * 1024) return alert('Please pick an image smaller than 6 MB.');
+    const dataUrl = target === 'banner'
+      ? await compressImageFile(file, 1200, 400, 0.8)
+      : await compressImageFile(file, 360, 360, 0.82);
+
+    if (target === 'banner') {
+      pendingBanner = dataUrl;
+      const preview = document.getElementById('edit-banner-preview');
+      if (preview) preview.style.cssText = `height:125px; cursor:pointer; display:flex; align-items:flex-start; justify-content:flex-end; padding:10px; ${renderBannerStyle(pendingBanner)}`;
+    } else {
+      pendingAvatar = dataUrl;
+      const preview = document.getElementById('edit-avatar-preview');
+      if (preview) preview.innerHTML = renderAvatarHtml(pendingAvatar);
+    }
   }
 
   function buildProviderSiteUrl(operator, slip = null) {
@@ -626,6 +654,7 @@
             <h2 style="font-size:1.12rem; font-weight:800;">Edit Profile</h2>
             <button class="modal-close" type="button" onclick="closeModal()">&times;</button>
           </div>
+          <div id="profile-modal-error"></div>
           <div class="x-profile-card" style="margin-bottom:14px;">
             <div
               class="x-banner"
@@ -658,7 +687,7 @@
             <div class="form-group"><label>Handle</label><input class="form-control" id="prof-handle" value="${escapeHtml(currentUser.handle || '')}" placeholder="@yourhandle" /></div>
             <div class="form-group"><label>Bio</label><textarea class="form-control" id="prof-bio" rows="2" placeholder="Tell people about yourself...">${escapeHtml(currentUser.bio || '')}</textarea></div>
             ${isProvider ? `<div class="form-group"><label>Fake Website Address</label><input class="form-control" id="prof-website" value="${escapeHtml(currentUser.website || '')}" placeholder="www.yourbrand-demo.co.uk" /></div>` : ''}
-            <button class="btn btn-primary btn-block" type="submit">Save Profile</button>
+            <button id="save-profile-btn" class="btn btn-primary btn-block" type="submit">Save Profile</button>
           </form>
         </div>
       </div>
@@ -667,6 +696,11 @@
 
   async function saveProfileChanges(e) {
     e.preventDefault();
+    const btn = document.getElementById('save-profile-btn');
+    const errBox = document.getElementById('profile-modal-error');
+    if (errBox) errBox.innerHTML = '';
+    if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+
     const payload = {
       email: currentUser.email,
       name: document.getElementById('prof-name').value.trim(),
@@ -676,11 +710,27 @@
       banner: pendingBanner,
       avatar: pendingAvatar
     };
-    const res = await api('/api/profile', 'PUT', payload);
-    saveSession({ ...currentUser, ...res.user, banner: pendingBanner, avatar: pendingAvatar });
-    closeModal();
-    if (currentUser.role === 'provider') showProviderDashboard('profile');
-    else showCustomerDashboard('bet');
+
+    try {
+      const res = await api('/api/profile', 'PUT', payload);
+      saveSession({ ...currentUser, ...res.user, banner: pendingBanner, avatar: pendingAvatar });
+      closeModal();
+      if (currentUser.role === 'provider') showProviderDashboard('profile');
+      else showCustomerDashboard('bet');
+    } catch (err) {
+      // Save locally so the user's changes aren't lost if the server rejects or is mid-deploy
+      saveSession({ ...currentUser, ...payload });
+      if (errBox) {
+        errBox.innerHTML = `<div class="msg-error">Server save failed (${escapeHtml(err.message)}). Saved in this browser instead.</div>`;
+      }
+      setTimeout(() => {
+        closeModal();
+        if (currentUser.role === 'provider') showProviderDashboard('profile');
+        else showCustomerDashboard('bet');
+      }, 900);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = 'Save Profile'; }
+    }
   }
 
   // =====================================================
