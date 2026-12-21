@@ -19,70 +19,70 @@ const defaultData = {
       handle: '@albiongaming',
       bio: 'UK-licensed racing & sports betting prototype operator. Best-odds guarantee on all virtual UK race meetings.',
       website: 'www.albiongaming-demo.co.uk',
-      banner: 'linear-gradient(135deg, #0f2942 0%, #1d4ed8 100%)',
+      banner: '',
       avatar: '',
       accent: '#1d4ed8',
-      emoji: '🏇'
+      emoji: ''
     },
     'Crown Play': {
       name: 'Crown Play',
       handle: '@crownplayuk',
       bio: 'Competitive fractional odds across horse racing, greyhounds, and weekend football accumulators.',
       website: 'www.crownplay-demo.co.uk',
-      banner: 'linear-gradient(135deg, #4c1d95 0%, #7c3aed 100%)',
+      banner: '',
       avatar: '',
       accent: '#7c3aed',
-      emoji: '👑'
+      emoji: ''
     },
     'Metro Bet': {
       name: 'Metro Bet',
       handle: '@metrobet',
       bio: 'Fast markets, live race cards, and instant test payouts on the National Gambling App network.',
       website: 'www.metrobet-demo.co.uk',
-      banner: 'linear-gradient(135deg, #0f766e 0%, #0d9488 100%)',
+      banner: '',
       avatar: '',
       accent: '#0f766e',
-      emoji: '⚡'
+      emoji: ''
     },
     'Neon Odds': {
       name: 'Neon Odds',
       handle: '@neonodds',
       bio: 'Modern odds comparison partner featuring daily boosts on eSports, football, and UK tracks.',
       website: 'www.neonodds-demo.co.uk',
-      banner: 'linear-gradient(135deg, #1e293b 0%, #0284c7 100%)',
+      banner: '',
       avatar: '',
       accent: '#0284c7',
-      emoji: '🎯'
+      emoji: ''
     },
     'NorthStar Bet': {
       name: 'NorthStar Bet',
       handle: '@northstarbet',
       bio: 'Northern UK racing specialist covering Newcastle, York, Sheffield, and Cheltenham.',
       website: 'www.northstarbet-demo.co.uk',
-      banner: 'linear-gradient(135deg, #7c2d12 0%, #ea580c 100%)',
+      banner: '',
       avatar: '',
       accent: '#ea580c',
-      emoji: '⭐'
+      emoji: ''
     },
     'NeonSlots UK': {
       name: 'NeonSlots UK',
       handle: '@neonslotsuk',
       bio: 'Verified NGA feed partner offering weekend promotions and slots demos.',
       website: 'www.neonslots-demo.co.uk',
-      banner: 'linear-gradient(135deg, #0f2942 0%, #0b5ed7 100%)',
+      banner: '',
       avatar: '',
       accent: '#0b5ed7',
-      emoji: '🎰'
+      emoji: ''
     },
     'PixelPlay Gaming': {
       name: 'PixelPlay Gaming',
       handle: '@pixelplaygaming',
       bio: 'Premier odds boosts and interactive sportsbook prototype.',
       website: 'www.pixelplay-demo.co.uk',
-      banner: 'linear-gradient(135deg, #064e3b 0%, #0f766e 100%)',
+      banner: '',
       avatar: '',
       accent: '#0f766e',
-      emoji: '⚽'
+      emoji: ''
     }
   },
   feed: [
@@ -147,12 +147,12 @@ function buildProviderProfile(data, name) {
   return {
     name: profileName,
     handle: (registered && registered.handle) || meta.handle || slugifyHandle(profileName),
-    bio: (registered && registered.bio) || meta.bio || `${profileName} is a verified prototype operator inside the National Gambling App.`,
+    bio: (registered && registered.bio) || meta.bio || '',
     website: (registered && registered.website) || meta.website || `www.${safeSlug}-demo.co.uk`,
-    banner: (registered && registered.banner) || meta.banner || 'linear-gradient(135deg, #0f2942 0%, #0b5ed7 100%)',
+    banner: (registered && registered.banner) || meta.banner || '',
     avatar: (registered && registered.avatar) || meta.avatar || '',
     accent: meta.accent || '#0b5ed7',
-    emoji: meta.emoji || '🏛️',
+    emoji: meta.emoji || '',
     joined: registered ? registered.createdAt : '2026-08-01T00:00:00.000Z',
     posts
   };
@@ -178,12 +178,10 @@ app.post('/api/register', (req, res) => {
     role: role === 'provider' ? 'provider' : 'customer',
     balance: role === 'customer' ? 25.00 : 0,
     handle: slugifyHandle(cleanName),
-    bio: role === 'provider'
-      ? `${cleanName} — licensed UK prototype operator on the NGA network.`
-      : 'Testing the National Gambling App prototype.',
+    bio: '',
     website: role === 'provider' ? `www.${safeSlug}-demo.co.uk` : '',
-    banner: '',
-    avatar: '',
+    banner: '', // Starts as blank grey placeholder box
+    avatar: '', // Starts as blank grey placeholder box
     createdAt: new Date().toISOString()
   };
   data.accounts[cleanEmail] = user;
