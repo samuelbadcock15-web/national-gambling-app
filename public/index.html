@@ -75,6 +75,9 @@
     .role-pill--provider { background: var(--emerald-bg); color: var(--emerald); }
     .role-pill--pending { background: var(--amber-bg); color: #92400e; border: 1px solid var(--amber-border); }
 
+    .nga-id-row { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; background: #eff6ff; border: 1px solid #bfdbfe; color: var(--navy); padding: 6px 12px; border-radius: 8px; font-size: 0.84rem; margin-bottom: 10px; }
+    .nga-id-code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-weight: 800; letter-spacing: 0.04em; color: var(--blue); }
+
     .card-title { font-size: 1.4rem; font-weight: 800; color: var(--text-primary); margin-bottom: 4px; }
     .card-subtitle { font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 18px; }
 
@@ -232,6 +235,34 @@
 
   function isProviderPending(user) {
     return Boolean(user && user.role === 'provider' && user.verificationStatus === 'pending_verification');
+  }
+
+  function generateLocalNgaId(accountsObj) {
+    const existing = new Set(
+      Object.values(accountsObj || {})
+        .map(u => String(u.ngaCustomerId || '').toUpperCase())
+        .filter(Boolean)
+    );
+    let candidate;
+    do {
+      candidate = 'NGA-' + Math.floor(100000 + Math.random() * 900000);
+    } while (existing.has(candidate));
+    return candidate;
+  }
+
+  function copyNgaId(id, btn) {
+    if (!id) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(id).then(() => {
+        if (btn) {
+          const old = btn.textContent;
+          btn.textContent = 'Copied!';
+          setTimeout(() => { btn.textContent = old; }, 1400);
+        }
+      }).catch(() => {});
+    } else {
+      window.prompt('Copy your NGA Customer Number:', id);
+    }
   }
 
   function readConsentCookie() {
@@ -505,6 +536,7 @@
       const slug = cleanName.toLowerCase().replace(/[^a-z0-9]/g, '') || 'demo';
       const user = {
         name: cleanName, email, password: body.password, role: body.role,
+        ngaCustomerId: body.role === 'customer' ? generateLocalNgaId(data.accounts) : '',
         companyNumber: body.companyNumber || '',
         licenceRef: body.licenceRef || '',
         verificationStatus: body.role === 'provider' ? 'pending_verification' : 'verified',
@@ -516,6 +548,12 @@
       };
       data.accounts[email] = user; saveLocalData(data); return { user };
     }
+    if (url === '/api/verify-nga-id' && method === 'POST') {
+      const cleanId = String(body.ngaCustomerId || '').trim().toUpperCase();
+      const user = Object.values(data.accounts || {}).find(a => a.role === 'customer' && String(a.ngaCustomerId || '').toUpperCase() === cleanId);
+      if (!user) throw new Error('No active NGA customer account found for that number.');
+      return { valid: true, ngaCustomerId: user.ngaCustomerId, name: user.name, email: user.email, balance: user.balance };
+    }
     if (url === '/api/provider/verify-demo' && method === 'POST') {
       const email = (body.email || '').trim().toLowerCase();
       const user = data.accounts[email] || { ...(currentUser || {}), email };
@@ -526,6 +564,10 @@
       const user = data.accounts[body.email.trim().toLowerCase()];
       if (!user) throw new Error('No test account found for that email. Please register first.');
       if (user.password !== body.password) throw new Error('Incorrect password.');
+      if (user.role === 'customer' && !user.ngaCustomerId) {
+        user.ngaCustomerId = generateLocalNgaId(data.accounts);
+        saveLocalData(data);
+      }
       return { user };
     }
     if (url === '/api/account' && method === 'PUT') {
@@ -806,7 +848,7 @@
         <div class="card">
           <span class="role-pill ${isProvider ? 'role-pill--provider' : 'role-pill--customer'}">${isProvider ? 'Provider Portal' : 'Customer Portal'}</span>
           <h1 class="card-title">${isProvider ? (isRegister ? 'Register as a Provider' : 'Provider Sign In') : (isRegister ? 'Register as a Customer' : 'Customer Sign In')}</h1>
-          <p class="card-subtitle">${isProvider ? 'Submit your packet, register into pending review, and unlock feed posts once approved.' : 'Compare licensed UK odds, customize your profile, and self-exclude in one place.'}</p>
+          <p class="card-subtitle">${isProvider ? 'Submit your packet, register into pending review, and unlock feed posts once approved.' : 'Get your unique NGA Customer Number, compare licensed UK odds, and self-exclude in one place.'}</p>
 
           <div class="auth-tabs">
             <button class="auth-tab ${!isRegister ? 'active' : ''}" onclick="resetProviderVerification(); showAuthScreen('${role}','login')">Sign In</button>
@@ -960,6 +1002,7 @@
             <div>
               <strong>${escapeHtml(acc.name || 'Test User')}</strong>
               <span class="role-pill ${acc.role === 'provider' ? 'role-pill--provider' : 'role-pill--customer'}" style="margin:0 0 0 6px;">${escapeHtml(acc.role || 'customer')}</span>
+              ${acc.ngaCustomerId ? `<div style="margin-top:4px;">NGA No: <code>${escapeHtml(acc.ngaCustomerId)}</code></div>` : ''}
               <div style="margin-top:4px;">Email: <code>${escapeHtml(acc.email)}</code></div>
               <div style="margin-top:2px;">Password: <code>${escapeHtml(acc.password || '(not stored)')}</code></div>
             </div>
@@ -1282,6 +1325,14 @@
       <button class="btn btn-header" onclick="signOut()">Sign Out</button>
     `);
 
+    const ngaIdHtml = currentUser.ngaCustomerId
+      ? `<div class="nga-id-row">
+          <span>NGA Customer Number:</span>
+          <span class="nga-id-code">${escapeHtml(currentUser.ngaCustomerId)}</span>
+          <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 9px; font-size:0.74rem;" onclick='copyNgaId(${JSON.stringify(currentUser.ngaCustomerId)}, this)'>Copy</button>
+        </div>`
+      : '';
+
     const profileStripHtml = `
       <div class="x-profile-card x-profile-card--compact">
         <div class="x-banner" style="${renderBannerStyle(currentUser.banner)}"></div>
@@ -1292,6 +1343,7 @@
           </div>
           <div class="x-name">${escapeHtml(currentUser.name)}</div>
           <div class="x-handle">${escapeHtml(currentUser.handle || '@customer')}</div>
+          ${ngaIdHtml}
           <div class="x-bio">${escapeHtml(currentUser.bio || 'Add a short bio, banner, and profile picture to personalise your NGA profile.')}</div>
         </div>
       </div>
@@ -1410,6 +1462,13 @@
           <h2 style="font-size:1.05rem; margin-bottom:12px;">Account Details</h2>
           <div id="account-msg"></div>
           <form onsubmit="saveAccountDetails(event)">
+            <div class="form-group">
+              <label>NGA Customer Number (read-only)</label>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <input class="form-control" value="${escapeHtml(currentUser.ngaCustomerId || '—')}" disabled style="font-family:ui-monospace, monospace; font-weight:700; color:var(--blue);" />
+                ${currentUser.ngaCustomerId ? `<button type="button" class="btn btn-secondary btn-sm" onclick='copyNgaId(${JSON.stringify(currentUser.ngaCustomerId)}, this)'>Copy</button>` : ''}
+              </div>
+            </div>
             <div class="form-group"><label>Display Name</label><input class="form-control" id="acc-name" value="${escapeHtml(currentUser.name)}" required /></div>
             <div class="form-group"><label>Email (read-only)</label><input class="form-control" value="${escapeHtml(currentUser.email)}" disabled /></div>
             <div class="form-group"><label>New Password (optional)</label><input class="form-control" id="acc-pass" type="password" placeholder="Leave blank to keep current" /></div>
