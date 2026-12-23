@@ -99,6 +99,29 @@
     }
   }
 
+  async function verifyNgaId(ngaCustomerId) {
+    const cleanId = String(ngaCustomerId || '').trim().toUpperCase();
+    if (!cleanId) {
+      throw new Error('Please enter your NGA Customer Number (e.g. NGA-123456).');
+    }
+    try {
+      return await apiRequest('/api/verify-nga-id', 'POST', { ngaCustomerId: cleanId });
+    } catch (err) {
+      const data = readLocalData();
+      const match = Object.values(data.accounts || {}).find(
+        (a) => a.role === 'customer' && String(a.ngaCustomerId || '').toUpperCase() === cleanId
+      );
+      if (!match) throw err;
+      return {
+        valid: true,
+        ngaCustomerId: match.ngaCustomerId,
+        name: match.name,
+        email: match.email,
+        balance: match.balance
+      };
+    }
+  }
+
   async function settleBet({ operator, slip, won, winnerLabel }) {
     const session = readSession();
     if (!session || !session.email) {
@@ -130,7 +153,6 @@
       writeSession(updatedUser);
       return { bet: res.bet, user: updatedUser, payout, result };
     } catch (err) {
-      // Fallback for offline/static preview if server is unreachable
       const data = readLocalData();
       const emailKey = session.email.toLowerCase();
       const localUser = data.accounts[emailKey] || { ...session };
@@ -183,6 +205,7 @@
     writeSession,
     parseSlipFromUrl,
     loginWithNga,
+    verifyNgaId,
     settleBet,
     trackClick,
     returnToNgaApp,
