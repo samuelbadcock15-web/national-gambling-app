@@ -158,6 +158,19 @@ function slugifyHandle(name) {
   return '@' + String(name || 'user').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 18);
 }
 
+function generateNgaCustomerId(data) {
+  const existing = new Set(
+    Object.values(data.accounts || {})
+      .map((u) => String(u.ngaCustomerId || '').toUpperCase())
+      .filter(Boolean)
+  );
+  let candidate;
+  do {
+    candidate = 'NGA-' + Math.floor(100000 + Math.random() * 900000);
+  } while (existing.has(candidate));
+  return candidate;
+}
+
 function buildProviderProfile(data, name) {
   const registered = Object.values(data.accounts || {}).find(
     (a) => a.role === 'provider' && a.name.toLowerCase() === name.toLowerCase()
@@ -207,6 +220,7 @@ app.post('/api/register', (req, res) => {
     email: cleanEmail,
     password,
     role: resolvedRole,
+    ngaCustomerId: resolvedRole === 'customer' ? generateNgaCustomerId(data) : '',
     companyNumber: resolvedRole === 'provider' ? String(companyNumber || '').trim() : '',
     licenceRef: resolvedRole === 'provider' ? String(licenceRef || '').trim() : '',
     verificationStatus: resolvedRole === 'provider' ? 'pending_verification' : 'verified',
@@ -238,6 +252,28 @@ app.post('/api/provider/verify-demo', (req, res) => {
   res.json({ user });
 });
 
+app.post('/api/verify-nga-id', (req, res) => {
+  const { ngaCustomerId } = req.body || {};
+  const cleanId = String(ngaCustomerId || '').trim().toUpperCase();
+  if (!cleanId) {
+    return res.status(400).json({ valid: false, error: 'Enter your NGA Customer Number (e.g. NGA-123456).' });
+  }
+  const data = readData();
+  const user = Object.values(data.accounts || {}).find(
+    (a) => a.role === 'customer' && String(a.ngaCustomerId || '').toUpperCase() === cleanId
+  );
+  if (!user) {
+    return res.status(404).json({ valid: false, error: 'No active NGA customer account found for that number.' });
+  }
+  res.json({
+    valid: true,
+    ngaCustomerId: user.ngaCustomerId,
+    name: user.name,
+    email: user.email,
+    balance: user.balance
+  });
+});
+
 app.post('/api/login', (req, res) => {
   const { email, password } = req.body || {};
   const cleanEmail = (email || '').trim().toLowerCase();
@@ -249,6 +285,11 @@ app.post('/api/login', (req, res) => {
   if (user.password !== password) {
     return res.status(401).json({ error: 'Incorrect password.' });
   }
+  // Backfill NGA Customer Number for older customer accounts
+  if (user.role === 'customer' && !user.ngaCustomerId) {
+    user.ngaCustomerId = generateNgaCustomerId(data);
+    writeData(data);
+  }
   res.json({ user });
 });
 
@@ -259,6 +300,7 @@ app.get('/api/accounts', (req, res) => {
     email: u.email,
     password: u.password,
     role: u.role,
+    ngaCustomerId: u.ngaCustomerId || '',
     companyNumber: u.companyNumber || '',
     licenceRef: u.licenceRef || '',
     verificationStatus: u.verificationStatus || 'verified'
@@ -295,6 +337,7 @@ app.put('/api/profile', (req, res) => {
       email: cleanEmail,
       password: password || 'test-restored',
       role: resolvedRole,
+      ngaCustomerId: resolvedRole === 'customer' ? generateNgaCustomerId(data) : '',
       companyNumber: '',
       licenceRef: '',
       verificationStatus: resolvedRole === 'provider' ? 'pending_verification' : 'verified',
@@ -357,6 +400,7 @@ app.post('/api/bets', (req, res) => {
   const bet = {
     id: 'bet-' + Date.now(),
     email: user.email,
+    ngaCustomerId: user.ngaCustomerId || '',
     category,
     venue,
     time,
