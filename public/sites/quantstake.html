@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Metro Bet — NGA Operator</title>
+  <title>QuantStake — NGA Operator</title>
   <style>
     :root { --bg:#0d2224; --panel:#143638; --accent:#2dd4bf; --ink:#f0fdfa; --muted:#99f6e4; }
     * { box-sizing:border-box; margin:0; padding:0; }
@@ -21,13 +21,13 @@
 </head>
 <body>
   <header>
-    <div class="brand">METRO BET • INSTANT MARKETS</div>
+    <div class="brand">QUANTSTAKE • INSTANT MARKETS</div>
     <div id="hdr-right" style="display:flex; gap:8px; align-items:center; font-size:0.85rem;"></div>
   </header>
   <main class="wrap" id="app"></main>
   <script src="../operator-client.js"></script>
   <script>
-    const OPERATOR = 'Metro Bet';
+    const OPERATOR = 'QuantStake';
     const slip = NgaOperatorClient.parseSlipFromUrl();
 
     function renderHeader() {
@@ -45,7 +45,7 @@
       if (!user) {
         app.innerHTML = `
           <div class="card" style="max-width:440px; margin:20px auto;">
-            <h1 style="margin-bottom:8px;">Metro Bet NGA Sign-In</h1>
+            <h1 style="margin-bottom:8px;">QuantStake NGA Sign-In</h1>
             <form onsubmit="handleGateLogin(event)">
               <input id="gate-email" class="input" type="email" placeholder="NGA test email" required />
               <input id="gate-pass" class="input" type="password" placeholder="NGA test password" required />
@@ -57,12 +57,12 @@
       }
       app.innerHTML = `
         <section class="hero">
-          <h1>Metro Bet</h1>
-          <p style="color:var(--muted);">Fast race cards &amp; instant settlement — ready for your custom Metro Bet sim.</p>
+          <h1>QuantStake</h1>
+          <p style="color:var(--muted);">Fast race cards &amp; instant settlement — ready for your custom QuantStake sim.</p>
         </section>
         <div class="card">
           <p>Slip: <strong>${NgaOperatorClient.escapeHtml(slip.marketLabel)}</strong> (${NgaOperatorClient.escapeHtml(slip.oddsLabel)}) • Stake <strong>£${Number(slip.stake).toFixed(2)}</strong></p>
-          <button class="btn btn-teal" style="margin-top:12px;" onclick="settleMetro()">Run Fast Draw &amp; Settle</button>
+          <button class="btn btn-teal" style="margin-top:12px;" onclick="settleQuant()">Run Fast Draw &amp; Settle</button>
           <div id="out" style="margin-top:10px; font-weight:700;"></div>
         </div>`;
     }
@@ -75,7 +75,7 @@
       } catch (err) { document.getElementById('gate-err').textContent = err.message; }
     }
 
-    async function settleMetro() {
+    async function settleQuant() {
       const won = Math.random() < 0.48;
       const res = await NgaOperatorClient.settleBet({ operator: OPERATOR, slip, won, winnerLabel: slip.marketLabel });
       renderHeader();
