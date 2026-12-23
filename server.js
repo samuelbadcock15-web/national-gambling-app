@@ -15,51 +15,51 @@ const defaultData = {
   bets: [],
   clicks: [],
   providersMeta: {
-    'Albion Gaming': {
-      name: 'Albion Gaming',
-      handle: '@albiongaming',
+    'Penumbra Bet': {
+      name: 'Penumbra Bet',
+      handle: '@penumbrabet',
       bio: 'UK-licensed racing & sports betting prototype operator. Best-odds guarantee on all virtual UK race meetings.',
-      website: 'www.albiongaming-demo.co.uk',
+      website: 'www.PenumbraBet.co.uk',
       banner: '',
       avatar: '',
       accent: '#1d4ed8',
       emoji: ''
     },
-    'Crown Play': {
-      name: 'Crown Play',
-      handle: '@crownplayuk',
+    'PortmanBet': {
+      name: 'PortmanBet',
+      handle: '@portmanbet',
       bio: 'Competitive fractional odds across horse racing, greyhounds, and weekend football accumulators.',
-      website: 'www.crownplay-demo.co.uk',
+      website: 'www.portmanbet.co.uk',
       banner: '',
       avatar: '',
       accent: '#7c3aed',
       emoji: ''
     },
-    'Metro Bet': {
-      name: 'Metro Bet',
-      handle: '@metrobet',
+    'QuantStake': {
+      name: 'QuantStake',
+      handle: '@quantstake',
       bio: 'Fast markets, live race cards, and instant test payouts on the National Gambling App network.',
-      website: 'www.metrobet-demo.co.uk',
+      website: 'www.quantstake.co.uk',
       banner: '',
       avatar: '',
       accent: '#0f766e',
       emoji: ''
     },
-    'Neon Odds': {
-      name: 'Neon Odds',
-      handle: '@neonodds',
+    'CypherStake': {
+      name: 'CypherStake',
+      handle: '@cypherstake',
       bio: 'Modern odds comparison partner featuring daily boosts on eSports, football, and UK tracks.',
-      website: 'www.neonodds-demo.co.uk',
+      website: 'www.cypherstake.co.uk',
       banner: '',
       avatar: '',
       accent: '#0284c7',
       emoji: ''
     },
-    'NorthStar Bet': {
-      name: 'NorthStar Bet',
-      handle: '@northstarbet',
+    'LogiStake': {
+      name: 'LogiStake',
+      handle: '@logistake',
       bio: 'Northern UK racing specialist covering Newcastle, York, Sheffield, and Cheltenham.',
-      website: 'www.northstarbet-demo.co.uk',
+      website: 'www.logistake.co.uk',
       banner: '',
       avatar: '',
       accent: '#ea580c',
@@ -68,8 +68,8 @@ const defaultData = {
   },
   feed: [
     {
-      id: 'ad-albion-1',
-      provider: 'Albion Gaming',
+      id: 'ad-penumbra-1',
+      provider: 'Penumbra Bet',
       time: '1h ago',
       likes: 412,
       views: 2150,
@@ -81,8 +81,8 @@ const defaultData = {
       createdAt: Date.now() - 3600000
     },
     {
-      id: 'ad-crown-1',
-      provider: 'Crown Play',
+      id: 'ad-portman-1',
+      provider: 'PortmanBet',
       time: '2h ago',
       likes: 628,
       views: 3420,
@@ -94,8 +94,8 @@ const defaultData = {
       createdAt: Date.now() - 7200000
     },
     {
-      id: 'ad-metro-1',
-      provider: 'Metro Bet',
+      id: 'ad-quant-1',
+      provider: 'QuantStake',
       time: '3h ago',
       likes: 389,
       views: 1980,
@@ -107,8 +107,8 @@ const defaultData = {
       createdAt: Date.now() - 10800000
     },
     {
-      id: 'ad-neon-1',
-      provider: 'Neon Odds',
+      id: 'ad-cypher-1',
+      provider: 'CypherStake',
       time: '4h ago',
       likes: 754,
       views: 4180,
@@ -120,8 +120,8 @@ const defaultData = {
       createdAt: Date.now() - 14400000
     },
     {
-      id: 'ad-northstar-1',
-      provider: 'NorthStar Bet',
+      id: 'ad-logi-1',
+      provider: 'LogiStake',
       time: '5h ago',
       likes: 315,
       views: 1640,
@@ -164,7 +164,6 @@ function buildProviderProfile(data, name) {
   );
   const meta = data.providersMeta[name] || {};
   const profileName = registered ? registered.name : (meta.name || name);
-  const safeSlug = profileName.toLowerCase().replace(/[^a-z0-9]/g, '') || 'provider';
   const posts = (data.feed || []).filter((f) => f.provider.toLowerCase() === profileName.toLowerCase());
 
   return {
