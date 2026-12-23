@@ -3,31 +3,31 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Neon Odds — NGA Operator</title>
+  <title>LogiStake — NGA Operator</title>
   <style>
-    :root { --bg:#050b18; --panel:#0b172e; --accent:#38bdf8; --ink:#e0f2fe; --muted:#7dd3fc; }
+    :root { --bg:#1f1612; --panel:#2e211b; --accent:#fb923c; --ink:#fff7ed; --muted:#fed7aa; }
     * { box-sizing:border-box; margin:0; padding:0; }
-    body { font-family: "Segoe UI", system-ui, sans-serif; background:var(--bg); color:var(--ink); min-height:100vh; }
-    header { background:#030711; border-bottom:2px solid var(--accent); padding:14px 20px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
-    .brand { font-weight:900; color:var(--accent); letter-spacing:0.08em; }
+    body { font-family: system-ui, -apple-system, sans-serif; background:var(--bg); color:var(--ink); min-height:100vh; }
+    header { background:#120c09; border-bottom:3px solid var(--accent); padding:14px 20px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+    .brand { font-weight:800; color:var(--accent); }
     .wrap { max-width:960px; margin:24px auto; padding:0 16px; }
-    .hero { background:linear-gradient(135deg,#0369a1,#050b18); border-radius:12px; padding:22px; margin-bottom:18px; border:1px solid rgba(56,189,248,0.4); }
-    .card { background:var(--panel); border-radius:12px; padding:18px; border:1px solid rgba(56,189,248,0.22); }
-    .btn { font-weight:800; border:none; border-radius:8px; padding:10px 15px; cursor:pointer; }
-    .btn-neon { background:var(--accent); color:#030711; }
-    .btn-ghost { background:rgba(255,255,255,0.1); color:#fff; }
-    .input { width:100%; padding:9px 11px; border-radius:8px; border:1px solid #0284c7; background:#050d1d; color:#fff; margin-bottom:10px; }
+    .hero { background:linear-gradient(135deg,#c2410c,#1f1612); border-radius:12px; padding:22px; margin-bottom:18px; }
+    .card { background:var(--panel); border-radius:12px; padding:18px; border:1px solid rgba(251,146,60,0.28); }
+    .btn { font-weight:700; border:none; border-radius:8px; padding:10px 15px; cursor:pointer; }
+    .btn-amber { background:var(--accent); color:#120c09; }
+    .btn-ghost { background:rgba(255,255,255,0.12); color:#fff; }
+    .input { width:100%; padding:9px 11px; border-radius:8px; border:1px solid #9a3412; background:#150e0b; color:#fff; margin-bottom:10px; }
   </style>
 </head>
 <body>
   <header>
-    <div class="brand">NEON ODDS // ESPORTS TERMINAL</div>
+    <div class="brand">LOGISTAKE • NORTHERN TRACKS</div>
     <div id="hdr-right" style="display:flex; gap:8px; align-items:center; font-size:0.85rem;"></div>
   </header>
   <main class="wrap" id="app"></main>
   <script src="../operator-client.js"></script>
   <script>
-    const OPERATOR = 'Neon Odds';
+    const OPERATOR = 'LogiStake';
     const slip = NgaOperatorClient.parseSlipFromUrl();
 
     function renderHeader() {
@@ -45,24 +45,24 @@
       if (!user) {
         app.innerHTML = `
           <div class="card" style="max-width:440px; margin:20px auto;">
-            <h1 style="margin-bottom:8px;">Neon Odds NGA Auth</h1>
+            <h1 style="margin-bottom:8px;">LogiStake NGA Sign-In</h1>
             <form onsubmit="handleGateLogin(event)">
               <input id="gate-email" class="input" type="email" placeholder="NGA test email" required />
               <input id="gate-pass" class="input" type="password" placeholder="NGA test password" required />
-              <button class="btn btn-neon" style="width:100%;" type="submit">Authenticate via NGA</button>
+              <button class="btn btn-amber" style="width:100%;" type="submit">Continue with NGA</button>
             </form>
-            <div id="gate-err" style="color:#f87171; margin-top:8px;"></div>
+            <div id="gate-err" style="color:#fca5a5; margin-top:8px;"></div>
           </div>`;
         return;
       }
       app.innerHTML = `
         <section class="hero">
-          <h1>Neon Odds</h1>
-          <p style="color:var(--muted);">eSports &amp; live-odds arena — ready for your custom match/round sims.</p>
+          <h1>LogiStake</h1>
+          <p style="color:var(--muted);">York, Newcastle &amp; northern meetings — ready for your custom track sims.</p>
         </section>
         <div class="card">
           <p>Slip: <strong>${NgaOperatorClient.escapeHtml(slip.marketLabel)}</strong> (${NgaOperatorClient.escapeHtml(slip.oddsLabel)}) • Stake <strong>£${Number(slip.stake).toFixed(2)}</strong></p>
-          <button class="btn btn-neon" style="margin-top:12px;" onclick="settleNeon()">Run Round Sim &amp; Settle</button>
+          <button class="btn btn-amber" style="margin-top:12px;" onclick="settleLogi()">Run Track Sim &amp; Settle</button>
           <div id="out" style="margin-top:10px; font-weight:700;"></div>
         </div>`;
     }
@@ -75,8 +75,8 @@
       } catch (err) { document.getElementById('gate-err').textContent = err.message; }
     }
 
-    async function settleNeon() {
-      const won = Math.random() < 0.46;
+    async function settleLogi() {
+      const won = Math.random() < 0.44;
       const res = await NgaOperatorClient.settleBet({ operator: OPERATOR, slip, won, winnerLabel: slip.marketLabel });
       renderHeader();
       document.getElementById('out').textContent = `${res.result} — Payout: £${res.payout.toFixed(2)}`;
