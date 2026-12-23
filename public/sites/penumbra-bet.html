@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Albion Gaming — NGA Operator</title>
+  <title>Penumbra Bet — NGA Operator</title>
   <style>
     :root { --bg:#0b192c; --panel:#13294b; --accent:#eab308; --ink:#f8fafc; --muted:#94a3b8; --ok:#10b981; --bad:#ef4444; }
     * { box-sizing:border-box; margin:0; padding:0; }
@@ -29,13 +29,13 @@
 </head>
 <body>
   <header>
-    <div class="brand">ALBION GAMING • NGA GATED</div>
+    <div class="brand">PENUMBRA BET • NGA GATED</div>
     <div id="hdr-right" style="display:flex; gap:8px; align-items:center; font-family:system-ui,sans-serif; font-size:0.85rem;"></div>
   </header>
   <main class="wrap" id="app"></main>
   <script src="../operator-client.js"></script>
   <script>
-    const OPERATOR = 'Albion Gaming';
+    const OPERATOR = 'Penumbra Bet';
     const slip = NgaOperatorClient.parseSlipFromUrl();
 
     function renderHeader() {
@@ -57,12 +57,12 @@
             <span class="pill">NGA SSO GATE</span>
             <h1 style="margin-bottom:8px;">Sign in with NGA Credentials</h1>
             <p style="color:var(--muted); margin-bottom:14px; font-family:system-ui,sans-serif; font-size:0.9rem;">
-              Albion Gaming requires an active National Gambling App session before accessing slips or sims.
+              Penumbra Bet requires an active National Gambling App session before accessing slips or sims.
             </p>
             <form onsubmit="handleGateLogin(event)">
               <input id="gate-email" class="input" type="email" placeholder="NGA test email" required />
               <input id="gate-pass" class="input" type="password" placeholder="NGA test password" required />
-              <button class="btn btn-gold" style="width:100%;" type="submit">Verify &amp; Enter Albion Gaming</button>
+              <button class="btn btn-gold" style="width:100%;" type="submit">Verify &amp; Enter Penumbra Bet</button>
             </form>
             <div id="gate-err" class="status-bad"></div>
           </div>
@@ -73,7 +73,7 @@
       app.innerHTML = `
         <section class="hero">
           <span class="pill">BEST-ODDS GUARANTEE • UK RACING</span>
-          <h1 style="font-size:1.7rem; margin-bottom:6px;">Albion Gaming</h1>
+          <h1 style="font-size:1.7rem; margin-bottom:6px;">Penumbra Bet</h1>
           <p style="color:var(--muted); font-family:system-ui,sans-serif;">Classic UK turf &amp; track simulator — placeholder for your horse/greyhound race engines.</p>
         </section>
         <div class="grid">
@@ -84,7 +84,7 @@
             <div class="lane"><div>2. Rival Challenger</div><div class="track"><div class="runner" id="r-1"></div></div></div>
             <div class="lane"><div>3. Outside Shot</div><div class="track"><div class="runner" id="r-2"></div></div></div>
             <div style="margin-top:14px; display:flex; gap:10px;">
-              <button id="run-btn" class="btn btn-gold" onclick="runAlbionSim()">Run Event &amp; Settle Slip</button>
+              <button id="run-btn" class="btn btn-gold" onclick="runPenumbraSim()">Run Event &amp; Settle Slip</button>
             </div>
             <div id="sim-result" style="font-family:system-ui,sans-serif;"></div>
           </section>
@@ -113,7 +113,7 @@
       }
     }
 
-    async function runAlbionSim() {
+    async function runPenumbraSim() {
       const btn = document.getElementById('run-btn');
       btn.disabled = true;
       const pos = [8, 8, 8];
