@@ -411,7 +411,7 @@
   };
 
   const raceTimes = ['Next Off (2 min)', '14:15', '14:30', '14:45', '15:00', '15:15', '15:30', '16:00'];
-  const demoOperators = ['Albion Gaming', 'Crown Play', 'Metro Bet', 'Neon Odds', 'NorthStar Bet'];
+  const demoOperators = ['Penumbra Bet', 'PortmanBet', 'QuantStake', 'CypherStake', 'LogiStake'];
 
   function defaultLocalData() {
     return {
@@ -419,11 +419,11 @@
       bets: [],
       clicks: [],
       feed: [
-        { id: 'ad-albion-1', provider: 'Albion Gaming', time: '1h ago', likes: 412, views: 2150, clicks: 164, title: 'Best-Odds Guarantee on UK Racing', emoji: '🐎', bg: '#1e3a8a', color: '#ffffff' },
-        { id: 'ad-crown-1', provider: 'Crown Play', time: '2h ago', likes: 628, views: 3420, clicks: 248, title: 'Weekend Football Accumulator Boost', emoji: '👑', bg: '#5b21b6', color: '#ffffff' },
-        { id: 'ad-metro-1', provider: 'Metro Bet', time: '3h ago', likes: 389, views: 1980, clicks: 142, title: 'Instant Payouts & Live Race Cards', emoji: '⚡', bg: '#0f766e', color: '#ffffff' },
-        { id: 'ad-neon-1', provider: 'Neon Odds', time: '4h ago', likes: 754, views: 4180, clicks: 319, title: 'Daily eSports & Live Market Boosts', emoji: '🎮', bg: '#0f172a', color: '#38bdf8' },
-        { id: 'ad-northstar-1', provider: 'NorthStar Bet', time: '5h ago', likes: 315, views: 1640, clicks: 118, title: 'Northern Track Specials: York & Newcastle', emoji: '⭐', bg: '#c2410c', color: '#ffffff' }
+        { id: 'ad-penumbra-1', provider: 'Penumbra Bet', time: '1h ago', likes: 412, views: 2150, clicks: 164, title: 'Best-Odds Guarantee on UK Racing', emoji: '🐎', bg: '#1e3a8a', color: '#ffffff' },
+        { id: 'ad-portman-1', provider: 'PortmanBet', time: '2h ago', likes: 628, views: 3420, clicks: 248, title: 'Weekend Football Accumulator Boost', emoji: '👑', bg: '#5b21b6', color: '#ffffff' },
+        { id: 'ad-quant-1', provider: 'QuantStake', time: '3h ago', likes: 389, views: 1980, clicks: 142, title: 'Instant Payouts & Live Race Cards', emoji: '⚡', bg: '#0f766e', color: '#ffffff' },
+        { id: 'ad-cypher-1', provider: 'CypherStake', time: '4h ago', likes: 754, views: 4180, clicks: 319, title: 'Daily eSports & Live Market Boosts', emoji: '🎮', bg: '#0f172a', color: '#38bdf8' },
+        { id: 'ad-logi-1', provider: 'LogiStake', time: '5h ago', likes: 315, views: 1640, clicks: 118, title: 'Northern Track Specials: York & Newcastle', emoji: '⭐', bg: '#c2410c', color: '#ffffff' }
       ]
     };
   }
@@ -705,11 +705,11 @@
   }
 
   const OPERATOR_SITE_FILES = {
-    'albion gaming': 'sites/albion-gaming.html',
-    'crown play': 'sites/crown-play.html',
-    'metro bet': 'sites/metro-bet.html',
-    'neon odds': 'sites/neon-odds.html',
-    'northstar bet': 'sites/northstar-bet.html'
+    'penumbra bet': 'sites/penumbra-bet.html',
+    'portmanbet': 'sites/portmanbet.html',
+    'quantstake': 'sites/quantstake.html',
+    'cypherstake': 'sites/cypherstake.html',
+    'logistake': 'sites/logistake.html'
   };
 
   function hasOperatorSite(operator) {
@@ -820,7 +820,7 @@
             ${isRegister ? `
               <div class="form-group">
                 <label>${isProvider ? 'Organisation Name (Test)' : 'Display Name (Test)'}</label>
-                <input class="form-control" id="auth-name" type="text" placeholder="${isProvider ? 'e.g. Demo Betting Ltd' : 'e.g. Alex Test'}" oninput="invalidateProviderVerification()" required />
+                <input class="form-control" id="auth-name" type="text" placeholder="${isProvider ? 'e.g. Penumbra Bet Ltd' : 'e.g. Alex Test'}" oninput="invalidateProviderVerification()" required />
               </div>` : ''}
             <div class="form-group">
               <label>Email Address (Test only)</label>
@@ -1071,7 +1071,7 @@
             <div class="form-group"><label>Display Name</label><input class="form-control" id="prof-name" value="${escapeHtml(currentUser.name)}" required /></div>
             <div class="form-group"><label>Handle</label><input class="form-control" id="prof-handle" value="${escapeHtml(currentUser.handle || '')}" placeholder="@yourhandle" /></div>
             <div class="form-group"><label>Bio</label><textarea class="form-control" id="prof-bio" rows="2" placeholder="Tell people about yourself...">${escapeHtml(currentUser.bio || '')}</textarea></div>
-            ${isProvider ? `<div class="form-group"><label>Website Address (optional, cosmetic)</label><input class="form-control" id="prof-website" value="${escapeHtml(currentUser.website || '')}" placeholder="e.g. www.mybettingsite.co.uk" /></div>` : ''}
+            ${isProvider ? `<div class="form-group"><label>Website Address (optional, cosmetic)</label><input class="form-control" id="prof-website" value="${escapeHtml(currentUser.website || '')}" placeholder="e.g. www.PenumbraBet.co.uk" /></div>` : ''}
             <button id="save-profile-btn" class="btn btn-primary btn-block" type="submit">Save Profile</button>
           </form>
         </div>
