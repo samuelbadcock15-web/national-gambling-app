@@ -3,11 +3,11 @@
   const SESSION_KEY = 'nga_remembered_user_v1';
 
   const OPERATOR_SLUGS = {
-    'albion gaming': 'albion-gaming.html',
-    'crown play': 'crown-play.html',
-    'metro bet': 'metro-bet.html',
-    'neon odds': 'neon-odds.html',
-    'northstar bet': 'northstar-bet.html'
+    'penumbra bet': 'penumbra-bet.html',
+    'portmanbet': 'portmanbet.html',
+    'quantstake': 'quantstake.html',
+    'cypherstake': 'cypherstake.html',
+    'logistake': 'logistake.html'
   };
 
   function readSession() {
@@ -156,7 +156,7 @@
 
   function operatorUrl(operatorName, slip = null) {
     const key = String(operatorName || '').trim().toLowerCase();
-    const file = OPERATOR_SLUGS[key] || 'albion-gaming.html';
+    const file = OPERATOR_SLUGS[key] || 'penumbra-bet.html';
     if (!slip) return file;
     const params = new URLSearchParams({
       name: operatorName,
