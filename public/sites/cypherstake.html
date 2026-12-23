@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NorthStar Bet — NGA Operator</title>
+  <title>CypherStake — NGA Operator</title>
   <style>
     :root { --bg:#1f1612; --panel:#2e211b; --accent:#fb923c; --ink:#fff7ed; --muted:#fed7aa; }
     * { box-sizing:border-box; margin:0; padding:0; }
@@ -21,13 +21,13 @@
 </head>
 <body>
   <header>
-    <div class="brand">NORTHSTAR BET • NORTHERN TRACKS</div>
+    <div class="brand">CYPHERSTAKE • NORTHERN TRACKS</div>
     <div id="hdr-right" style="display:flex; gap:8px; align-items:center; font-size:0.85rem;"></div>
   </header>
   <main class="wrap" id="app"></main>
   <script src="../operator-client.js"></script>
   <script>
-    const OPERATOR = 'NorthStar Bet';
+    const OPERATOR = 'CypherStake';
     const slip = NgaOperatorClient.parseSlipFromUrl();
 
     function renderHeader() {
@@ -45,7 +45,7 @@
       if (!user) {
         app.innerHTML = `
           <div class="card" style="max-width:440px; margin:20px auto;">
-            <h1 style="margin-bottom:8px;">NorthStar Bet NGA Sign-In</h1>
+            <h1 style="margin-bottom:8px;">CypherStake NGA Sign-In</h1>
             <form onsubmit="handleGateLogin(event)">
               <input id="gate-email" class="input" type="email" placeholder="NGA test email" required />
               <input id="gate-pass" class="input" type="password" placeholder="NGA test password" required />
@@ -57,12 +57,12 @@
       }
       app.innerHTML = `
         <section class="hero">
-          <h1>NorthStar Bet</h1>
+          <h1>CypherStake</h1>
           <p style="color:var(--muted);">York, Newcastle &amp; northern meetings — ready for your custom track sims.</p>
         </section>
         <div class="card">
           <p>Slip: <strong>${NgaOperatorClient.escapeHtml(slip.marketLabel)}</strong> (${NgaOperatorClient.escapeHtml(slip.oddsLabel)}) • Stake <strong>£${Number(slip.stake).toFixed(2)}</strong></p>
-          <button class="btn btn-amber" style="margin-top:12px;" onclick="settleNorthStar()">Run Track Sim &amp; Settle</button>
+          <button class="btn btn-amber" style="margin-top:12px;" onclick="settleCypher()">Run Track Sim &amp; Settle</button>
           <div id="out" style="margin-top:10px; font-weight:700;"></div>
         </div>`;
     }
@@ -75,7 +75,7 @@
       } catch (err) { document.getElementById('gate-err').textContent = err.message; }
     }
 
-    async function settleNorthStar() {
+    async function settleCypher() {
       const won = Math.random() < 0.44;
       const res = await NgaOperatorClient.settleBet({ operator: OPERATOR, slip, won, winnerLabel: slip.marketLabel });
       renderHeader();
