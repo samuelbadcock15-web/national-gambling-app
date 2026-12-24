@@ -32,7 +32,6 @@
     .btn-ghost { background: rgba(255, 255, 255, 0.09); color: #fff; border: 1px solid var(--line); }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
-    /* 3-column sportsbook shell matching screenshot */
     .shell { max-width: 1440px; margin: 0 auto; display: grid; grid-template-columns: 220px minmax(0, 1fr) 300px; min-height: calc(100vh - 54px); }
     @media (max-width: 1080px) { .shell { grid-template-columns: 190px minmax(0, 1fr); } .right-rail { grid-column: 1 / -1; border-left: none; border-top: 1px solid var(--line); } }
     @media (max-width: 780px) { .shell { grid-template-columns: 1fr; } .left-rail { border-right: none; border-bottom: 1px solid var(--line); } }
@@ -84,6 +83,8 @@
     .receipt.bad { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45); }
 
     footer { background: #070312; border-top: 1px solid var(--line); padding: 14px 16px; color: var(--muted); font-size: 0.72rem; }
+    .rg-badges { display: flex; gap: 8px; flex-wrap: wrap; font-weight: 800; color: #ede9fe; margin-bottom: 8px; }
+    .rg-badges span { border: 1px solid var(--line); padding: 4px 8px; border-radius: 5px; }
   </style>
 </head>
 <body>
@@ -111,9 +112,14 @@
   </div>
 
   <footer>
-  <strong>Prototype Disclosure:</strong> Simulated NGA partner storefront. Browse freely; registering to place or settle bets requires a valid <code>NGA-XXXXXX</code> Customer Number.
-  <div style="margin-top:6px; opacity:0.85;">18+ DEMO • Safer Gambling Info • Multi-Operator Self-Exclusion</div>
-</footer>
+    <div class="rg-badges">
+      <span>18+ DEMO</span>
+      <span>Safer Gambling Info</span>
+      <span>Multi-Operator Self-Exclusion</span>
+      <span>NGA CUSTOMER NO. REQUIRED</span>
+    </div>
+    <strong>Prototype Disclosure:</strong> PortmanBet is a simulated NGA partner storefront. Browse freely; registering to place or settle bets requires a valid <code>NGA-XXXXXX</code> Customer Number.
+  </footer>
 
   <script src="../operator-client.js"></script>
   <script>
@@ -437,9 +443,3 @@
   </script>
 </body>
 </html>
-```[cite: 6]
-
-<ElicitationsGroup message="Want to apply this 3-column layout to the remaining operators?">
-  <Elicitation label="Skin the other 4 sites" query="PortmanBet's 3-column layout looks good—update Penumbra Bet, QuantStake, CypherStake, and LogiStake to match it with their own accent colors."/>
-  <Elicitation label="Add stake input on slip" query="Add an editable stake input inside the PortmanBet Betslip rail instead of using only the URL stake."/>
-</ElicitationsGroup>
