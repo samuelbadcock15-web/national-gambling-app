@@ -217,6 +217,15 @@
   const SESSION_KEY = 'nga_remembered_user_v1';
   const LAST_LOGIN_HINT_KEY = 'nga_last_login_hint_v1';
   const COOKIE_CONSENT_KEY = 'nga_cookie_consent_v1';
+  const WIPE_KEY = 'nga_wipe_timestamp';
+
+  const DEFAULT_OPERATOR_BALANCES = {
+    'penumbra bet': 0.00,
+    'portmanbet': 0.00,
+    'quantstake': 0.00,
+    'cypherstake': 0.00,
+    'logistake': 0.00
+  };
 
   let cookieConsent = 'pending';
   let memoryData = { accounts: {}, bets: [], clicks: [], feed: [] };
@@ -230,6 +239,30 @@
 
   function isProviderPending(user) {
     return Boolean(user && user.role === 'provider' && user.verificationStatus === 'pending_verification');
+  }
+
+  function operatorKeyFromName(name) {
+    return String(name || '').trim().toLowerCase();
+  }
+
+  function operatorSlugFromName(name) {
+    return operatorKeyFromName(name).replace(/[^a-z0-9]+/g, '-');
+  }
+
+  function getOperatorBalance(user, operatorName) {
+    if (!user) return 0;
+    const key = operatorKeyFromName(operatorName);
+    const slug = operatorSlugFromName(operatorName);
+    if (!user.operatorBalances || typeof user.operatorBalances !== 'object') {
+      user.operatorBalances = { ...DEFAULT_OPERATOR_BALANCES };
+    }
+    try {
+      const localSiteBal = localStorage.getItem(`nga_balance_${slug}`);
+      if (localSiteBal !== null && Number.isFinite(Number(localSiteBal))) {
+        return Math.max(0, Math.round(Number(localSiteBal) * 100) / 100);
+      }
+    } catch {}
+    return Number(user.operatorBalances[key] || 0);
   }
 
   function generateLocalNgaId(accountsObj) {
@@ -288,17 +321,40 @@
 
   function clearAllClientStorage() {
     try {
-      localStorage.removeItem(COOKIE_CONSENT_KEY);
-      localStorage.removeItem(SESSION_KEY);
-      localStorage.removeItem(LAST_LOGIN_HINT_KEY);
-      localStorage.removeItem(STORAGE_KEY);
+      Object.keys(localStorage).forEach(k => {
+        if (
+          k.startsWith('nga_') ||
+          k.includes('penumbra') ||
+          k.includes('portman') ||
+          k.includes('quant') ||
+          k.includes('cypher') ||
+          k.includes('logi')
+        ) {
+          localStorage.removeItem(k);
+        }
+      });
     } catch {}
     try {
       Object.keys(sessionStorage).forEach(k => {
-        if (k.startsWith('nga_mock_cookies_')) sessionStorage.removeItem(k);
+        if (
+          k.startsWith('nga_') ||
+          k.includes('penumbra') ||
+          k.includes('portman') ||
+          k.includes('quant') ||
+          k.includes('cypher') ||
+          k.includes('logi')
+        ) {
+          sessionStorage.removeItem(k);
+        }
       });
     } catch {}
-    document.cookie = `${COOKIE_CONSENT_KEY}=; max-age=0; path=/; SameSite=Lax`;
+    document.cookie.split(';').forEach(c => {
+      const name = c.split('=')[0].trim();
+      if (!name) return;
+      document.cookie = `${name}=; max-age=0; path=/; SameSite=Lax`;
+    });
+    // Broadcast wipe to all 5 operator site tabs
+    try { localStorage.setItem(WIPE_KEY, String(Date.now())); } catch {}
   }
 
   function openResetDataModal() {
@@ -310,7 +366,7 @@
             <button class="modal-close" type="button" onclick="closeModal()">&times;</button>
           </div>
           <p style="font-size:0.9rem; color:var(--text-secondary); margin-bottom:16px;">
-            This clears all registered test accounts, bets, click attribution, adverts, local storage, and cookie consent flags so you can start fresh without using Incognito.
+            This clears all registered test accounts, NGA numbers, per-site operator registrations &amp; balances, bets, clicks, adverts, local storage, and cookies across NGA and all 5 operator sites.
           </p>
           <div style="display:flex; justify-content:flex-end; gap:8px;">
             <button type="button" class="btn btn-secondary btn-sm" onclick="closeModal()">Cancel</button>
@@ -578,6 +634,7 @@
         verificationStatus: body.role === 'provider' ? 'pending_verification' : 'verified',
         verificationRef: body.role === 'provider' ? (body.verificationRef || ('UKGC-' + Math.floor(100000 + Math.random() * 900000))) : '',
         balance: body.role === 'customer' ? 25.00 : 0,
+        operatorBalances: body.role === 'customer' ? { ...DEFAULT_OPERATOR_BALANCES } : {},
         selfExcluded: false,
         excludedAt: null,
         handle: '@' + slug, bio: '', website: '', banner: '', avatar: ''
@@ -585,14 +642,18 @@
       data.accounts[email] = user; saveLocalData(data); return { user };
     }
     if (url.startsWith('/api/wallet/') && method === 'GET') {
-      const cleanId = decodeURIComponent(url.replace('/api/wallet/', '')).trim().toUpperCase();
+      const [pathPart, queryPart] = url.split('?');
+      const cleanId = decodeURIComponent(pathPart.replace('/api/wallet/', '')).trim().toUpperCase();
+      const qs = new URLSearchParams(queryPart || '');
+      const op = qs.get('operator') || '';
       const user = Object.values(data.accounts || {}).find(a => a.role === 'customer' && String(a.ngaCustomerId || '').toUpperCase() === cleanId);
       if (!user) throw new Error('NGA customer account not found.');
       return {
         ngaCustomerId: user.ngaCustomerId,
         name: user.name,
         email: user.email,
-        balance: Number(user.balance || 0),
+        balance: op ? getOperatorBalance(user, op) : Number(user.balance || 0),
+        operatorBalances: user.operatorBalances || { ...DEFAULT_OPERATOR_BALANCES },
         selfExcluded: Boolean(user.selfExcluded),
         excludedAt: user.excludedAt || null
       };
@@ -613,7 +674,16 @@
       const cleanId = String(body.ngaCustomerId || '').trim().toUpperCase();
       const user = Object.values(data.accounts || {}).find(a => a.role === 'customer' && String(a.ngaCustomerId || '').toUpperCase() === cleanId);
       if (!user) throw new Error('No active NGA customer account found for that number.');
-      return { valid: true, ngaCustomerId: user.ngaCustomerId, name: user.name, email: user.email, balance: Number(user.balance || 0), selfExcluded: Boolean(user.selfExcluded), excludedAt: user.excludedAt || null };
+      return {
+        valid: true,
+        ngaCustomerId: user.ngaCustomerId,
+        name: user.name,
+        email: user.email,
+        balance: Number(user.balance || 0),
+        operatorBalances: user.operatorBalances || { ...DEFAULT_OPERATOR_BALANCES },
+        selfExcluded: Boolean(user.selfExcluded),
+        excludedAt: user.excludedAt || null
+      };
     }
     if (url === '/api/provider/verify-demo' && method === 'POST') {
       const email = (body.email || '').trim().toLowerCase();
@@ -933,7 +1003,7 @@
         <div class="card">
           <span class="role-pill ${isProvider ? 'role-pill--provider' : 'role-pill--customer'}">${isProvider ? 'Provider Portal' : 'Customer Portal'}</span>
           <h1 class="card-title">${isProvider ? (isRegister ? 'Register as a Provider' : 'Provider Sign In') : (isRegister ? 'Register as a Customer' : 'Customer Sign In')}</h1>
-          <p class="card-subtitle">${isProvider ? 'Submit your packet, register into pending review, and unlock feed posts once approved.' : 'Get your unique NGA Customer Number, compare licensed UK odds, and self-exclude in one place.'}</p>
+          <p class="card-subtitle">${isProvider ? 'Submit your packet, register into pending review, and unlock feed posts once approved.' : 'Get your unique NGA Customer Number to register at licensed UK operators and self-exclude in one place.'}</p>
 
           <div class="auth-tabs">
             <button class="auth-tab ${!isRegister ? 'active' : ''}" onclick="resetProviderVerification(); showAuthScreen('${role}','login')">Sign In</button>
@@ -1584,7 +1654,7 @@
       <div class="card">
         <h3 style="font-size:1rem; margin-bottom:4px;">Best Licensed Deals — ${escapeHtml(venue)}${showTime ? ` (${escapeHtml(time)})` : ''}</h3>
         ${excluded ? `<div class="msg-error" style="margin-top:8px;"><strong>Self-Excluded:</strong> Your NGA account is locked across all operators.</div>` : ''}
-        <p style="font-size:0.82rem; color:var(--text-muted);">Click an <strong>operator name</strong> to view their NGA profile, or click <strong>Place Bet &rarr;</strong> to go straight to their live website.</p>
+        <p style="font-size:0.82rem; color:var(--text-muted);">Click an <strong>operator name</strong> to view their NGA profile, or click <strong>Place Bet &rarr;</strong> to visit their site and register with your NGA Customer Number.</p>
         <table>
           <thead><tr><th>Rank</th><th>Operator</th><th>Market / Offer</th><th>${isCasinoOrPool ? 'Terms' : 'UK Odds'}</th><th>Action</th></tr></thead>
           <tbody>
@@ -1613,6 +1683,17 @@
   }
 
   function renderCustomerAccount(bets) {
+    const opRows = demoOperators.map(op => {
+      const bal = getOperatorBalance(currentUser, op);
+      const url = buildProviderSiteUrl(op);
+      return `
+        <tr>
+          <td><strong>${escapeHtml(op)}</strong></td>
+          <td><strong>£${bal.toFixed(2)}</strong></td>
+          <td><a class="btn btn-secondary btn-sm" href="${escapeHtml(url)}">Open Site &rarr;</a></td>
+        </tr>`;
+    }).join('');
+
     return `
       <div class="form-grid">
         <div class="card">
@@ -1620,7 +1701,7 @@
           <div id="account-msg"></div>
           <form onsubmit="saveAccountDetails(event)">
             <div class="form-group">
-              <label>NGA Customer Number (read-only)</label>
+              <label>NGA Customer Number (use this to register on each site)</label>
               <div style="display:flex; gap:8px; align-items:center;">
                 <input class="form-control" value="${escapeHtml(currentUser.ngaCustomerId || '—')}" disabled style="font-family:ui-monospace, monospace; font-weight:700; color:var(--blue);" />
                 ${currentUser.ngaCustomerId ? `<button type="button" class="btn btn-secondary btn-sm" onclick='copyNgaId(${JSON.stringify(currentUser.ngaCustomerId)}, this)'>Copy</button>` : ''}
@@ -1644,16 +1725,17 @@
               ${currentUser.selfExcluded ? 'Lift Demo Exclusion (Test Only)' : 'Simulate Self-Exclude NGA Account'}
             </button>
             ${currentUser.selfExcluded
-              ? `<div class="msg-error" style="margin-top:8px;"><strong>Excluded:</strong> Bets are blocked on <code>POST /api/bets</code> and provider feed adverts are hidden.</div>`
+              ? `<div class="msg-error" style="margin-top:8px;"><strong>Excluded:</strong> Bets are blocked across all 5 operators and provider feed adverts are hidden.</div>`
               : ''}
           </div>
         </div>
         <div class="card">
-          <h2 style="font-size:1.05rem; margin-bottom:12px;">Deposit (Test Funds Only)</h2>
-          <div id="deposit-msg"></div>
-          <p style="font-size:0.86rem; color:var(--text-secondary); margin-bottom:12px;">Current test balance: <strong>£${Number(currentUser.balance || 0).toFixed(2)}</strong></p>
-          <div class="form-group"><label>Amount (£)</label><input class="form-control" id="deposit-amt" type="number" min="1" max="1000" value="20" /></div>
-          <button class="btn btn-success btn-sm" onclick="makeDeposit()">Add Test Funds</button>
+          <h2 style="font-size:1.05rem; margin-bottom:8px;">Separate Operator Site Balances</h2>
+          <p style="font-size:0.84rem; color:var(--text-secondary); margin-bottom:8px;">Each licensed operator holds its own separate wallet. Register on each site using your NGA Customer Number to deposit and bet there.</p>
+          <table>
+            <thead><tr><th>Operator</th><th>Site Balance</th><th>Action</th></tr></thead>
+            <tbody>${opRows}</tbody>
+          </table>
         </div>
       </div>
       <div class="card">
