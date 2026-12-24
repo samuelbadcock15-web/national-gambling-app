@@ -1,5 +1,4 @@
 (function (window) {
-  const STORAGE_KEY = 'nga_prototype_data_v1';
   const SESSION_KEY = 'nga_remembered_user_v1';
 
   const OPERATOR_SLUGS = {
@@ -28,40 +27,18 @@
     } catch {}
   }
 
-  function readLocalData() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return { accounts: {}, bets: [], clicks: [], feed: [] };
-      const parsed = JSON.parse(raw);
-      return {
-        accounts: parsed.accounts || {},
-        bets: Array.isArray(parsed.bets) ? parsed.bets : [],
-        clicks: Array.isArray(parsed.clicks) ? parsed.clicks : [],
-        feed: Array.isArray(parsed.feed) ? parsed.feed : []
-      };
-    } catch {
-      return { accounts: {}, bets: [], clicks: [], feed: [] };
-    }
-  }
-
-  function writeLocalData(data) {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    } catch {}
-  }
-
   function parseSlipFromUrl() {
     const p = new URLSearchParams(window.location.search);
     const decimalOdds = Number(p.get('decimalOdds')) || 2.0;
     const stake = Number(p.get('stake')) || 5;
     return {
       operator: p.get('name') || '',
-      catKey: p.get('cat') || 'pup',
-      catLabel: p.get('catLabel') || 'Greyhound Racing',
-      venue: p.get('venue') || 'Romford',
+      catKey: p.get('cat') || 'track',
+      catLabel: p.get('catLabel') || 'Track Bets',
+      venue: p.get('venue') || 'Ascot',
       time: p.get('time') || 'Next Off (2 min)',
-      marketLabel: p.get('marketLabel') || 'Trap 1 (Rails)',
-      oddsLabel: p.get('oddsLabel') || 'EVS (1/1)',
+      marketLabel: p.get('marketLabel') || 'No.1 Favourite',
+      oddsLabel: p.get('oddsLabel') || '4/6',
       decimalOdds,
       stake: Math.max(1, stake)
     };
@@ -84,19 +61,9 @@
 
   async function loginWithNga(email, password) {
     const cleanEmail = String(email || '').trim().toLowerCase();
-    try {
-      const res = await apiRequest('/api/login', 'POST', { email: cleanEmail, password });
-      const localAcc = readLocalData().accounts[cleanEmail] || {};
-      const user = { ...localAcc, ...res.user };
-      writeSession(user);
-      return user;
-    } catch (err) {
-      const data = readLocalData();
-      const acc = data.accounts[cleanEmail];
-      if (!acc || acc.password !== password) throw err;
-      writeSession(acc);
-      return acc;
-    }
+    const res = await apiRequest('/api/login', 'POST', { email: cleanEmail, password });
+    writeSession(res.user);
+    return res.user;
   }
 
   async function verifyNgaId(ngaCustomerId) {
@@ -104,22 +71,26 @@
     if (!cleanId) {
       throw new Error('Please enter your NGA Customer Number (e.g. NGA-123456).');
     }
-    try {
-      return await apiRequest('/api/verify-nga-id', 'POST', { ngaCustomerId: cleanId });
-    } catch (err) {
-      const data = readLocalData();
-      const match = Object.values(data.accounts || {}).find(
-        (a) => a.role === 'customer' && String(a.ngaCustomerId || '').toUpperCase() === cleanId
-      );
-      if (!match) throw err;
-      return {
-        valid: true,
-        ngaCustomerId: match.ngaCustomerId,
-        name: match.name,
-        email: match.email,
-        balance: match.balance
-      };
-    }
+    const res = await apiRequest('/api/verify-nga-id', 'POST', { ngaCustomerId: cleanId });
+    const session = readSession() || {};
+    writeSession({ ...session, ...res });
+    return res;
+  }
+
+  async function refreshWallet(ngaCustomerId) {
+    const cleanId = String(ngaCustomerId || '').trim().toUpperCase();
+    if (!cleanId) return null;
+    const wallet = await apiRequest('/api/wallet/' + encodeURIComponent(cleanId), 'GET');
+    const session = readSession() || {};
+    writeSession({ ...session, ...wallet });
+    return wallet;
+  }
+
+  async function setSelfExclusion({ email, ngaCustomerId, excluded }) {
+    const res = await apiRequest('/api/self-exclude', 'POST', { email, ngaCustomerId, excluded });
+    const session = readSession() || {};
+    if (res.user) writeSession({ ...session, ...res.user });
+    return res.user;
   }
 
   async function settleBet({ operator, slip, won, winnerLabel }) {
@@ -127,14 +98,18 @@
     if (!session || !session.email) {
       throw new Error('Valid NGA credentials required before placing or settling a bet.');
     }
+    if (session.selfExcluded) {
+      throw new Error('Self-excluded: this NGA account is locked across all operators.');
+    }
 
     const stake = Math.max(1, Number(slip.stake) || 5);
     const decimalOdds = Math.max(1.01, Number(slip.decimalOdds) || 2.0);
-    const payout = won ? Math.round(stake * decimalOdds * 100) / 100 : 0;
-    const result = won ? 'Won' : 'Lost';
+    const settledWon = Boolean(won);
+    const payout = settledWon ? Math.round(stake * decimalOdds * 100) / 100 : 0;
 
     const payload = {
       email: session.email,
+      ngaCustomerId: session.ngaCustomerId || '',
       category: slip.catKey,
       venue: slip.venue,
       time: slip.time,
@@ -143,29 +118,13 @@
       oddsLabel: slip.oddsLabel,
       stake,
       winner: winnerLabel || slip.marketLabel,
-      result,
-      payout
+      won: settledWon
     };
 
-    try {
-      const res = await apiRequest('/api/bets', 'POST', payload);
-      const updatedUser = { ...session, ...res.user };
-      writeSession(updatedUser);
-      return { bet: res.bet, user: updatedUser, payout, result };
-    } catch (err) {
-      const data = readLocalData();
-      const emailKey = session.email.toLowerCase();
-      const localUser = data.accounts[emailKey] || { ...session };
-      const currentBal = Number(localUser.balance || 0);
-      if (currentBal < stake) throw new Error('Insufficient test balance.');
-      localUser.balance = Math.round((currentBal - stake + payout) * 100) / 100;
-      data.accounts[emailKey] = localUser;
-      const bet = { ...payload, id: 'bet-' + Date.now(), createdAt: new Date().toISOString() };
-      data.bets.unshift(bet);
-      writeLocalData(data);
-      writeSession(localUser);
-      return { bet, user: localUser, payout, result };
-    }
+    const res = await apiRequest('/api/bets', 'POST', payload);
+    const updatedUser = { ...session, ...res.user };
+    writeSession(updatedUser);
+    return { bet: res.bet, user: updatedUser, payout, result: res.bet.result };
   }
 
   function trackClick(operator, source = 'operator_site', bestValue = false) {
@@ -206,6 +165,8 @@
     parseSlipFromUrl,
     loginWithNga,
     verifyNgaId,
+    refreshWallet,
+    setSelfExclusion,
     settleBet,
     trackClick,
     returnToNgaApp,
