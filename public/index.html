@@ -1262,7 +1262,6 @@
   // =====================================================
   async function viewProviderProfile(providerName) {
     setHeader(`
-      ${currentUser.role === 'customer' ? `<span class="balance-chip">£${Number(currentUser.balance || 0).toFixed(2)}</span>` : ''}
       <a class="btn btn-header" href="faq.html">FAQ</a>
       <button class="btn btn-header" onclick="signOut()">Sign Out</button>
     `);
@@ -1319,7 +1318,6 @@
   // =====================================================
   async function showCustomerDashboard(tab = 'bet') {
     setHeader(`
-      <span class="balance-chip">£${Number(currentUser.balance || 0).toFixed(2)}</span>
       <a class="btn btn-header" href="faq.html">FAQ</a>
       <a href="https://membersonlycampaign.org.uk/self-access-self-exclude" target="_blank" class="btn btn-danger btn-sm">Self-Exclude</a>
       <button class="btn btn-header" onclick="signOut()">Sign Out</button>
@@ -1358,7 +1356,6 @@
       <div class="portal-bar">
         <div>
           <h1 class="card-title">Welcome, ${escapeHtml(currentUser.name)}</h1>
-          <p style="font-size:0.86rem; color:var(--text-muted);">Test balance: <strong>£${Number(currentUser.balance || 0).toFixed(2)}</strong></p>
         </div>
         <div class="nav-tabs">
           ${tab !== 'bet' ? `<button class="btn btn-sm btn-secondary" onclick="showCustomerDashboard('bet')">← Deal Finder</button>` : ''}
