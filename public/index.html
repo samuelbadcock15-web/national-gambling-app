@@ -210,7 +210,7 @@
 </header>
 
 <div class="construction-bar">
-  🚧 <strong>Under Construction — Test Prototype Only:</strong> Features are still being built. Please do <strong>not</strong> enter real personal, password.
+  🚧 <strong>Under Construction — Test Prototype Only:</strong> Features are still being built. Please do <strong>not</strong> enter real personal, password, or banking details.
 </div>
 
 <main id="app"></main>
@@ -367,8 +367,69 @@
   }
 
   const categories = {
+    track: {
+      label: 'Track Bets',
+      hasTime: true,
+      subcategories: {
+        horse: {
+          label: 'Horse Racing',
+          venueLabel: 'Racecourse',
+          timeLabel: 'Race Time',
+          venues: ['Ascot', 'Cheltenham', 'Newmarket', 'Aintree', 'York', 'Epsom'],
+          markets: [
+            { label: 'No.1 Favourite', oddsLabel: '4/6', score: 1.67, decimal: 1.67 },
+            { label: 'No.2 Each-Way Contender', oddsLabel: '6/4', score: 2.50, decimal: 2.50 },
+            { label: 'No.3 Midfield Shot', oddsLabel: '5/2', score: 3.50, decimal: 3.50 },
+            { label: 'No.4 Stayer', oddsLabel: '4/1', score: 5.00, decimal: 5.00 },
+            { label: 'No.5 Short Chalk', oddsLabel: '1/4', score: 1.25, decimal: 1.25 }
+          ]
+        },
+        greyhound: {
+          label: 'Greyhound Racing',
+          venueLabel: 'Track',
+          timeLabel: 'Trap Time',
+          venues: ['Romford', 'Monmore', 'Crayford', 'Towcester', 'Newcastle', 'Sheffield'],
+          markets: [
+            { label: 'Trap 1 (Rails)', oddsLabel: '4/6', score: 1.67, decimal: 1.67 },
+            { label: 'Trap 2', oddsLabel: '6/4', score: 2.50, decimal: 2.50 },
+            { label: 'Trap 4', oddsLabel: '2/1', score: 3.00, decimal: 3.00 },
+            { label: 'Trap 6 (Wide)', oddsLabel: '7/2', score: 4.50, decimal: 4.50 },
+            { label: 'Trap 3', oddsLabel: '1/5', score: 1.20, decimal: 1.20 }
+          ]
+        }
+      }
+    },
+    sports: {
+      label: 'Sports Bets',
+      venueLabel: 'Fixture / Sport',
+      timeLabel: 'Kick-off',
+      hasTime: true,
+      venues: ['Football (Chelsea vs Arsenal)', 'Football (Man City vs Spurs)', 'Tennis', 'Basketball', 'Rugby', 'Boxing'],
+      markets: [
+        { label: 'Home Side to Win', oddsLabel: '11/10', score: 2.10, decimal: 2.10 },
+        { label: 'Both Teams to Score', oddsLabel: '4/5', score: 1.80, decimal: 1.80 },
+        { label: 'Draw / Tie', oddsLabel: '12/5', score: 3.40, decimal: 3.40 },
+        { label: 'Away Side -1 Handicap', oddsLabel: '6/4', score: 2.50, decimal: 2.50 }
+      ]
+    },
+    casino: {
+      label: 'Casino Games',
+      venueLabel: 'Game Type',
+      hasTime: false,
+      defaultTime: 'Instant Play',
+      venues: ['Roulette (European)', 'Blackjack (6-Deck)', 'Slots (Classic 3-Reel)'],
+      markets: [
+        { label: '97.3% RTP • Single-Zero', oddsLabel: '97.3% RTP', score: 3.73, decimal: 2.0 },
+        { label: '99.5% RTP • £1–£500 Table', oddsLabel: '99.5% RTP', score: 5.95, decimal: 2.0 },
+        { label: '96.5% RTP • 10 Free Spins', oddsLabel: '96.5% RTP', score: 2.65, decimal: 2.4 },
+        { label: '98.6% RTP • Side Bet Bonus', oddsLabel: '98.6% RTP', score: 4.86, decimal: 2.2 }
+      ]
+    },
     esport: {
-      label: 'eSports', timeLabel: 'Match / Kick-off',
+      label: 'eSports',
+      venueLabel: 'Arena / League',
+      timeLabel: 'Match / Kick-off',
+      hasTime: true,
       venues: ['CS2 Arena', 'Dota 2 Pro', 'LoL LEC', 'FIFA eCup'],
       markets: [
         { label: 'Match Winner (Bo3)', oddsLabel: '4/6', score: 1.67, decimal: 1.67 },
@@ -378,7 +439,10 @@
       ]
     },
     fantasy: {
-      label: 'Fantasy Arena', timeLabel: 'Lock Time',
+      label: 'Fantasy Arena',
+      venueLabel: 'Contest',
+      timeLabel: 'Lock Time',
+      hasTime: true,
       venues: ['Premier League Daily', 'Six-a-Side Cup', 'Euro Fantasy'],
       markets: [
         { label: '£500 Guarantee • Top 10%', oddsLabel: 'Top 10%', score: 3.0, decimal: 2.2 },
@@ -387,41 +451,11 @@
         { label: 'Winner-Takes-All', oddsLabel: '3/1', score: 4.0, decimal: 4.0 }
       ]
     },
-    pup: {
-      label: 'Greyhound Racing', timeLabel: 'Trap Time',
-      venues: ['Romford', 'Monmore', 'Crayford', 'Towcester', 'Newcastle', 'Sheffield'],
-      markets: [
-        { label: 'Trap 1 (Rails)', oddsLabel: '4/6', score: 1.67, decimal: 1.67 },
-        { label: 'Trap 2', oddsLabel: '6/4', score: 2.50, decimal: 2.50 },
-        { label: 'Trap 4', oddsLabel: '2/1', score: 3.00, decimal: 3.00 },
-        { label: 'Trap 6 (Wide)', oddsLabel: '7/2', score: 4.50, decimal: 4.50 },
-        { label: 'Trap 3', oddsLabel: '1/5', score: 1.20, decimal: 1.20 }
-      ]
-    },
-    pony: {
-      label: 'Horse Racing', timeLabel: 'Race Time',
-      venues: ['Ascot', 'Cheltenham', 'Newmarket', 'Aintree', 'York', 'Epsom'],
-      markets: [
-        { label: 'No.1 Favourite', oddsLabel: '4/6', score: 1.67, decimal: 1.67 },
-        { label: 'No.2 Each-Way Contender', oddsLabel: '6/4', score: 2.50, decimal: 2.50 },
-        { label: 'No.3 Midfield Shot', oddsLabel: '5/2', score: 3.50, decimal: 3.50 },
-        { label: 'No.4 Stayer', oddsLabel: '4/1', score: 5.00, decimal: 5.00 },
-        { label: 'No.5 Short Chalk', oddsLabel: '1/4', score: 1.25, decimal: 1.25 }
-      ]
-    },
-    casino: {
-      label: 'Casino Games', timeLabel: 'Lobby',
-      venues: ['Roulette (European)', 'Blackjack (6-Deck)', 'Slots (Classic 3-Reel)'],
-      markets: [
-        { label: '97.3% RTP • Single-Zero', oddsLabel: '97.3% RTP', score: 3.73, decimal: 2.0 },
-        { label: '99.5% RTP • £1–£500 Table', oddsLabel: '99.5% RTP', score: 5.95, decimal: 2.0 },
-        { label: '96.5% RTP • 10 Free Spins', oddsLabel: '96.5% RTP', score: 2.65, decimal: 2.4 },
-        { label: '98.6% RTP • Side Bet Bonus', oddsLabel: '98.6% RTP', score: 4.86, decimal: 2.2 }
-      ]
-    },
-    landarcade: { label: 'Land-Based Venues', timeLabel: 'Session', venues: ['Casinos', 'Arcades', 'Bingo', 'Bookmakers', 'FEC', 'Service Stations'], markets: [] },
     pool: {
-      label: 'Pool Bets', timeLabel: 'Pool Close',
+      label: 'Pool Bets',
+      venueLabel: 'Pool Type',
+      timeLabel: 'Pool Close',
+      hasTime: true,
       venues: ['Jackpot Pool', 'Forecast Pool', 'Tote Syndicate'],
       markets: [
         { label: 'Est. £1,240 Dividend Pool', oddsLabel: 'Est. £1,240', score: 4.2, decimal: 2.6 },
@@ -429,15 +463,14 @@
         { label: 'Exacta Syndicate', oddsLabel: '5/1', score: 6.0, decimal: 6.0 }
       ]
     },
-    sports: {
-      label: 'Sports', timeLabel: 'Kick-off',
-      venues: ['Football (Chelsea vs Arsenal)', 'Football (Man City vs Spurs)', 'Tennis', 'Basketball', 'Rugby', 'Boxing'],
-      markets: [
-        { label: 'Home Side to Win', oddsLabel: '11/10', score: 2.10, decimal: 2.10 },
-        { label: 'Both Teams to Score', oddsLabel: '4/5', score: 1.80, decimal: 1.80 },
-        { label: 'Draw / Tie', oddsLabel: '12/5', score: 3.40, decimal: 3.40 },
-        { label: 'Away Side -1 Handicap', oddsLabel: '6/4', score: 2.50, decimal: 2.50 }
-      ]
+    landarcade: {
+      label: 'Land-Based Venues',
+      venueLabel: 'Venue Type',
+      timeLabel: 'Session',
+      hasTime: false,
+      defaultTime: 'In-Venue',
+      venues: ['Casinos', 'Arcades', 'Bingo', 'Bookmakers', 'FEC', 'Service Stations'],
+      markets: []
     }
   };
 
@@ -754,17 +787,14 @@
     'logistake': 'sites/logistake.html'
   };
 
-  function hasOperatorSite(operator) {
-    return Boolean(OPERATOR_SITE_FILES[String(operator || '').trim().toLowerCase()]);
-  }
-
   function buildProviderSiteUrl(operator, slip = null) {
     const file = OPERATOR_SITE_FILES[String(operator || '').trim().toLowerCase()];
     if (!file) return null;
     const params = new URLSearchParams({ name: operator });
     if (slip) {
       params.set('cat', slip.catKey);
-      params.set('catLabel', categories[slip.catKey]?.label || slip.catKey);
+      if (slip.subcatKey) params.set('subcat', slip.subcatKey);
+      params.set('catLabel', slip.catLabel || categories[slip.catKey]?.label || slip.catKey);
       params.set('venue', slip.venue);
       params.set('time', slip.time);
       params.set('marketLabel', slip.marketLabel);
@@ -1314,7 +1344,7 @@
   }
 
   // =====================================================
-  // 5. CUSTOMER DASHBOARD (CLEAN HEADER WITH ← DEAL FINDER)
+  // 5. CUSTOMER DASHBOARD (CASCADING DEAL FINDER)
   // =====================================================
   async function showCustomerDashboard(tab = 'bet') {
     setHeader(`
@@ -1366,6 +1396,10 @@
       ${profileStripHtml}
       ${contentHtml}
     `;
+
+    if (tab === 'bet') {
+      updateCategoryUI();
+    }
   }
 
   function renderCustomerBetting() {
@@ -1375,20 +1409,35 @@
         <div class="form-grid">
           <div class="form-group">
             <label for="cat-select">Category</label>
-            <select class="form-control" id="cat-select" onchange="updateVenueDropdown()">
+            <select class="form-control" id="cat-select" onchange="updateCategoryUI()">
+              <option value="track" selected>Track Bets</option>
+              <option value="sports">Sports Bets</option>
+              <option value="casino">Casino Games</option>
               <option value="esport">eSports</option>
               <option value="fantasy">Fantasy Arena</option>
-              <option value="pup" selected>Greyhound Racing</option>
-              <option value="pony">Horse Racing</option>
-              <option value="casino">Casino Games (Roulette, Blackjack, Slots)</option>
-              <option value="landarcade">Land-Based Venues</option>
               <option value="pool">Pool Bets</option>
-              <option value="sports">Sports</option>
+              <option value="landarcade">Land-Based Venues</option>
             </select>
           </div>
-          <div class="form-group"><label for="venue-select" id="venue-label">Track / Venue</label><select class="form-control" id="venue-select">${categories.pup.venues.map(v => `<option>${v}</option>`).join('')}</select></div>
-          <div class="form-group"><label for="time-select" id="time-label">Trap Time</label><select class="form-control" id="time-select">${raceTimes.map(t => `<option>${t}</option>`).join('')}</select></div>
-          <div class="form-group"><label for="stake-input">Test Stake (£)</label><input class="form-control" id="stake-input" type="number" min="1" step="1" value="5" /></div>
+          <div class="form-group" id="subcat-group">
+            <label for="subcat-select">Discipline</label>
+            <select class="form-control" id="subcat-select" onchange="updateSubcategoryUI()">
+              <option value="horse" selected>Horse Racing</option>
+              <option value="greyhound">Greyhound Racing</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="venue-select" id="venue-label">Racecourse</label>
+            <select class="form-control" id="venue-select"></select>
+          </div>
+          <div class="form-group" id="time-group">
+            <label for="time-select" id="time-label">Race Time</label>
+            <select class="form-control" id="time-select">${raceTimes.map(t => `<option>${t}</option>`).join('')}</select>
+          </div>
+          <div class="form-group" id="stake-group">
+            <label for="stake-input">Test Stake (£)</label>
+            <input class="form-control" id="stake-input" type="number" min="1" step="1" value="5" />
+          </div>
         </div>
         <button class="btn btn-primary" onclick="findBestDeals()">Find Best Deal</button>
       </div>
@@ -1396,20 +1445,70 @@
     `;
   }
 
-  function updateVenueDropdown() {
-    const key = document.getElementById('cat-select').value;
+  function updateCategoryUI() {
+    const key = document.getElementById('cat-select')?.value;
     const cat = categories[key];
-    document.getElementById('venue-label').textContent = key === 'casino' ? 'Game Type' : key === 'sports' ? 'Fixture / Sport' : 'Track / Venue';
-    document.getElementById('time-label').textContent = cat.timeLabel || 'Time';
-    document.getElementById('venue-select').innerHTML = cat.venues.map(v => `<option>${v}</option>`).join('');
-    document.getElementById('deals-area').innerHTML = '';
+    if (!cat) return;
+
+    const subcatGroup = document.getElementById('subcat-group');
+    const timeGroup = document.getElementById('time-group');
+    const stakeGroup = document.getElementById('stake-group');
+    const venueLabel = document.getElementById('venue-label');
+    const venueSelect = document.getElementById('venue-select');
+    const timeLabel = document.getElementById('time-label');
+
+    if (cat.subcategories) {
+      subcatGroup.style.display = '';
+      updateSubcategoryUI();
+    } else {
+      subcatGroup.style.display = 'none';
+      venueLabel.textContent = cat.venueLabel || 'Track / Venue';
+      venueSelect.innerHTML = cat.venues.map(v => `<option>${escapeHtml(v)}</option>`).join('');
+      if (cat.hasTime) {
+        timeGroup.style.display = '';
+        timeLabel.textContent = cat.timeLabel || 'Time';
+      } else {
+        timeGroup.style.display = 'none';
+      }
+    }
+
+    if (stakeGroup) {
+      stakeGroup.style.display = key === 'landarcade' ? 'none' : '';
+    }
+
+    const dealsArea = document.getElementById('deals-area');
+    if (dealsArea) dealsArea.innerHTML = '';
+  }
+
+  function updateSubcategoryUI() {
+    const key = document.getElementById('cat-select')?.value;
+    const cat = categories[key];
+    if (!cat || !cat.subcategories) return;
+
+    const subKey = document.getElementById('subcat-select')?.value;
+    const sub = cat.subcategories[subKey] || Object.values(cat.subcategories)[0];
+
+    document.getElementById('venue-label').textContent = sub.venueLabel || 'Track / Venue';
+    document.getElementById('venue-select').innerHTML = sub.venues.map(v => `<option>${escapeHtml(v)}</option>`).join('');
+
+    const timeGroup = document.getElementById('time-group');
+    timeGroup.style.display = '';
+    document.getElementById('time-label').textContent = sub.timeLabel || 'Time';
+
+    const dealsArea = document.getElementById('deals-area');
+    if (dealsArea) dealsArea.innerHTML = '';
   }
 
   function findBestDeals() {
     const catKey = document.getElementById('cat-select').value;
     const cat = categories[catKey];
+    const hasSub = Boolean(cat.subcategories);
+    const subcatKey = hasSub ? document.getElementById('subcat-select').value : '';
+    const activeSpec = hasSub ? cat.subcategories[subcatKey] : cat;
+
     const venue = document.getElementById('venue-select').value;
-    const time = document.getElementById('time-select').value;
+    const showTime = hasSub ? true : Boolean(cat.hasTime);
+    const time = showTime ? document.getElementById('time-select').value : (cat.defaultTime || 'Instant Play');
     const stake = Number(document.getElementById('stake-input').value) || 5;
     const dealsArea = document.getElementById('deals-area');
 
@@ -1418,23 +1517,34 @@
       return;
     }
 
-    const pool = [...cat.markets].sort(() => Math.random() - 0.5);
+    const pool = [...activeSpec.markets].sort(() => Math.random() - 0.5);
     lastDeals = demoOperators.map((op, idx) => {
       const m = pool[idx % pool.length];
       return { operator: op, marketLabel: m.label, oddsLabel: m.oddsLabel, score: m.score, decimalOdds: m.decimal };
     }).sort((a, b) => b.score - a.score);
 
     const isCasinoOrPool = catKey === 'casino' || catKey === 'fantasy' || catKey === 'pool';
+    const catLabel = hasSub ? `${cat.label} — ${activeSpec.label}` : cat.label;
 
     dealsArea.innerHTML = `
       <div class="card">
-        <h3 style="font-size:1rem; margin-bottom:4px;">Best Licensed Deals — ${escapeHtml(venue)} (${escapeHtml(time)})</h3>
+        <h3 style="font-size:1rem; margin-bottom:4px;">Best Licensed Deals — ${escapeHtml(venue)}${showTime ? ` (${escapeHtml(time)})` : ''}</h3>
         <p style="font-size:0.82rem; color:var(--text-muted);">Click an <strong>operator name</strong> to view their NGA profile, or click <strong>Place Bet →</strong> to go straight to their live website.</p>
         <table>
           <thead><tr><th>Rank</th><th>Operator</th><th>Market / Offer</th><th>${isCasinoOrPool ? 'Terms' : 'UK Odds'}</th><th>Action</th></tr></thead>
           <tbody>
             ${lastDeals.map((d, i) => {
-              const siteUrl = buildProviderSiteUrl(d.operator, { catKey, venue, time, marketLabel: d.marketLabel, oddsLabel: d.oddsLabel, decimalOdds: d.decimalOdds, stake });
+              const siteUrl = buildProviderSiteUrl(d.operator, {
+                catKey,
+                subcatKey,
+                catLabel,
+                venue,
+                time,
+                marketLabel: d.marketLabel,
+                oddsLabel: d.oddsLabel,
+                decimalOdds: d.decimalOdds,
+                stake
+              });
               const actionHtml = siteUrl
                 ? `<a class="btn btn-success btn-sm" href="${siteUrl}" onclick='trackProviderClick(${JSON.stringify(d.operator)}, "deals_table", ${i === 0})'>Place Bet →</a>`
                 : `<span class="btn btn-secondary btn-sm disabled" aria-disabled="true">No Site</span>`;
