@@ -193,12 +193,17 @@
     const DOG_VENUES = Object.keys(VENUE_PRESETS.greyhound);
 
     const slip = CLIENT.parseSlipFromUrl();
+    const handoffVenue = slip.venue || 'Ascot';
+    const handoffTime = slip.time || 'Next Off (2 min)';
+    const params = new URLSearchParams(location.search);
+    const handoffSubcat = params.get('subcat') || '';
+
     const VALID_TABS = ['track', 'sports', 'casino', 'esport', 'fantasy', 'pool'];
     let activeTab = VALID_TABS.includes(slip.catKey) ? slip.catKey : 'track';
-    let activeSim = (new URLSearchParams(location.search).get('subcat') === 'greyhound' || DOG_VENUES.includes(slip.venue)) ? 'greyhound' : 'horse';
-    if (!VENUE_PRESETS[activeSim][slip.venue]) {
-      slip.venue = activeSim === 'greyhound' ? DOG_VENUES[0] : HORSE_VENUES[0];
-    }
+    let activeSim = (handoffSubcat === 'greyhound' || DOG_VENUES.includes(handoffVenue)) ? 'greyhound' : 'horse';
+    let trackVenue = VENUE_PRESETS[activeSim][handoffVenue]
+      ? handoffVenue
+      : (activeSim === 'greyhound' ? DOG_VENUES[0] : HORSE_VENUES[0]);
 
     let cameraOverride = 'auto';
     let sportsCam = 'broadcast';
@@ -210,7 +215,7 @@
     let stage3d = null;
     let sportsStage = null;
     let esportStage = null;
-    let latestTicker = 'Browse freely — pick any venue, market, and stake.';
+    let latestTicker = `Handoff loaded: ${handoffVenue} (${handoffTime}).`;
     let logLines = ['Browse freely — simulations are locked until registered & funded.'];
 
     const HORSE_FIELD = [
@@ -332,6 +337,7 @@
     function setTab(t) { activeTab = t; receipt = null; stage3d = null; sportsStage = null; esportStage = null; render(); }
 
     function setVenue(v) {
+      trackVenue = v;
       slip.venue = v;
       const preset = VENUE_PRESETS[activeSim][v];
       if (preset) slip.time = preset.time;
@@ -341,10 +347,11 @@
     function setSimType(type) {
       activeSim = type;
       const list = type === 'greyhound' ? DOG_VENUES : HORSE_VENUES;
-      if (!list.includes(slip.venue)) {
-        slip.venue = list[0];
-        slip.time = VENUE_PRESETS[type][slip.venue].time;
+      if (!list.includes(trackVenue)) {
+        trackVenue = list[0];
       }
+      slip.venue = trackVenue;
+      slip.time = VENUE_PRESETS[type][trackVenue].time;
       const field = type === 'greyhound' ? DOG_FIELD : HORSE_FIELD;
       slip.marketLabel = field[0].name; slip.oddsLabel = field[0].odds; slip.decimalOdds = field[0].dec;
       receipt = null; stage3d = null; render();
@@ -354,7 +361,7 @@
       const field = activeSim === 'greyhound' ? DOG_FIELD : HORSE_FIELD;
       const r = field[idx];
       if (!r) return;
-      slip.catKey = 'track'; slip.catLabel = 'Track Bets';
+      slip.catKey = 'track'; slip.catLabel = 'Track Bets'; slip.venue = trackVenue;
       slip.marketLabel = r.name; slip.oddsLabel = r.odds; slip.decimalOdds = r.dec;
       receipt = null; render();
     }
@@ -383,6 +390,25 @@
       if (s.includes('dota')) return 'dota';
       if (s.includes('lec')) return 'lec';
       return 'cs2';
+    }
+
+    async function settleWithFeedback(reg, stake, currentBal, won, payout, winnerLabel) {
+      let hubNote = 'NGA Hub synced';
+      try {
+        const res = await CLIENT.settleBet({ operator: OPERATOR, slip, won, winnerLabel });
+        if (res && typeof res.user?.balance === 'number') {
+          hubNote = `NGA Hub bal: £${Number(res.user.balance).toFixed(2)}`;
+        }
+      } catch (err) {
+        hubNote = `NGA Hub sync skipped (${err?.message || 'offline'})`;
+        logLines.push(hubNote);
+      }
+      reg.balance = Math.round((currentBal - stake + payout) * 100) / 100;
+      writeReg(reg);
+      receipt = {
+        won,
+        text: `${won ? 'Won' : 'Lost'} (${reg.ngaCustomerId}) • Payout: £${payout.toFixed(2)} • Penumbra Bal: £${reg.balance.toFixed(2)} • ${hubNote}`
+      };
     }
 
     function renderHeader() {
@@ -589,7 +615,7 @@
       const readyToRace = canRace(reg, session);
       const field = activeSim === 'greyhound' ? DOG_FIELD : HORSE_FIELD;
       const venues = activeSim === 'greyhound' ? DOG_VENUES : HORSE_VENUES;
-      const preset = VENUE_PRESETS[activeSim][slip.venue] || Object.values(VENUE_PRESETS[activeSim])[0];
+      const preset = VENUE_PRESETS[activeSim][trackVenue] || Object.values(VENUE_PRESETS[activeSim])[0];
       const selIdx = pickedIndex(field);
       const estReturn = (stake * Math.max(1.01, slip.decimalOdds)).toFixed(2);
       const activeTabLabel = document.querySelector(`.nav-link[data-tab="${activeTab}"]`).textContent;
@@ -603,12 +629,12 @@
         tabPanelHtml = `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
             <div>
-              <h2 style="font-size:1.15rem;">Track Runner — ${CLIENT.escapeHtml(slip.venue)}</h2>
+              <h2 style="font-size:1.15rem;">Track Runner — ${CLIENT.escapeHtml(trackVenue)}</h2>
               <p style="color:var(--muted);font-size:0.82rem;">${CLIENT.escapeHtml(preset.time)} • ${CLIENT.escapeHtml(preset.dist)} (${CLIENT.escapeHtml(preset.going)}) • Backed: <strong>#${field[selIdx].no} ${CLIENT.escapeHtml(field[selIdx].name)}</strong></p>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
               <select class="input" style="width:auto;margin-bottom:0;padding:7px 10px;" onchange="setVenue(this.value)">
-                ${venues.map(v => `<option value="${CLIENT.escapeHtml(v)}" ${slip.venue === v ? 'selected' : ''}>${CLIENT.escapeHtml(v)}</option>`).join('')}
+                ${venues.map(v => `<option value="${CLIENT.escapeHtml(v)}" ${trackVenue === v ? 'selected' : ''}>${CLIENT.escapeHtml(v)}</option>`).join('')}
               </select>
               <button class="btn ${activeSim==='horse'?'btn-accent':'btn-ghost'}" onclick="setSimType('horse')">Horse</button>
               <button class="btn ${activeSim==='greyhound'?'btn-accent':'btn-ghost'}" onclick="setSimType('greyhound')">Greyhound</button>
@@ -622,7 +648,7 @@
               <button class="btn btn-sm ${cameraOverride==='aerial'?'btn-accent':'btn-ghost'}" onclick="cameraOverride='aerial'">Aerial</button>
               <button class="btn btn-sm ${cameraOverride==='headon'?'btn-accent':'btn-ghost'}" onclick="cameraOverride='headon'">Wire</button>
             </div>
-            <span style="font-size:0.75rem;color:var(--muted);">Click a runner below to change your pick</span>
+            <span style="font-size:0.75rem;color:var(--muted);">Handoff: ${CLIENT.escapeHtml(handoffVenue)} (${CLIENT.escapeHtml(handoffTime)})</span>
           </div>
           <div class="tv-stage">
             <div class="tv-hud">
@@ -772,7 +798,7 @@
           <aside class="panel">
             <h2 style="font-size:1.08rem;margin-bottom:10px;">NGA Bet Slip</h2>
             <div class="slip-row"><span>Category</span><strong>${CLIENT.escapeHtml(slip.catLabel)}</strong></div>
-            <div class="slip-row"><span>Venue</span><strong>${CLIENT.escapeHtml(slip.venue)}</strong></div>
+            <div class="slip-row"><span>Handoff Venue</span><strong>${CLIENT.escapeHtml(handoffVenue)}</strong></div>
             <div class="slip-row"><span>Selection</span><strong>${CLIENT.escapeHtml(slip.marketLabel)}</strong></div>
             <div class="slip-row"><span>Odds</span><strong>${CLIENT.escapeHtml(slip.oddsLabel)} (${slip.decimalOdds.toFixed(2)}x)</strong></div>
             <div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.08);">
@@ -812,7 +838,7 @@
       const reg = readReg(), session = CLIENT.readSession();
       if (!canRace(reg, session)) { showRegGate = !reg; render(); return; }
       const field = activeSim === 'greyhound' ? DOG_FIELD : HORSE_FIELD;
-      const preset = VENUE_PRESETS[activeSim][slip.venue] || Object.values(VENUE_PRESETS[activeSim])[0];
+      const preset = VENUE_PRESETS[activeSim][trackVenue] || Object.values(VENUE_PRESETS[activeSim])[0];
       if (!stage3d) stage3d = initStage3D(field, activeSim === 'greyhound', preset);
       if (!stage3d) return;
       isRacing = true; const btn = document.getElementById('run-sim-btn'); if (btn) btn.disabled = true; receipt = null;
@@ -821,7 +847,7 @@
       const targetIdx = won ? selIdx : ((selIdx + 1 + Math.floor(Math.random() * (field.length - 1))) % field.length);
       const { renderer, scene, camera, state, updateTransforms, updateCamera } = stage3d;
       state.progress = field.map((_, i) => -0.02 - i * 0.004);
-      latestTicker = `Gates open at ${slip.venue} (${preset.dist}) — AND THEY'RE OFF!`;
+      latestTicker = `Gates open at ${trackVenue} (${preset.dist}) — AND THEY'RE OFF!`;
       logLines = [latestTicker]; document.getElementById('tv-ticker').textContent = latestTicker;
       let winnerIdx = -1; const t0 = performance.now();
       await new Promise((resolve) => {
@@ -847,15 +873,14 @@
       const winRunner = ranked[0];
       const overlay = document.getElementById('photo-overlay');
       if (overlay) {
-        overlay.innerHTML = `<div class="hero-kicker">PHOTO FINISH • ${CLIENT.escapeHtml(slip.venue)}</div><div style="font-size:1.35rem;font-weight:900;">#${winRunner.no} ${CLIENT.escapeHtml(winRunner.name)}</div><div class="photo-board">${ranked.slice(0,3).map((r, idx) => `<div class="photo-slot"><strong>${idx+1}${idx===0?'st':idx===1?'nd':'rd'}</strong><div>#${r.no} ${CLIENT.escapeHtml(r.name)}</div></div>`).join('')}</div>`;
+        overlay.innerHTML = `<div class="hero-kicker">PHOTO FINISH • ${CLIENT.escapeHtml(trackVenue)}</div><div style="font-size:1.35rem;font-weight:900;">#${winRunner.no} ${CLIENT.escapeHtml(winRunner.name)}</div><div class="photo-board">${ranked.slice(0,3).map((r, idx) => `<div class="photo-slot"><strong>${idx+1}${idx===0?'st':idx===1?'nd':'rd'}</strong><div>#${r.no} ${CLIENT.escapeHtml(r.name)}</div></div>`).join('')}</div>`;
         overlay.style.display = 'flex';
       }
       const payout = won ? Math.round(stake * (Number(slip.decimalOdds) || 2) * 100) / 100 : 0;
-      try { await CLIENT.settleBet({ operator: OPERATOR, slip, won, winnerLabel: winRunner.name }); } catch {}
-      reg.balance = Math.round((currentBal - stake + payout) * 100) / 100; writeReg(reg);
-      receipt = { won, text: `${won ? 'Won' : 'Lost'} (${reg.ngaCustomerId}) • Payout: £${payout.toFixed(2)} • Bal: £${reg.balance.toFixed(2)}` };
+      await settleWithFeedback(reg, stake, currentBal, won, payout, winRunner.name);
       latestTicker = `Result: #${winRunner.no} ${winRunner.name}`; isRacing = false; renderHeader();
       if (btn) btn.disabled = !canRace(readReg(), CLIENT.readSession());
+      document.getElementById('log').innerHTML = logLines.map(CLIENT.escapeHtml).join('<br>');
       document.getElementById('receipt').innerHTML = `<div class="receipt ${receipt.won?'ok':'bad'}">${CLIENT.escapeHtml(receipt.text)}</div>`;
     }
 
@@ -881,10 +906,9 @@
         requestAnimationFrame(step);
       });
       const payout = won ? Math.round(stake * (Number(slip.decimalOdds) || 2) * 100) / 100 : 0;
-      try { await CLIENT.settleBet({ operator: OPERATOR, slip, won, winnerLabel: slip.marketLabel }); } catch {}
-      reg.balance = Math.round((currentBal - stake + payout) * 100) / 100; writeReg(reg);
-      receipt = { won, text: `${won ? 'Won' : 'Lost'} (${reg.ngaCustomerId}) • ${cfg.label} • Payout: £${payout.toFixed(2)} • Bal: £${reg.balance.toFixed(2)}` };
-      logLines = [`${cfg.tickerStart} Settled: ${slip.marketLabel}`]; isRacing = false; renderHeader();
+      logLines = [`${cfg.tickerStart} Settled: ${slip.marketLabel}`];
+      await settleWithFeedback(reg, stake, currentBal, won, payout, slip.marketLabel);
+      isRacing = false; renderHeader();
       if (btn) btn.disabled = !canRace(readReg(), CLIENT.readSession());
       document.getElementById('log').innerHTML = logLines.map(CLIENT.escapeHtml).join('<br>');
       document.getElementById('receipt').innerHTML = `<div class="receipt ${receipt.won?'ok':'bad'}">${CLIENT.escapeHtml(receipt.text)}</div>`;
@@ -912,10 +936,9 @@
         requestAnimationFrame(step);
       });
       const payout = won ? Math.round(stake * (Number(slip.decimalOdds) || 2) * 100) / 100 : 0;
-      try { await CLIENT.settleBet({ operator: OPERATOR, slip, won, winnerLabel: slip.marketLabel }); } catch {}
-      reg.balance = Math.round((currentBal - stake + payout) * 100) / 100; writeReg(reg);
-      receipt = { won, text: `${won ? 'Won' : 'Lost'} (${reg.ngaCustomerId}) • ${cfg.label} • Payout: £${payout.toFixed(2)} • Bal: £${reg.balance.toFixed(2)}` };
-      logLines = [`${cfg.tickerStart} Settled: ${slip.marketLabel}`]; isRacing = false; renderHeader();
+      logLines = [`${cfg.tickerStart} Settled: ${slip.marketLabel}`];
+      await settleWithFeedback(reg, stake, currentBal, won, payout, slip.marketLabel);
+      isRacing = false; renderHeader();
       if (btn) btn.disabled = !canRace(readReg(), CLIENT.readSession());
       document.getElementById('log').innerHTML = logLines.map(CLIENT.escapeHtml).join('<br>');
       document.getElementById('receipt').innerHTML = `<div class="receipt ${receipt.won?'ok':'bad'}">${CLIENT.escapeHtml(receipt.text)}</div>`;
@@ -927,10 +950,8 @@
       const stake = Math.max(1, Number(slip.stake) || 5), currentBal = Number(reg.balance || 0);
       const won = Math.random() < Math.min(0.7, Math.max(0.2, 0.85 / (slip.decimalOdds || 2)));
       const payout = won ? Math.round(stake * (Number(slip.decimalOdds) || 2) * 100) / 100 : 0;
-      try { await CLIENT.settleBet({ operator: OPERATOR, slip, won, winnerLabel: slip.marketLabel }); } catch {}
-      reg.balance = Math.round((currentBal - stake + payout) * 100) / 100; writeReg(reg);
-      receipt = { won, text: `${won ? 'Won' : 'Lost'} (${reg.ngaCustomerId}) • Payout: £${payout.toFixed(2)} • Bal: £${reg.balance.toFixed(2)}` };
       logLines = [`Settled ${slip.marketLabel} (${slip.oddsLabel}).`];
+      await settleWithFeedback(reg, stake, currentBal, won, payout, slip.marketLabel);
       render();
     }
 
