@@ -96,7 +96,6 @@
     .msg-error { background: var(--danger-bg); border: 1px solid var(--danger-border); color: var(--danger); font-size: 0.83rem; padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; }
     .msg-success { background: var(--emerald-bg); border: 1px solid #99f6e4; color: var(--emerald); font-size: 0.83rem; padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; }
 
-    /* Provider Verification Packet Graphic */
     .verify-box { border: 1px solid var(--border); background: var(--bg-subtle); border-radius: 10px; padding: 12px; margin-bottom: 14px; }
     .verify-track { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; font-size: 0.78rem; font-weight: 700; color: var(--text-secondary); }
     .verify-node { background: #ffffff; border: 1px solid var(--border-strong); border-radius: 8px; padding: 7px 9px; text-align: center; }
@@ -108,7 +107,6 @@
     .verify-packet.end { transform: translateX(32px); background: var(--emerald); }
     .verify-status { margin-top: 8px; font-size: 0.79rem; color: var(--text-secondary); font-weight: 600; }
 
-    /* Bottom-right docked Cookie Banner */
     .cookie-backdrop { position: fixed; right: 20px; bottom: 20px; width: min(400px, calc(100vw - 32px)); z-index: 200; pointer-events: auto; }
     .cookie-card { background: #dc0000; color: #ffffff; width: 100%; border-radius: 6px; padding: 22px 22px 20px; box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35); }
     .cookie-card h2 { font-size: 1.35rem; font-weight: 700; margin-bottom: 8px; letter-spacing: -0.01em; }
@@ -117,7 +115,6 @@
     .cookie-btn { background: #ffffff; color: #111827; border: none; border-radius: 4px; padding: 10px 12px; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
     .cookie-btn:hover { background: #f1f5f9; }
 
-    /* X-style Profile Card */
     .x-profile-card { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); margin-bottom: 18px; }
     .x-banner { height: 220px; background: #cbd5e1; background-size: cover; background-position: center; position: relative; }
     .x-profile-body { padding: 0 24px 22px; }
@@ -137,7 +134,6 @@
     .x-profile-card--compact .x-profile-body { padding: 0 20px 18px; }
     .x-profile-card--compact .x-name { font-size: 1.2rem; }
 
-    /* X-style 3-column Provider Shell */
     .x-shell { display: grid; grid-template-columns: 210px minmax(0, 1fr) 260px; gap: 20px; align-items: start; }
     @media (max-width: 980px) { .x-shell { grid-template-columns: 185px minmax(0, 1fr); } .x-right-rail { display: none; } }
     @media (max-width: 720px) { .x-shell { grid-template-columns: 1fr; } }
@@ -154,7 +150,6 @@
     .rail-card--clickable:hover { border-color: var(--blue); box-shadow: 0 6px 20px rgba(11, 94, 215, 0.1); }
     .rail-card h3 { font-size: 0.98rem; font-weight: 800; margin-bottom: 8px; }
 
-    /* Modal Overlay */
     .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 41, 66, 0.62); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 100; }
     .modal-card { background: #fff; border-radius: 12px; max-width: 560px; width: 100%; max-height: 88vh; overflow-y: auto; padding: 22px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25); }
     .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
@@ -164,7 +159,6 @@
 
     .portal-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
     .nav-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
-    .balance-chip { background: var(--emerald-bg); border: 1px solid #99f6e4; color: var(--emerald); font-weight: 800; font-size: 0.88rem; padding: 6px 12px; border-radius: 8px; }
 
     table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.88rem; }
     th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
@@ -210,7 +204,7 @@
 </header>
 
 <div class="construction-bar">
-  🚧 <strong>Under Construction — Test Prototype Only:</strong> Features are still being built. Please do <strong>not</strong> enter real personal, password, or banking details.
+  <strong>Under Construction — Test Prototype Only:</strong> Features are still being built. Please do <strong>not</strong> enter real personal, password, or banking details.
 </div>
 
 <main id="app"></main>
@@ -276,6 +270,11 @@
     document.cookie = `${COOKIE_CONSENT_KEY}=${encodeURIComponent(value)}; max-age=2592000; path=/; SameSite=Lax`;
     if (value === 'accepted') {
       try { localStorage.setItem(COOKIE_CONSENT_KEY, 'accepted'); } catch {}
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(memoryData));
+        if (currentUser) localStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
+        if (rememberedHintMemory) localStorage.setItem(LAST_LOGIN_HINT_KEY, JSON.stringify(rememberedHintMemory));
+      } catch {}
     } else {
       try {
         localStorage.removeItem(COOKIE_CONSENT_KEY);
@@ -324,12 +323,11 @@
   async function wipeAllData() {
     const btn = document.getElementById('confirm-wipe-btn');
     if (btn) { btn.disabled = true; btn.textContent = 'Wiping…'; }
-    try {
-      await fetch('/api/reset', { method: 'POST' });
-    } catch {}
+    try { await fetch('/api/reset', { method: 'POST' }); } catch {}
     clearAllClientStorage();
     cookieConsent = 'pending';
     memoryData = defaultLocalData();
+    rememberedHintMemory = null;
     currentUser = null;
     cachedFeed = [];
     lastDeals = [];
@@ -469,16 +467,8 @@
       hasTime: false,
       defaultTime: 'In-Venue',
       accessTypes: [
-        {
-          key: 'walkin',
-          label: 'Walk-In',
-          url: 'https://pin-protected-slots-sim-customer.onrender.com'
-        },
-        {
-          key: 'pin',
-          label: 'PIN-Protected',
-          url: 'https://pin-protected-slots-sim-staff.onrender.com'
-        }
+        { key: 'walkin', label: 'Walk-In', url: 'https://pin-protected-slots-sim-customer.onrender.com' },
+        { key: 'pin', label: 'PIN-Protected', url: 'https://pin-protected-slots-sim-staff.onrender.com' }
       ],
       venues: ['Casinos', 'Arcades', 'Bingo', 'Bookmakers', 'FEC', 'Service Stations'],
       markets: []
@@ -507,7 +497,7 @@
     if (!canPersistCookies()) return memoryData;
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) { try { return JSON.parse(raw); } catch (e) {} }
-    return defaultLocalData();
+    return memoryData;
   }
 
   function saveLocalData(d) {
@@ -529,12 +519,12 @@
     currentUser = user;
     if (user) {
       rememberedHintMemory = { email: user.email, role: user.role || 'customer', name: user.name || '' };
+      mirrorAccountToLocal(user);
       if (canPersistCookies()) {
         try {
           localStorage.setItem(SESSION_KEY, JSON.stringify(user));
           localStorage.setItem(LAST_LOGIN_HINT_KEY, JSON.stringify(rememberedHintMemory));
         } catch (e) {}
-        mirrorAccountToLocal(user);
       }
     } else if (canPersistCookies()) {
       try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
@@ -572,6 +562,7 @@
   function localFallback(url, method, body) {
     const data = getLocalData();
     if (!Array.isArray(data.clicks)) data.clicks = [];
+    if (!Array.isArray(data.bets)) data.bets = [];
     if (url === '/api/accounts' && method === 'GET') return { accounts: Object.values(data.accounts || {}) };
     if (url === '/api/register' && method === 'POST') {
       const email = body.email.trim().toLowerCase();
@@ -586,9 +577,7 @@
         verificationStatus: body.role === 'provider' ? 'pending_verification' : 'verified',
         verificationRef: body.role === 'provider' ? (body.verificationRef || ('UKGC-' + Math.floor(100000 + Math.random() * 900000))) : '',
         balance: body.role === 'customer' ? 25.00 : 0,
-        handle: '@' + slug, bio: '',
-        website: '',
-        banner: '', avatar: ''
+        handle: '@' + slug, bio: '', website: '', banner: '', avatar: ''
       };
       data.accounts[email] = user; saveLocalData(data); return { user };
     }
@@ -736,15 +725,16 @@
 
   function setHeader(html) { headerActions.innerHTML = html; }
   function escapeHtml(str) { return String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
+  function escapeJsAttr(str) { return escapeHtml(String(str ?? '')).replace(/\\/g, '\\\\'); }
 
   function renderBannerStyle(banner) {
     if (!banner) return 'background: #cbd5e1;';
-    if (banner.startsWith('data:image') || banner.startsWith('http')) return `background-image: url('${banner}'); background-size: cover; background-position: center;`;
-    return `background: ${banner};`;
+    if (banner.startsWith('data:image') || banner.startsWith('http')) return `background-image: url('${escapeHtml(banner)}'); background-size: cover; background-position: center;`;
+    return `background: ${escapeHtml(banner)};`;
   }
 
   function renderAvatarHtml(avatar) {
-    if (avatar) return `<img src="${avatar}" alt="Profile picture" />`;
+    if (avatar) return `<img src="${escapeHtml(avatar)}" alt="Profile picture" />`;
     return `<span style="font-size:0.72rem; font-weight:700; color:#475569;">NO PIC</span>`;
   }
 
@@ -824,9 +814,6 @@
     window.location.href = siteUrl;
   }
 
-  // =====================================================
-  // 1. AUTH SCREEN + PROVIDER REGULATORY VERIFICATION
-  // =====================================================
   function resetProviderVerification() {
     providerVerifiedState = { sent: false, running: false, refCode: '', fingerprint: '' };
   }
@@ -844,7 +831,7 @@
       ? `<div class="msg-error">
           <strong>Account already exists:</strong> ${escapeHtml(duplicateAccount.name || duplicateAccount.email)} is already registered (${escapeHtml(duplicateAccount.role || 'account')}).
           <div style="margin-top:8px;">
-            <button type="button" class="btn btn-secondary btn-sm" onclick="switchToExistingLogin('${escapeHtml(duplicateAccount.email)}','${escapeHtml(duplicateAccount.role || role)}')">Switch to Sign In</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="switchToExistingLogin('${escapeJsAttr(duplicateAccount.email)}','${escapeJsAttr(duplicateAccount.role || role)}')">Switch to Sign In</button>
           </div>
         </div>`
       : '';
@@ -995,9 +982,7 @@
     }
 
     const existing = await findExistingAccountMatch({ email, name, companyNumber });
-    if (existing) {
-      return showAuthScreen('provider', 'register', '', existing);
-    }
+    if (existing) return showAuthScreen('provider', 'register', '', existing);
 
     providerVerifiedState.running = true;
     providerVerifiedState.fingerprint = currentProviderFingerprint();
@@ -1047,7 +1032,7 @@
               <div style="margin-top:4px;">Email: <code>${escapeHtml(acc.email)}</code></div>
               <div style="margin-top:2px;">Password: <code>${escapeHtml(acc.password || '(not stored)')}</code></div>
             </div>
-            ${acc.password ? `<button class="btn btn-primary btn-sm" onclick="fillAndLogin('${escapeHtml(acc.email)}','${escapeHtml(acc.password)}','${escapeHtml(acc.role || 'customer')}')">Fill &amp; Sign In</button>` : ''}
+            ${acc.password ? `<button class="btn btn-primary btn-sm" onclick="fillAndLogin('${escapeJsAttr(acc.email)}','${escapeJsAttr(acc.password)}','${escapeJsAttr(acc.role || 'customer')}')">Fill &amp; Sign In</button>` : ''}
           </div>
         `).join('');
 
@@ -1089,9 +1074,7 @@
         const licenceRef = document.getElementById('auth-licence-ref')?.value.trim() || '';
 
         const existing = await findExistingAccountMatch({ email, name, companyNumber });
-        if (existing) {
-          return showAuthScreen(role, mode, '', existing);
-        }
+        if (existing) return showAuthScreen(role, mode, '', existing);
 
         const verificationRef = providerVerifiedState.refCode || ('UKGC-' + Math.floor(100000 + Math.random() * 900000));
         const res = await api('/api/register', 'POST', { name, email, password, role, companyNumber, licenceRef, verificationRef });
@@ -1120,9 +1103,6 @@
     showAuthScreen('customer', 'login');
   }
 
-  // =====================================================
-  // 2. X-STYLE PROFILE EDITOR MODAL
-  // =====================================================
   function openEditProfileModal(focusWebsite = false) {
     pendingBanner = currentUser.banner || '';
     pendingAvatar = currentUser.avatar || '';
@@ -1138,7 +1118,7 @@
           <div id="profile-modal-error"></div>
           <div class="x-profile-card" style="margin-bottom:14px;">
             <div class="x-banner" id="edit-banner-preview" title="Click to upload banner" onclick="document.getElementById('banner-file-input').click()" style="height:125px; cursor:pointer; display:flex; align-items:flex-start; justify-content:flex-end; padding:10px; ${renderBannerStyle(pendingBanner)}">
-              <span style="background:rgba(15,41,66,0.72); color:#fff; font-size:0.74rem; font-weight:700; padding:4px 9px; border-radius:999px;">📷 Change Banner</span>
+              <span style="background:rgba(15,41,66,0.72); color:#fff; font-size:0.74rem; font-weight:700; padding:4px 9px; border-radius:999px;">Change Banner</span>
             </div>
             <div class="x-profile-body" style="padding:0 14px 12px;">
               <div class="x-avatar-row" style="margin-top:-36px; margin-bottom:4px;">
@@ -1162,9 +1142,7 @@
       </div>
     `;
 
-    if (focusWebsite) {
-      setTimeout(() => document.getElementById('prof-website')?.focus(), 50);
-    }
+    if (focusWebsite) setTimeout(() => document.getElementById('prof-website')?.focus(), 50);
   }
 
   async function saveProfileChanges(e) {
@@ -1202,9 +1180,6 @@
     }
   }
 
-  // =====================================================
-  // 3. COMPOSE / EDIT AD MODAL (SINGLE CANCEL + UPDATE/POST)
-  // =====================================================
   function openComposeAdModal(ad = null) {
     if (!ad && isProviderPending(currentUser)) {
       alert('Waiting verification: your provider account must be verified before adding adverts to the feed.');
@@ -1282,7 +1257,6 @@
     if (!title) return alert('Enter an offer title first.');
     const bg = document.getElementById('ad-bg').value;
     const color = document.getElementById('ad-color').value;
-
     try {
       if (editingAdId) {
         await api('/api/feed/' + encodeURIComponent(editingAdId), 'PUT', { title, emoji: selectedEmoji, bg, color });
@@ -1293,14 +1267,9 @@
         closeModal();
         showProviderDashboard('feed');
       }
-    } catch (err) {
-      alert(err.message);
-    }
+    } catch (err) { alert(err.message); }
   }
 
-  // =====================================================
-  // 4. VIEW ANY PROVIDER PROFILE
-  // =====================================================
   async function viewProviderProfile(providerName) {
     setHeader(`
       <a class="btn btn-header" href="faq.html">FAQ</a>
@@ -1312,7 +1281,7 @@
     const profileSiteUrl = buildProviderSiteUrl(provider.name);
     const pendingBadge = provider.verificationStatus === 'pending_verification'
       ? `<span class="role-pill role-pill--pending">Needs to be verified</span>`
-      : `<span>✅ Verified NGA Prototype Operator</span>`;
+      : `<span>Verified NGA Prototype Operator</span>`;
 
     const postsHtml = (provider.posts && provider.posts.length > 0)
       ? provider.posts.map(item => {
@@ -1320,17 +1289,17 @@
           return `
             <div class="feed-card" onclick='openOperatorSiteFromCard(${JSON.stringify(item.provider)}, "feed", event)'>
               <div class="feed-header"><strong>${escapeHtml(item.provider)}</strong><span style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(item.time)}</span></div>
-              <div class="tile-preview" style="height:110px; background:${item.bg}; color:${item.color};">
-                <div style="font-size:1.6rem; margin-bottom:4px;">${item.emoji}</div><div>${escapeHtml(item.title)}</div>
+              <div class="tile-preview" style="height:110px; background:${escapeHtml(item.bg)}; color:${escapeHtml(item.color)};">
+                <div style="font-size:1.6rem; margin-bottom:4px;">${escapeHtml(item.emoji)}</div><div>${escapeHtml(item.title)}</div>
               </div>
-              <div class="feed-stats"><span>Likes: ${item.likes} &nbsp;•&nbsp; Views: ${item.views}</span>${itemSiteUrl ? `<span style="color:var(--blue); font-weight:700;">Open Website →</span>` : `<span style="color:var(--text-muted);">NGA Profile Only</span>`}</div>
+              <div class="feed-stats"><span>Likes: ${item.likes} &bull; Views: ${item.views}</span>${itemSiteUrl ? `<span style="color:var(--blue); font-weight:700;">Open Website &rarr;</span>` : `<span style="color:var(--text-muted);">NGA Profile Only</span>`}</div>
             </div>
           `;
         }).join('')
       : `<p style="color:var(--text-muted); font-size:0.9rem; margin-top:8px;">No adverts posted by ${escapeHtml(provider.name)} yet.</p>`;
 
     app.innerHTML = `
-      <div style="margin-bottom:12px;"><button class="btn btn-secondary btn-sm" onclick="${backAction}">← Back</button></div>
+      <div style="margin-bottom:12px;"><button class="btn btn-secondary btn-sm" onclick="${backAction}">&larr; Back</button></div>
       <div class="x-profile-card">
         <div class="x-banner" style="${renderBannerStyle(provider.banner)}"></div>
         <div class="x-profile-body">
@@ -1342,10 +1311,8 @@
           <div class="x-bio">${escapeHtml(provider.bio || 'No bio added yet.')}</div>
           <div class="x-meta">
             ${profileSiteUrl
-              ? `<span>🔗 <a href="${profileSiteUrl}" onclick='trackProviderClick(${JSON.stringify(provider.name)}, "profile_link", false)'>${escapeHtml(provider.website || provider.name)}</a></span>`
-              : provider.website
-                ? `<span>🔗 ${escapeHtml(provider.website)}</span>`
-                : ''}
+              ? `<span><a href="${escapeHtml(profileSiteUrl)}" onclick='trackProviderClick(${JSON.stringify(provider.name)}, "profile_link", false)'>${escapeHtml(provider.website || provider.name)}</a></span>`
+              : provider.website ? `<span>${escapeHtml(provider.website)}</span>` : ''}
             ${pendingBadge}
           </div>
         </div>
@@ -1354,13 +1321,10 @@
     `;
   }
 
-  // =====================================================
-  // 5. CUSTOMER DASHBOARD (CASCADING DEAL FINDER)
-  // =====================================================
   async function showCustomerDashboard(tab = 'bet') {
     setHeader(`
       <a class="btn btn-header" href="faq.html">FAQ</a>
-      <a href="https://membersonlycampaign.org.uk/self-access-self-exclude" target="_blank" class="btn btn-danger btn-sm">Self-Exclude</a>
+      <a href="https://membersonlycampaign.org.uk/self-access-self-exclude" target="_blank" rel="noopener noreferrer" class="btn btn-danger btn-sm">Self-Exclude</a>
       <button class="btn btn-header" onclick="signOut()">Sign Out</button>
     `);
 
@@ -1395,11 +1359,9 @@
 
     app.innerHTML = `
       <div class="portal-bar">
-        <div>
-          <h1 class="card-title">Welcome, ${escapeHtml(currentUser.name)}</h1>
-        </div>
+        <div><h1 class="card-title">Welcome, ${escapeHtml(currentUser.name)}</h1></div>
         <div class="nav-tabs">
-          ${tab !== 'bet' ? `<button class="btn btn-sm btn-secondary" onclick="showCustomerDashboard('bet')">← Deal Finder</button>` : ''}
+          ${tab !== 'bet' ? `<button class="btn btn-sm btn-secondary" onclick="showCustomerDashboard('bet')">&larr; Deal Finder</button>` : ''}
           <button class="btn btn-sm ${tab==='feed'?'btn-primary':'btn-secondary'}" onclick="showCustomerDashboard('feed')">Provider Feed</button>
           <button class="btn btn-sm ${tab==='account'?'btn-primary':'btn-secondary'}" onclick="showCustomerDashboard('account')">My Account</button>
         </div>
@@ -1408,9 +1370,7 @@
       ${contentHtml}
     `;
 
-    if (tab === 'bet') {
-      updateCategoryUI();
-    }
+    if (tab === 'bet') updateCategoryUI();
   }
 
   function renderCustomerBetting() {
@@ -1443,7 +1403,7 @@
           </div>
           <div class="form-group" id="time-group">
             <label for="time-select" id="time-label">Race Time</label>
-            <select class="form-control" id="time-select">${raceTimes.map(t => `<option>${t}</option>`).join('')}</select>
+            <select class="form-control" id="time-select">${raceTimes.map(t => `<option>${escapeHtml(t)}</option>`).join('')}</select>
           </div>
           <div class="form-group" id="access-group" style="display:none;">
             <label for="access-select">Access Type</label>
@@ -1491,14 +1451,8 @@
       }
     }
 
-    if (accessGroup) {
-      accessGroup.style.display = key === 'landarcade' ? '' : 'none';
-    }
-
-    if (stakeGroup) {
-      stakeGroup.style.display = key === 'landarcade' ? 'none' : '';
-    }
-
+    if (accessGroup) accessGroup.style.display = key === 'landarcade' ? '' : 'none';
+    if (stakeGroup) stakeGroup.style.display = key === 'landarcade' ? 'none' : '';
     const dealsArea = document.getElementById('deals-area');
     if (dealsArea) dealsArea.innerHTML = '';
   }
@@ -1507,15 +1461,12 @@
     const key = document.getElementById('cat-select')?.value;
     const cat = categories[key];
     if (!cat || !cat.subcategories) return;
-
     const subKey = document.getElementById('subcat-select')?.value;
     const sub = cat.subcategories[subKey] || Object.values(cat.subcategories)[0];
 
     document.getElementById('venue-label').textContent = sub.venueLabel || 'Track / Venue';
     document.getElementById('venue-select').innerHTML = sub.venues.map(v => `<option>${escapeHtml(v)}</option>`).join('');
-
-    const timeGroup = document.getElementById('time-group');
-    timeGroup.style.display = '';
+    document.getElementById('time-group').style.display = '';
     document.getElementById('time-label').textContent = sub.timeLabel || 'Time';
 
     const dealsArea = document.getElementById('deals-area');
@@ -1532,7 +1483,7 @@
     const venue = document.getElementById('venue-select').value;
     const showTime = hasSub ? true : Boolean(cat.hasTime);
     const time = showTime ? document.getElementById('time-select').value : (cat.defaultTime || 'Instant Play');
-    const stake = Number(document.getElementById('stake-input').value) || 5;
+    const stake = Math.max(1, Number(document.getElementById('stake-input').value) || 5);
     const dealsArea = document.getElementById('deals-area');
 
     if (catKey === 'landarcade') {
@@ -1543,7 +1494,7 @@
           <h3 style="font-size:1rem;">Land-Based Venues (${escapeHtml(accessOpt.label)} Access)</h3>
           <p style="font-size:0.82rem; color:var(--text-muted); margin-top:4px;">Select a venue type below to launch the <strong>${escapeHtml(accessOpt.label)}</strong> simulator.</p>
           <div class="venue-grid">
-            ${cat.venues.map(v => `<a class="venue-card" href="${accessOpt.url}" target="_blank" rel="noopener noreferrer">${escapeHtml(v)} →</a>`).join('')}
+            ${cat.venues.map(v => `<a class="venue-card" href="${escapeHtml(accessOpt.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(v)} &rarr;</a>`).join('')}
           </div>
         </div>`;
       return;
@@ -1561,24 +1512,17 @@
     dealsArea.innerHTML = `
       <div class="card">
         <h3 style="font-size:1rem; margin-bottom:4px;">Best Licensed Deals — ${escapeHtml(venue)}${showTime ? ` (${escapeHtml(time)})` : ''}</h3>
-        <p style="font-size:0.82rem; color:var(--text-muted);">Click an <strong>operator name</strong> to view their NGA profile, or click <strong>Place Bet →</strong> to go straight to their live website.</p>
+        <p style="font-size:0.82rem; color:var(--text-muted);">Click an <strong>operator name</strong> to view their NGA profile, or click <strong>Place Bet &rarr;</strong> to go straight to their live website.</p>
         <table>
           <thead><tr><th>Rank</th><th>Operator</th><th>Market / Offer</th><th>${isCasinoOrPool ? 'Terms' : 'UK Odds'}</th><th>Action</th></tr></thead>
           <tbody>
             ${lastDeals.map((d, i) => {
               const siteUrl = buildProviderSiteUrl(d.operator, {
-                catKey,
-                subcatKey,
-                catLabel,
-                venue,
-                time,
-                marketLabel: d.marketLabel,
-                oddsLabel: d.oddsLabel,
-                decimalOdds: d.decimalOdds,
-                stake
+                catKey, subcatKey, catLabel, venue, time,
+                marketLabel: d.marketLabel, oddsLabel: d.oddsLabel, decimalOdds: d.decimalOdds, stake
               });
               const actionHtml = siteUrl
-                ? `<a class="btn btn-success btn-sm" href="${siteUrl}" onclick='trackProviderClick(${JSON.stringify(d.operator)}, "deals_table", ${i === 0})'>Place Bet →</a>`
+                ? `<a class="btn btn-success btn-sm" href="${escapeHtml(siteUrl)}" onclick='trackProviderClick(${JSON.stringify(d.operator)}, "deals_table", ${i === 0})'>Place Bet &rarr;</a>`
                 : `<span class="btn btn-secondary btn-sm disabled" aria-disabled="true">No Site</span>`;
               return `
                 <tr>
@@ -1634,7 +1578,7 @@
                   <td><button class="link-btn" onclick='viewProviderProfile(${JSON.stringify(b.operator)})'>${escapeHtml(b.operator)}</button></td>
                   <td>£${Number(b.stake).toFixed(2)}</td>
                   <td>${escapeHtml(b.oddsLabel || b.odds)}</td>
-                  <td style="font-weight:700; color:${b.result==='Won'?'var(--emerald)':'var(--danger)'};">${b.result}</td>
+                  <td style="font-weight:700; color:${b.result==='Won'?'var(--emerald)':'var(--danger)'};">${escapeHtml(b.result)}</td>
                   <td>£${Number(b.payout || 0).toFixed(2)}</td>
                 </tr>`).join('')}
             </tbody>
@@ -1663,9 +1607,6 @@
     } catch (err) { document.getElementById('deposit-msg').innerHTML = `<div class="msg-error">${escapeHtml(err.message)}</div>`; }
   }
 
-  // =====================================================
-  // 6. PROVIDER PORTAL (OPERATOR-FOCUSED STATS)
-  // =====================================================
   async function showProviderDashboard(tab = 'profile') {
     activeProviderTab = tab;
     setHeader(`
@@ -1700,10 +1641,10 @@
           ${feed.map(item => `
             <div class="feed-card" onclick='viewProviderProfile(${JSON.stringify(item.provider)})'>
               <div class="feed-header"><strong>${escapeHtml(item.provider)}</strong><span style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(item.time)}</span></div>
-              <div class="tile-preview" style="height:105px; background:${item.bg}; color:${item.color};">
-                <div style="font-size:1.5rem; margin-bottom:4px;">${item.emoji}</div><div>${escapeHtml(item.title)}</div>
+              <div class="tile-preview" style="height:105px; background:${escapeHtml(item.bg)}; color:${escapeHtml(item.color)};">
+                <div style="font-size:1.5rem; margin-bottom:4px;">${escapeHtml(item.emoji)}</div><div>${escapeHtml(item.title)}</div>
               </div>
-              <div class="feed-stats"><span>Likes: ${item.likes} &nbsp;•&nbsp; Views: ${item.views}</span><span style="color:var(--blue); font-weight:700;">View Profile →</span></div>
+              <div class="feed-stats"><span>Likes: ${item.likes} &bull; Views: ${item.views}</span><span style="color:var(--blue); font-weight:700;">View Profile &rarr;</span></div>
             </div>`).join('')}
         </div>`;
     } else if (tab === 'stats') {
@@ -1713,49 +1654,21 @@
           <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
             <div>
               <h1 class="card-title">Partner Attribution &amp; Stats</h1>
-              <p style="font-size:0.86rem; color:var(--text-muted);">Operator: <strong>${escapeHtml(currentUser.name)}</strong> &nbsp;•&nbsp; Network reach: <strong>${stats.registeredCustomers}</strong> test customers</p>
+              <p style="font-size:0.86rem; color:var(--text-muted);">Operator: <strong>${escapeHtml(currentUser.name)}</strong> &bull; Network reach: <strong>${stats.registeredCustomers}</strong> test customers</p>
             </div>
-            <button class="btn btn-secondary btn-sm" onclick="showProviderDashboard('profile')">← Back to Profile</button>
+            <button class="btn btn-secondary btn-sm" onclick="showProviderDashboard('profile')">&larr; Back to Profile</button>
           </div>
         </div>
         <div class="stats-grid">
-          <div class="stat-card">
-            <div class="stat-label">Outbound Clicks</div>
-            <div class="stat-value">${stats.outboundClicks}</div>
-            <div class="stat-sub">NGA → your site &amp; slips</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-label">Conversions</div>
-            <div class="stat-value">${stats.conversions}</div>
-            <div class="stat-sub">${stats.conversionRate}% click-to-slip rate</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-label">Attributed Handle</div>
-            <div class="stat-value">£${Number(stats.attributedVolume).toFixed(2)}</div>
-            <div class="stat-sub">Test stake routed via NGA</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-label">Est. RevShare (8%)</div>
-            <div class="stat-value">£${Number(stats.estRevShare).toFixed(2)}</div>
-            <div class="stat-sub">Simulated referral fee</div>
-          </div>
+          <div class="stat-card"><div class="stat-label">Outbound Clicks</div><div class="stat-value">${stats.outboundClicks}</div><div class="stat-sub">NGA &rarr; your site &amp; slips</div></div>
+          <div class="stat-card"><div class="stat-label">Conversions</div><div class="stat-value">${stats.conversions}</div><div class="stat-sub">${stats.conversionRate}% click-to-slip rate</div></div>
+          <div class="stat-card"><div class="stat-label">Attributed Handle</div><div class="stat-value">£${Number(stats.attributedVolume).toFixed(2)}</div><div class="stat-sub">Test stake routed via NGA</div></div>
+          <div class="stat-card"><div class="stat-label">Est. RevShare (8%)</div><div class="stat-value">£${Number(stats.estRevShare).toFixed(2)}</div><div class="stat-sub">Simulated referral fee</div></div>
         </div>
         <div class="stats-grid">
-          <div class="stat-card">
-            <div class="stat-label">Feed CTR</div>
-            <div class="stat-value">${stats.feedCtr}%</div>
-            <div class="stat-sub">${stats.totalFeedViews} views • ${stats.postsCount} ads</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-label">Best-Value Share</div>
-            <div class="stat-value">${stats.bestValueShare}%</div>
-            <div class="stat-sub">#1 ranked deal clicks</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-label">Safer-Play Pulse</div>
-            <div class="stat-value">${stats.rgChecksPassed}%</div>
-            <div class="stat-sub">${stats.excludedBlocks} exclusion blocks</div>
-          </div>
+          <div class="stat-card"><div class="stat-label">Feed CTR</div><div class="stat-value">${stats.feedCtr}%</div><div class="stat-sub">${stats.totalFeedViews} views &bull; ${stats.postsCount} ads</div></div>
+          <div class="stat-card"><div class="stat-label">Best-Value Share</div><div class="stat-value">${stats.bestValueShare}%</div><div class="stat-sub">#1 ranked deal clicks</div></div>
+          <div class="stat-card"><div class="stat-label">Safer-Play Pulse</div><div class="stat-value">${stats.rgChecksPassed}%</div><div class="stat-sub">${stats.excludedBlocks} exclusion blocks</div></div>
         </div>`;
     } else {
       centerHtml = `
@@ -1772,13 +1685,9 @@
             <div class="x-bio">${escapeHtml(currentUser.bio || 'No bio added yet. Click Edit Profile to set up your operator profile.')}</div>
             <div class="x-meta">
               ${ownerSiteUrl
-                ? `<span>🔗 <a href="${ownerSiteUrl}" onclick='trackProviderClick(${JSON.stringify(currentUser.name)}, "owner_website", false)'>${escapeHtml(currentUser.website || currentUser.name)}</a></span>`
-                : currentUser.website
-                  ? `<span>🔗 ${escapeHtml(currentUser.website)}</span>`
-                  : `<span>🔗 <button type="button" class="link-btn" onclick="openEditProfileModal(true)">Add website</button></span>`}
-              ${pending
-                ? `<span class="role-pill role-pill--pending" style="margin:0;">Needs to be verified</span>`
-                : `<span>✅ Verified NGA Provider</span>`}
+                ? `<span><a href="${escapeHtml(ownerSiteUrl)}" onclick='trackProviderClick(${JSON.stringify(currentUser.name)}, "owner_website", false)'>${escapeHtml(currentUser.website || currentUser.name)}</a></span>`
+                : currentUser.website ? `<span>${escapeHtml(currentUser.website)}</span>` : `<span><button type="button" class="link-btn" onclick="openEditProfileModal(true)">Add website</button></span>`}
+              ${pending ? `<span class="role-pill role-pill--pending" style="margin:0;">Needs to be verified</span>` : `<span>Verified NGA Provider</span>`}
             </div>
           </div>
         </div>
@@ -1799,10 +1708,10 @@
                         <button type="button" class="btn btn-secondary btn-sm" onclick='openEditAdModalById(${JSON.stringify(item.id)}, event)'>Edit Ad</button>
                       </div>
                     </div>
-                    <div class="tile-preview" style="height:105px; background:${item.bg}; color:${item.color};">
-                      <div style="font-size:1.5rem; margin-bottom:4px;">${item.emoji}</div><div>${escapeHtml(item.title)}</div>
+                    <div class="tile-preview" style="height:105px; background:${escapeHtml(item.bg)}; color:${escapeHtml(item.color)};">
+                      <div style="font-size:1.5rem; margin-bottom:4px;">${escapeHtml(item.emoji)}</div><div>${escapeHtml(item.title)}</div>
                     </div>
-                    <div class="feed-stats"><span>Likes: ${item.likes} &nbsp;•&nbsp; Views: ${item.views}</span>${itemSiteUrl ? `<span style="color:var(--blue); font-weight:700;">Open Website →</span>` : `<span style="color:var(--text-muted);">NGA Profile Only</span>`}</div>
+                    <div class="feed-stats"><span>Likes: ${item.likes} &bull; Views: ${item.views}</span>${itemSiteUrl ? `<span style="color:var(--blue); font-weight:700;">Open Website &rarr;</span>` : `<span style="color:var(--text-muted);">NGA Profile Only</span>`}</div>
                   </div>
                 `;
               }).join('')}
@@ -1812,13 +1721,13 @@
     app.innerHTML = `
       <div class="x-shell">
         <aside class="x-sidebar" aria-label="Provider navigation">
-          <button type="button" class="x-nav-btn ${tab==='feed'?'active':''}" onclick="showProviderDashboard('feed')">📰 Feed</button>
-          <button type="button" class="x-nav-btn ${tab==='profile'?'active':''}" onclick="showProviderDashboard('profile')">👤 Profile</button>
+          <button type="button" class="x-nav-btn ${tab==='feed'?'active':''}" onclick="showProviderDashboard('feed')">Feed</button>
+          <button type="button" class="x-nav-btn ${tab==='profile'?'active':''}" onclick="showProviderDashboard('profile')">Profile</button>
           <button type="button" class="btn btn-dark x-compose-btn ${pending ? 'disabled' : ''}" ${pending ? 'disabled title="Waiting verification"' : 'onclick="openComposeAdModal()"'}>${pending ? 'Waiting verification' : 'Post'}</button>
         </aside>
         <section>${centerHtml}</section>
         <aside class="x-right-rail">
-          <div class="rail-card rail-card--clickable" onclick="showProviderDashboard('stats')" title="Open Partner Attribution &amp; Stats">
+          <div class="rail-card rail-card--clickable" onclick="showProviderDashboard('stats')" title="Open Partner Attribution & Stats">
             <h3>Operator Snapshot</h3>
             <p style="color:var(--text-secondary); margin-bottom:10px;"><strong>${escapeHtml(currentUser.name)}</strong></p>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
@@ -1831,7 +1740,7 @@
                 <div style="font-weight:800;">${stats.conversionRate}%</div>
               </div>
             </div>
-            <span style="color:var(--blue); font-size:0.82rem; font-weight:700;">View Stats &amp; Revenue →</span>
+            <span style="color:var(--blue); font-size:0.82rem; font-weight:700;">View Stats &amp; Revenue &rarr;</span>
           </div>
         </aside>
       </div>
@@ -1846,17 +1755,22 @@
         ${feed.map(item => `
           <div class="feed-card" onclick='viewProviderProfile(${JSON.stringify(item.provider)})'>
             <div class="feed-header"><strong>${escapeHtml(item.provider)}</strong><span style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(item.time)}</span></div>
-            <div class="tile-preview" style="height:105px; background:${item.bg}; color:${item.color};">
-              <div style="font-size:1.5rem; margin-bottom:4px;">${item.emoji}</div><div>${escapeHtml(item.title)}</div>
+            <div class="tile-preview" style="height:105px; background:${escapeHtml(item.bg)}; color:${escapeHtml(item.color)};">
+              <div style="font-size:1.5rem; margin-bottom:4px;">${escapeHtml(item.emoji)}</div><div>${escapeHtml(item.title)}</div>
             </div>
-            <div class="feed-stats"><span>Likes: ${item.likes} &nbsp;•&nbsp; Views: ${item.views}</span><span style="color:var(--blue); font-weight:700;">View Profile &amp; Website →</span></div>
+            <div class="feed-stats"><span>Likes: ${item.likes} &bull; Views: ${item.views}</span><span style="color:var(--blue); font-weight:700;">View Profile &amp; Website &rarr;</span></div>
           </div>`).join('')}
       </div>`;
   }
 
   memoryData = defaultLocalData();
   cookieConsent = readConsentCookie();
-  if (!canPersistCookies()) {
+  if (canPersistCookies()) {
+    try {
+      const storedRaw = localStorage.getItem(STORAGE_KEY);
+      if (storedRaw) memoryData = { ...defaultLocalData(), ...JSON.parse(storedRaw) };
+    } catch {}
+  } else {
     try {
       localStorage.removeItem(SESSION_KEY);
       localStorage.removeItem(LAST_LOGIN_HINT_KEY);
@@ -1871,6 +1785,7 @@
   if (savedReturnUser && savedReturnUser.email) {
     const localAcc = getLocalData().accounts[savedReturnUser.email.toLowerCase()] || {};
     currentUser = { ...localAcc, ...savedReturnUser };
+    rememberedHintMemory = { email: currentUser.email, role: currentUser.role || 'customer', name: currentUser.name || '' };
     if (window.history && window.history.replaceState) {
       window.history.replaceState({}, document.title, window.location.pathname);
     }
