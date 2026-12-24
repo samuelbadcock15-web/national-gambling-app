@@ -74,6 +74,7 @@
     .role-pill--customer { background: #e0f2fe; color: #0369a1; }
     .role-pill--provider { background: var(--emerald-bg); color: var(--emerald); }
     .role-pill--pending { background: var(--amber-bg); color: #92400e; border: 1px solid var(--amber-border); }
+    .role-pill--excluded { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger-border); }
 
     .nga-id-row { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; background: #eff6ff; border: 1px solid #bfdbfe; color: var(--navy); padding: 6px 12px; border-radius: 8px; font-size: 0.84rem; margin-bottom: 10px; }
     .nga-id-code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-weight: 800; letter-spacing: 0.04em; color: var(--blue); }
@@ -577,15 +578,42 @@
         verificationStatus: body.role === 'provider' ? 'pending_verification' : 'verified',
         verificationRef: body.role === 'provider' ? (body.verificationRef || ('UKGC-' + Math.floor(100000 + Math.random() * 900000))) : '',
         balance: body.role === 'customer' ? 25.00 : 0,
+        selfExcluded: false,
+        excludedAt: null,
         handle: '@' + slug, bio: '', website: '', banner: '', avatar: ''
       };
       data.accounts[email] = user; saveLocalData(data); return { user };
+    }
+    if (url.startsWith('/api/wallet/') && method === 'GET') {
+      const cleanId = decodeURIComponent(url.replace('/api/wallet/', '')).trim().toUpperCase();
+      const user = Object.values(data.accounts || {}).find(a => a.role === 'customer' && String(a.ngaCustomerId || '').toUpperCase() === cleanId);
+      if (!user) throw new Error('NGA customer account not found.');
+      return {
+        ngaCustomerId: user.ngaCustomerId,
+        name: user.name,
+        email: user.email,
+        balance: Number(user.balance || 0),
+        selfExcluded: Boolean(user.selfExcluded),
+        excludedAt: user.excludedAt || null
+      };
+    }
+    if (url === '/api/self-exclude' && method === 'POST') {
+      const cleanEmail = String(body.email || '').trim().toLowerCase();
+      const cleanId = String(body.ngaCustomerId || '').trim().toUpperCase();
+      const user =
+        (cleanEmail && data.accounts[cleanEmail]) ||
+        Object.values(data.accounts || {}).find(a => a.role === 'customer' && String(a.ngaCustomerId || '').toUpperCase() === cleanId);
+      if (!user) throw new Error('Customer account not found.');
+      user.selfExcluded = Boolean(body.excluded);
+      user.excludedAt = user.selfExcluded ? new Date().toISOString() : null;
+      saveLocalData(data);
+      return { user };
     }
     if (url === '/api/verify-nga-id' && method === 'POST') {
       const cleanId = String(body.ngaCustomerId || '').trim().toUpperCase();
       const user = Object.values(data.accounts || {}).find(a => a.role === 'customer' && String(a.ngaCustomerId || '').toUpperCase() === cleanId);
       if (!user) throw new Error('No active NGA customer account found for that number.');
-      return { valid: true, ngaCustomerId: user.ngaCustomerId, name: user.name, email: user.email, balance: user.balance };
+      return { valid: true, ngaCustomerId: user.ngaCustomerId, name: user.name, email: user.email, balance: Number(user.balance || 0), selfExcluded: Boolean(user.selfExcluded), excludedAt: user.excludedAt || null };
     }
     if (url === '/api/provider/verify-demo' && method === 'POST') {
       const email = (body.email || '').trim().toLowerCase();
@@ -652,7 +680,14 @@
         }
       };
     }
-    if (url === '/api/feed' && method === 'GET') return { feed: data.feed };
+    if (url.startsWith('/api/feed') && method === 'GET') {
+      const qs = url.includes('?') ? new URLSearchParams(url.split('?')[1]) : new URLSearchParams();
+      const ngaId = String(qs.get('ngaCustomerId') || '').trim().toUpperCase();
+      const email = String(qs.get('email') || '').trim().toLowerCase();
+      const user = (email && data.accounts[email]) || (ngaId && Object.values(data.accounts || {}).find(a => a.role === 'customer' && String(a.ngaCustomerId || '').toUpperCase() === ngaId));
+      if (user && user.selfExcluded) return { feed: [], selfExcluded: true };
+      return { feed: data.feed, selfExcluded: false };
+    }
     if (url === '/api/feed' && method === 'POST') {
       const acc = Object.values(data.accounts || {}).find(a => a.role === 'provider' && a.name.toLowerCase() === String(body.provider || '').toLowerCase());
       if (acc && acc.verificationStatus && acc.verificationStatus !== 'verified') {
@@ -704,6 +739,28 @@
       };
     }
     return {};
+  }
+
+  async function refreshCustomerWallet() {
+    if (!currentUser || currentUser.role !== 'customer' || !currentUser.ngaCustomerId) return;
+    try {
+      const wallet = await api('/api/wallet/' + encodeURIComponent(currentUser.ngaCustomerId), 'GET');
+      saveSession({ ...currentUser, ...wallet });
+    } catch {}
+  }
+
+  async function toggleSelfExclusion(excluded) {
+    try {
+      const res = await api('/api/self-exclude', 'POST', {
+        email: currentUser.email,
+        ngaCustomerId: currentUser.ngaCustomerId,
+        excluded
+      });
+      saveSession({ ...currentUser, ...res.user });
+      showCustomerDashboard('account');
+    } catch (err) {
+      alert(err.message);
+    }
   }
 
   function trackProviderClick(operator, source = 'site', bestValue = false) {
@@ -1322,6 +1379,8 @@
   }
 
   async function showCustomerDashboard(tab = 'bet') {
+    await refreshCustomerWallet();
+
     setHeader(`
       <a class="btn btn-header" href="faq.html">FAQ</a>
       <a href="https://membersonlycampaign.org.uk/self-access-self-exclude" target="_blank" rel="noopener noreferrer" class="btn btn-danger btn-sm">Self-Exclude</a>
@@ -1333,6 +1392,7 @@
           <span>NGA Customer Number:</span>
           <span class="nga-id-code">${escapeHtml(currentUser.ngaCustomerId)}</span>
           <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 9px; font-size:0.74rem;" onclick='copyNgaId(${JSON.stringify(currentUser.ngaCustomerId)}, this)'>Copy</button>
+          ${currentUser.selfExcluded ? `<span class="role-pill role-pill--excluded" style="margin:0;">Self-Excluded</span>` : ''}
         </div>`
       : '';
 
@@ -1354,8 +1414,18 @@
 
     let contentHtml = '';
     if (tab === 'bet') contentHtml = renderCustomerBetting();
-    if (tab === 'feed') { const { feed } = await api('/api/feed'); cachedFeed = feed; contentHtml = renderFeedCards(feed, false); }
-    if (tab === 'account') { const { bets } = await api('/api/bets/' + encodeURIComponent(currentUser.email)); contentHtml = renderCustomerAccount(bets); }
+    if (tab === 'feed') {
+      const q = currentUser.ngaCustomerId ? `?ngaCustomerId=${encodeURIComponent(currentUser.ngaCustomerId)}` : '';
+      const { feed, selfExcluded } = await api('/api/feed' + q);
+      cachedFeed = feed;
+      contentHtml = selfExcluded
+        ? `<div class="card"><div class="msg-error"><strong>Self-Exclusion Active:</strong> All provider adverts are hidden across the NGA network for <code>${escapeHtml(currentUser.ngaCustomerId)}</code>.</div></div>`
+        : renderFeedCards(feed, false);
+    }
+    if (tab === 'account') {
+      const { bets } = await api('/api/bets/' + encodeURIComponent(currentUser.email));
+      contentHtml = renderCustomerAccount(bets);
+    }
 
     app.innerHTML = `
       <div class="portal-bar">
@@ -1508,10 +1578,12 @@
 
     const isCasinoOrPool = catKey === 'casino' || catKey === 'fantasy' || catKey === 'pool';
     const catLabel = hasSub ? `${cat.label} — ${activeSpec.label}` : cat.label;
+    const excluded = Boolean(currentUser && currentUser.selfExcluded);
 
     dealsArea.innerHTML = `
       <div class="card">
         <h3 style="font-size:1rem; margin-bottom:4px;">Best Licensed Deals — ${escapeHtml(venue)}${showTime ? ` (${escapeHtml(time)})` : ''}</h3>
+        ${excluded ? `<div class="msg-error" style="margin-top:8px;"><strong>Self-Excluded:</strong> Your NGA account is locked across all operators.</div>` : ''}
         <p style="font-size:0.82rem; color:var(--text-muted);">Click an <strong>operator name</strong> to view their NGA profile, or click <strong>Place Bet &rarr;</strong> to go straight to their live website.</p>
         <table>
           <thead><tr><th>Rank</th><th>Operator</th><th>Market / Offer</th><th>${isCasinoOrPool ? 'Terms' : 'UK Odds'}</th><th>Action</th></tr></thead>
@@ -1521,9 +1593,11 @@
                 catKey, subcatKey, catLabel, venue, time,
                 marketLabel: d.marketLabel, oddsLabel: d.oddsLabel, decimalOdds: d.decimalOdds, stake
               });
-              const actionHtml = siteUrl
-                ? `<a class="btn btn-success btn-sm" href="${escapeHtml(siteUrl)}" onclick='trackProviderClick(${JSON.stringify(d.operator)}, "deals_table", ${i === 0})'>Place Bet &rarr;</a>`
-                : `<span class="btn btn-secondary btn-sm disabled" aria-disabled="true">No Site</span>`;
+              const actionHtml = excluded
+                ? `<span class="btn btn-secondary btn-sm disabled" aria-disabled="true">Self-Excluded</span>`
+                : siteUrl
+                  ? `<a class="btn btn-success btn-sm" href="${escapeHtml(siteUrl)}" onclick='trackProviderClick(${JSON.stringify(d.operator)}, "deals_table", ${i === 0})'>Place Bet &rarr;</a>`
+                  : `<span class="btn btn-secondary btn-sm disabled" aria-disabled="true">No Site</span>`;
               return `
                 <tr>
                   <td>#${i + 1}</td>
@@ -1557,6 +1631,22 @@
             <div class="form-group"><label>New Password (optional)</label><input class="form-control" id="acc-pass" type="password" placeholder="Leave blank to keep current" /></div>
             <button class="btn btn-primary btn-sm" type="submit">Save Changes</button>
           </form>
+
+          <div style="margin-top:14px; padding-top:14px; border-top:1px solid var(--border);">
+            <label style="font-size:0.82rem; font-weight:700; display:block; margin-bottom:6px;">
+              Unified Self-Exclusion (Demo Toggle)
+            </label>
+            <button
+              type="button"
+              class="btn ${currentUser.selfExcluded ? 'btn-success' : 'btn-danger'} btn-sm"
+              onclick="toggleSelfExclusion(${!currentUser.selfExcluded})"
+            >
+              ${currentUser.selfExcluded ? 'Lift Demo Exclusion (Test Only)' : 'Simulate Self-Exclude NGA Account'}
+            </button>
+            ${currentUser.selfExcluded
+              ? `<div class="msg-error" style="margin-top:8px;"><strong>Excluded:</strong> Bets are blocked on <code>POST /api/bets</code> and provider feed adverts are hidden.</div>`
+              : ''}
+          </div>
         </div>
         <div class="card">
           <h2 style="font-size:1.05rem; margin-bottom:12px;">Deposit (Test Funds Only)</h2>
