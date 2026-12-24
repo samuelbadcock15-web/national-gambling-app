@@ -236,6 +236,8 @@
   let memoryData = { accounts: {}, bets: [], clicks: [], feed: [], exclusionRegister: [], exclusionAuditLog: [], pigeonBrain: { seeds: 0, majorityWins: 0, minorityMisses: 0, lastVote: null } };
   let pendingRegAvatar = '';
   let lastConsensusError = null;
+  let lastMatchedAvatar = '';
+  let lastMatchSignals = [];
 
   let providerVerifiedState = {
     sent: false,
@@ -386,6 +388,8 @@
     currentUser = null;
     pendingRegAvatar = '';
     lastConsensusError = null;
+    lastMatchedAvatar = '';
+    lastMatchSignals = [];
     cachedFeed = [];
     lastDeals = [];
     resetProviderVerification();
@@ -619,6 +623,8 @@
         err.status = res.status;
         err.selfExcluded = Boolean(json.selfExcluded);
         err.consensus = json.consensus || null;
+        err.matchedAvatar = json.matchedAvatar || '';
+        err.matchSignals = Array.isArray(json.matchSignals) ? json.matchSignals : [];
         throw err;
       }
       return json;
@@ -642,15 +648,34 @@
     }) || null;
   }
 
+  function findMatchedAvatarInAccounts(data, matchEntry) {
+    if (!matchEntry) return '';
+    const accounts = Object.values(data.accounts || {});
+    const found = accounts.find(a =>
+      (matchEntry.email && String(a.email || '').toLowerCase() === String(matchEntry.email).toLowerCase()) ||
+      (matchEntry.ngaCustomerId && String(a.ngaCustomerId || '').toUpperCase() === String(matchEntry.ngaCustomerId).toUpperCase()) ||
+      (matchEntry.avatarHash && String(a.avatarHash || computeClientAvatarHash(a.avatar)).toUpperCase() === String(matchEntry.avatarHash).toUpperCase())
+    );
+    return found?.avatar || '';
+  }
+
   function runLocalPigeonConsensus(data, { email = '', ngaCustomerId = '', avatarHash = '' }) {
     const cleanEmail = String(email || '').trim().toLowerCase();
     const cleanId = String(ngaCustomerId || '').trim().toUpperCase();
     const cleanHash = String(avatarHash || '').trim().toUpperCase();
     const active = (data.exclusionRegister || []).filter(e => e.active && !(e.expiresAt && Date.now() >= Date.parse(e.expiresAt)));
+    const emailHit = active.some(e => cleanEmail && String(e.email || '').toLowerCase() === cleanEmail);
+    const idHit = active.some(e => cleanId && String(e.ngaCustomerId || '').toUpperCase() === cleanId);
+    const hashHit = active.some(e => cleanHash && String(e.avatarHash || '').toUpperCase() === cleanHash);
     const votes = [
-      { bird: 'Bird 1 • Email Radar', vote: active.some(e => cleanEmail && String(e.email || '').toLowerCase() === cleanEmail) ? 'BLOCK' : 'CLEAR' },
-      { bird: 'Bird 2 • NGA Token', vote: active.some(e => cleanId && String(e.ngaCustomerId || '').toUpperCase() === cleanId) ? 'BLOCK' : 'CLEAR' },
-      { bird: 'Bird 3 • Face-Hash', vote: active.some(e => cleanHash && String(e.avatarHash || '').toUpperCase() === cleanHash) ? 'BLOCK' : 'CLEAR' }
+      { bird: 'Bird 1 • Email Radar', vote: emailHit ? 'BLOCK' : 'CLEAR' },
+      { bird: 'Bird 2 • NGA Token', vote: idHit ? 'BLOCK' : 'CLEAR' },
+      { bird: 'Bird 3 • Face-Hash', vote: hashHit ? 'BLOCK' : 'CLEAR' }
+    ];
+    const signals = [
+      ...(emailHit ? ['Email match'] : []),
+      ...(idHit ? ['NGA ID match'] : []),
+      ...(hashHit ? ['Uploaded photo hash match'] : [])
     ];
     const blockCount = votes.filter(v => v.vote === 'BLOCK').length;
     const majorityVerdict = blockCount >= 2 ? 'BLOCK' : 'CLEAR';
@@ -659,7 +684,7 @@
     if (brainAwardedSeed) { data.pigeonBrain.seeds += 1; data.pigeonBrain.majorityWins += 1; }
     else { data.pigeonBrain.minorityMisses += 1; }
     const dissenters = votes.filter(v => v.vote !== majorityVerdict).map(v => v.bird);
-    const summary = { majorityVerdict, votes, dissenters, brainAwardedSeed, seeds: data.pigeonBrain.seeds };
+    const summary = { majorityVerdict, votes, signals, dissenters, brainAwardedSeed, seeds: data.pigeonBrain.seeds };
     data.pigeonBrain.lastVote = summary;
     return summary;
   }
@@ -704,15 +729,17 @@
     if (url === '/api/register' && method === 'POST') {
       const email = body.email.trim().toLowerCase();
       const avatarHash = body.role === 'customer' ? computeClientAvatarHash(body.avatar) : '';
-      if (body.role === 'customer' && !avatarHash) throw new Error('Customer registration requires a profile picture.');
+      if (body.role === 'customer' && !avatarHash) throw new Error('Customer registration requires an uploaded profile picture.');
       const regMatch = findLocalExclusionMatch(data, { email, avatarHash });
       if (regMatch) {
-        const matchReason = String(regMatch.email || '').toLowerCase() === email ? 'email match' : 'face-hash match';
         const consensus = runLocalPigeonConsensus(data, { email, ngaCustomerId: regMatch.ngaCustomerId, avatarHash });
-        appendLocalAuditLog(data, { action: 'REGISTER_BLOCKED', email, ngaCustomerId: regMatch.ngaCustomerId, avatarHash, matched: true, detail: `Uh oh — ORCON ${consensus.majorityVerdict} (${matchReason} vs ${regMatch.ngaCustomerId}); brain seeds: ${consensus.seeds}.` });
+        const matchedAvatar = findMatchedAvatarInAccounts(data, regMatch);
+        appendLocalAuditLog(data, { action: 'REGISTER_BLOCKED', email, ngaCustomerId: regMatch.ngaCustomerId, avatarHash, matched: true, detail: `Uh oh — ORCON ${consensus.majorityVerdict} (${(consensus.signals || []).join(', ') || 'match'} vs ${regMatch.ngaCustomerId}); brain seeds: ${consensus.seeds}.` });
         saveLocalData(data);
-        const err = new Error(`Uh oh — flagged by NGA Central Routing Hub (${matchReason} on ${regMatch.ngaCustomerId}). Re-registration is blocked.`);
+        const err = new Error(`Uh oh — flagged by NGA Central Routing Hub (${regMatch.ngaCustomerId}). Re-registration is blocked.`);
         err.consensus = consensus;
+        err.matchedAvatar = matchedAvatar;
+        err.matchSignals = consensus.signals || [];
         throw err;
       }
       if (data.accounts[email]) throw new Error('A test account with that email already exists.');
@@ -804,6 +831,8 @@
         saveLocalData(data);
         const err = new Error(`Uh oh — account flagged on NGA Self-Exclusion Register (${user.ngaCustomerId || 'ACTIVE'}). Access is locked.`);
         err.consensus = consensus;
+        err.matchedAvatar = user.avatar || '';
+        err.matchSignals = consensus.signals || [];
         throw err;
       }
       if (user.role === 'customer' && !user.ngaCustomerId) { user.ngaCustomerId = generateLocalNgaId(data.accounts); saveLocalData(data); }
@@ -913,21 +942,6 @@
     } catch {}
   }
 
-  function buildAvatarTemplateDataUrl(name = 'NGA User', bg = '#0f2942', accent = '#38bdf8', badge = 'TEST ID') {
-    const canvas = document.createElement('canvas');
-    canvas.width = 240; canvas.height = 240;
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, 240, 240);
-    ctx.strokeStyle = accent; ctx.lineWidth = 10;
-    ctx.beginPath(); ctx.arc(120, 120, 102, 0, Math.PI * 2); ctx.stroke();
-    const initials = String(name || 'NU').trim().split(/\s+/).slice(0, 2).map(p => p[0] || '').join('').toUpperCase() || 'NU';
-    ctx.fillStyle = '#ffffff'; ctx.font = '800 72px system-ui, -apple-system, sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(initials, 120, 114);
-    ctx.fillStyle = accent; ctx.font = '800 22px system-ui, -apple-system, sans-serif';
-    ctx.fillText(badge, 120, 174);
-    return canvas.toDataURL('image/png');
-  }
-
   function setRegAvatar(dataUrl) {
     pendingRegAvatar = dataUrl || '';
     const hidden = document.getElementById('reg-avatar-data');
@@ -935,7 +949,7 @@
     if (hidden) hidden.value = pendingRegAvatar;
     if (preview) {
       preview.innerHTML = pendingRegAvatar
-        ? `<img src="${escapeHtml(pendingRegAvatar)}" alt="Customer avatar" style="width:100%;height:100%;object-fit:cover;" />`
+        ? `<img src="${escapeHtml(pendingRegAvatar)}" alt="Uploaded customer photo" style="width:100%;height:100%;object-fit:cover;" />`
         : 'NONE';
     }
   }
@@ -948,80 +962,25 @@
     setRegAvatar(dataUrl);
   }
 
-  function applyQuickAvatarTemplate() {
-    const name = document.getElementById('auth-name')?.value.trim() || 'NGA Player';
-    setRegAvatar(buildAvatarTemplateDataUrl(name, '#0f2942', '#38bdf8', 'TEST ID'));
-  }
-
-  function openAvatarToolModal() {
-    const name = document.getElementById('auth-name')?.value.trim() || 'NGA Player';
-    modalRoot.innerHTML = `
-      <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
-        <div class="modal-card">
-          <div class="modal-header">
-            <h2 style="font-size:1.1rem;font-weight:800;">Avatar Creator Tool</h2>
-            <button class="modal-close" type="button" onclick="closeModal()">&times;</button>
-          </div>
-          <div class="builder-grid">
-            <div>
-              <div class="form-group"><label>Initials / Label</label><input class="form-control" id="av-label" value="${escapeHtml(name)}" oninput="refreshAvatarToolPreview()" /></div>
-              <div class="form-group"><label>Badge Text</label><input class="form-control" id="av-badge" value="NGA" maxlength="8" oninput="refreshAvatarToolPreview()" /></div>
-              <div style="display:flex;gap:16px;">
-                <div><label style="font-size:0.8rem;font-weight:600;">Background</label><br><input type="color" id="av-bg" value="#0f2942" onchange="refreshAvatarToolPreview()" /></div>
-                <div><label style="font-size:0.8rem;font-weight:600;">Ring Accent</label><br><input type="color" id="av-accent" value="#38bdf8" onchange="refreshAvatarToolPreview()" /></div>
-              </div>
-            </div>
-            <div style="text-align:center;">
-              <label style="display:block;font-size:0.78rem;font-weight:700;color:var(--text-muted);margin-bottom:6px;">Preview</label>
-              <img id="av-tool-img" alt="Avatar preview" style="width:140px;height:140px;border-radius:50%;border:1px solid var(--border);" />
-            </div>
-          </div>
-          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
-            <button type="button" class="btn btn-secondary btn-sm" onclick="useAvatarTemplateInTool()">Reset to Template</button>
-            <button type="button" class="btn btn-primary btn-sm" onclick="saveAvatarToolChoice()">Use This Picture</button>
-          </div>
-        </div>
-      </div>
-    `;
-    refreshAvatarToolPreview();
-  }
-
-  function refreshAvatarToolPreview() {
-    const label = document.getElementById('av-label')?.value || 'NGA';
-    const badge = document.getElementById('av-badge')?.value || 'NGA';
-    const bg = document.getElementById('av-bg')?.value || '#0f2942';
-    const accent = document.getElementById('av-accent')?.value || '#38bdf8';
-    const url = buildAvatarTemplateDataUrl(label, bg, accent, badge);
-    const img = document.getElementById('av-tool-img');
-    if (img) img.src = url;
-    return url;
-  }
-
-  function useAvatarTemplateInTool() {
-    document.getElementById('av-bg').value = '#0f2942';
-    document.getElementById('av-accent').value = '#38bdf8';
-    document.getElementById('av-badge').value = 'TEST ID';
-    refreshAvatarToolPreview();
-  }
-
-  function saveAvatarToolChoice() {
-    setRegAvatar(refreshAvatarToolPreview());
-    closeModal();
-  }
-
-  function renderConsensusBox(consensus, matchedAvatar = '') {
-    if (!consensus || !Array.isArray(consensus.votes)) return '';
+  function renderConsensusBox(consensus, matchedAvatar = '', matchSignals = []) {
+    if (!consensus && !matchedAvatar && (!matchSignals || !matchSignals.length)) return '';
+    const signalsText = Array.isArray(matchSignals) && matchSignals.length
+      ? matchSignals.join(' • ')
+      : (Array.isArray(consensus?.signals) && consensus.signals.length ? consensus.signals.join(' • ') : 'Matched against active NGA self-exclusion register');
     return `
       <div class="verify-box" style="margin-top:8px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:0.78rem;font-weight:800;">
-          <span>ORCON 3-Bird Vote: ${escapeHtml(consensus.majorityVerdict)}</span>
-          <span>Brain Seeds: ${Number(consensus.seeds || 0)} ${consensus.brainAwardedSeed ? '(+1 seed)' : ''}</span>
+          <span>ORCON 3-Bird Vote: ${escapeHtml(consensus?.majorityVerdict || 'BLOCK')}</span>
+          <span>Brain Seeds: ${Number(consensus?.seeds || 0)} ${consensus?.brainAwardedSeed ? '(+1 seed)' : ''}</span>
         </div>
-        ${matchedAvatar ? `<div style="display:flex;align-items:center;gap:10px;margin-top:8px;"><img src="${escapeHtml(matchedAvatar)}" alt="Matched reference" style="width:48px;height:48px;border-radius:50%;object-fit:cover;border:2px solid var(--danger);" /><span style="font-size:0.78rem;color:var(--danger);font-weight:700;">Matched reference on excluded record</span></div>` : ''}
-        <div class="scan-steps">
-          ${consensus.votes.map(v => `<div class="scan-step ${v.vote === 'BLOCK' ? 'done' : ''}">${escapeHtml(v.bird)} &rarr; <strong>${escapeHtml(v.vote)}</strong></div>`).join('')}
-        </div>
-        ${consensus.dissenters?.length ? `<div class="verify-status">Minority dissent (no seed): ${escapeHtml(consensus.dissenters.join(', '))}</div>` : ''}
+        <div class="verify-status" style="color:var(--danger);margin-top:6px;">How we matched: ${escapeHtml(signalsText)}</div>
+        ${matchedAvatar ? `<div style="display:flex;align-items:center;gap:10px;margin-top:8px;"><img src="${escapeHtml(matchedAvatar)}" alt="Matched reference" style="width:48px;height:48px;border-radius:50%;object-fit:cover;border:2px solid var(--danger);" /><span style="font-size:0.78rem;color:var(--danger);font-weight:700;">Matched uploaded photo on excluded record</span></div>` : ''}
+        ${Array.isArray(consensus?.votes) ? `
+          <div class="scan-steps">
+            ${consensus.votes.map(v => `<div class="scan-step ${v.vote === 'BLOCK' ? 'done' : ''}">${escapeHtml(v.bird)} &rarr; <strong>${escapeHtml(v.vote)}</strong></div>`).join('')}
+          </div>
+        ` : ''}
+        ${consensus?.dissenters?.length ? `<div class="verify-status">Minority dissent (no seed): ${escapeHtml(consensus.dissenters.join(', '))}</div>` : ''}
       </div>
     `;
   }
@@ -1052,8 +1011,8 @@
               ${Number(regData.count || 0)} active self-excluded record(s) &bull; Project Pigeon Brain: <strong>${brainSeeds} seed(s)</strong>.
             </div>
             <div class="scan-steps" id="ex-steps">
-              <div class="scan-step" id="ex-s1">1. Read customer email, NGA-XXXXXX ID &amp; simulated face-hash</div>
-              <div class="scan-step" id="ex-s2">2. Scan internal database for matching IDs &amp; face-hashes</div>
+              <div class="scan-step" id="ex-s1">1. Read customer email, NGA-XXXXXX ID &amp; uploaded photo hash</div>
+              <div class="scan-step" id="ex-s2">2. Scan internal database for matching IDs &amp; photo hashes</div>
               <div class="scan-step" id="ex-s3">3. Route &amp; lock record in Central Exclusion Register</div>
               <div class="scan-step" id="ex-s4">4. Append anonymised entry to public server log</div>
             </div>
@@ -1098,7 +1057,7 @@
     if (s1) { s1.classList.remove('active'); s1.classList.add('done'); }
     if (s2) s2.classList.add('active');
     if (packet) packet.classList.add('mid');
-    if (status) status.textContent = '2/4 Scanning registered accounts & face-hashes…';
+    if (status) status.textContent = '2/4 Scanning registered accounts & photo hashes…';
     await new Promise(r => setTimeout(r, 380));
 
     if (s2) { s2.classList.remove('active'); s2.classList.add('done'); }
@@ -1262,16 +1221,14 @@
 
     const customerAvatarHtml = (!isProvider && isRegister)
       ? `<div class="form-group">
-          <label>Profile Picture (Required)</label>
+          <label>Uploaded Profile Picture (Required — no templates or creator tool)</label>
           <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px;">
             <div id="reg-avatar-preview" style="width:64px;height:64px;border-radius:50%;border:2px solid var(--border-strong);background:#e2e8f0;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:700;color:#475569;">
-              ${pendingRegAvatar ? `<img src="${escapeHtml(pendingRegAvatar)}" alt="Customer avatar" style="width:100%;height:100%;object-fit:cover;" />` : 'NONE'}
+              ${pendingRegAvatar ? `<img src="${escapeHtml(pendingRegAvatar)}" alt="Uploaded customer photo" style="width:100%;height:100%;object-fit:cover;" />` : 'NONE'}
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <label class="btn btn-secondary btn-sm" for="reg-avatar-file" style="cursor:pointer;">Upload Photo</label>
               <input id="reg-avatar-file" type="file" accept="image/*" style="display:none;" onchange="handleRegPhotoUpload(this)" />
-              <button type="button" class="btn btn-secondary btn-sm" onclick="openAvatarToolModal()">Create with Tool</button>
-              <button type="button" class="btn btn-primary btn-sm" onclick="applyQuickAvatarTemplate()">Use Quick Template</button>
             </div>
           </div>
           <input type="hidden" id="reg-avatar-data" value="${escapeHtml(pendingRegAvatar)}" />
@@ -1318,15 +1275,15 @@
         <div class="card">
           <span class="role-pill ${isProvider ? 'role-pill--provider' : 'role-pill--customer'}">${isProvider ? 'Provider Portal' : 'Customer Portal'}</span>
           <h1 class="card-title">${isProvider ? (isRegister ? 'Register as a Provider' : 'Provider Sign In') : (isRegister ? 'Register as a Customer' : 'Customer Sign In')}</h1>
-          <p class="card-subtitle">${isProvider ? 'Submit your packet, register into pending review, and unlock feed posts once approved.' : 'Get your unique NGA Customer Number to register at licensed UK operators and self-exclude in one place.'}</p>
+          <p class="card-subtitle">${isProvider ? 'Submit your packet, register into pending review, and unlock feed posts once approved.' : 'Upload a photo and get your unique NGA Customer Number to register at licensed UK operators and self-exclude in one place.'}</p>
 
           <div class="auth-tabs">
-            <button class="auth-tab ${!isRegister ? 'active' : ''}" onclick="lastConsensusError=null; resetProviderVerification(); showAuthScreen('${role}','login')">Sign In</button>
-            <button class="auth-tab ${isRegister ? 'active' : ''}" onclick="lastConsensusError=null; resetProviderVerification(); showAuthScreen('${role}','register')">Register</button>
+            <button class="auth-tab ${!isRegister ? 'active' : ''}" onclick="lastConsensusError=null; lastMatchedAvatar=''; lastMatchSignals=[]; resetProviderVerification(); showAuthScreen('${role}','login')">Sign In</button>
+            <button class="auth-tab ${isRegister ? 'active' : ''}" onclick="lastConsensusError=null; lastMatchedAvatar=''; lastMatchSignals=[]; resetProviderVerification(); showAuthScreen('${role}','register')">Register</button>
           </div>
 
           ${duplicateHtml}
-          ${errorMsg && !duplicateAccount ? `<div class="msg-error">${escapeHtml(errorMsg)}</div>${renderConsensusBox(lastConsensusError)}` : ''}
+          ${errorMsg && !duplicateAccount ? `<div class="msg-error">${escapeHtml(errorMsg)}</div>${renderConsensusBox(lastConsensusError, lastMatchedAvatar, lastMatchSignals)}` : ''}
 
           <form onsubmit="handleAuth(event,'${role}','${mode}')" autocomplete="off">
             ${isRegister ? `
@@ -1351,8 +1308,8 @@
 
           <div class="auth-footer">
             ${isProvider
-              ? `Customer looking to bet? <button class="link-btn" onclick="lastConsensusError=null; resetProviderVerification(); showAuthScreen('customer','login')">Sign in as a Customer</button>`
-              : `Licensed gambling operator? <button class="link-btn" onclick="lastConsensusError=null; resetProviderVerification(); showAuthScreen('provider','login')">Register or sign in as a Provider</button>`}
+              ? `Customer looking to bet? <button class="link-btn" onclick="lastConsensusError=null; lastMatchedAvatar=''; lastMatchSignals=[]; resetProviderVerification(); showAuthScreen('customer','login')">Sign in as a Customer</button>`
+              : `Licensed gambling operator? <button class="link-btn" onclick="lastConsensusError=null; lastMatchedAvatar=''; lastMatchSignals=[]; resetProviderVerification(); showAuthScreen('provider','login')">Register or sign in as a Provider</button>`}
           </div>
         </div>
       </div>
@@ -1499,6 +1456,8 @@
   async function fillAndLogin(email, password, role) {
     closeModal();
     lastConsensusError = null;
+    lastMatchedAvatar = '';
+    lastMatchSignals = [];
     try {
       const res = await api('/api/login', 'POST', { email, password });
       const localAcc = getLocalData().accounts[email.toLowerCase()] || {};
@@ -1507,6 +1466,8 @@
       else showCustomerDashboard('bet');
     } catch (err) {
       lastConsensusError = err.consensus || null;
+      lastMatchedAvatar = err.matchedAvatar || '';
+      lastMatchSignals = err.matchSignals || [];
       showAuthScreen(role, 'login', err.message);
     }
   }
@@ -1514,6 +1475,8 @@
   async function handleAuth(e, role, mode) {
     e.preventDefault();
     lastConsensusError = null;
+    lastMatchedAvatar = '';
+    lastMatchSignals = [];
     const email = document.getElementById('auth-email').value.trim();
     const password = document.getElementById('auth-password').value;
     try {
@@ -1523,7 +1486,7 @@
         const licenceRef = document.getElementById('auth-licence-ref')?.value.trim() || '';
 
         if (role === 'customer' && !pendingRegAvatar) {
-          return showAuthScreen('customer', 'register', 'Please upload a profile picture, create one with the tool, or use the quick template.');
+          return showAuthScreen('customer', 'register', 'Please upload a profile picture to register.');
         }
 
         const existing = await findExistingAccountMatch({ email, name, companyNumber });
@@ -1546,6 +1509,8 @@
       else showCustomerDashboard('bet');
     } catch (err) {
       lastConsensusError = err.consensus || null;
+      lastMatchedAvatar = err.matchedAvatar || '';
+      lastMatchSignals = err.matchSignals || [];
       showAuthScreen(role, mode, err.message);
     }
   }
@@ -1559,6 +1524,8 @@
 
   function signOut() {
     lastConsensusError = null;
+    lastMatchedAvatar = '';
+    lastMatchSignals = [];
     resetProviderVerification();
     saveSession(null);
     showAuthScreen('customer', 'login');
