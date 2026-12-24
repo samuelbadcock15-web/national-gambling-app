@@ -143,7 +143,7 @@
     let showRegGate = false;
     let regError = '';
     let receipt = null;
-    let logLines = ['Browse freely — verify your NGA Customer Number to place & settle a bet.'];
+    let logLines = ['Browse freely — register with your NGA Customer Number and add test funds to bet.'];
 
     const HORSE_FIELD = [
       { no: 1, name: 'Alderney King', jockey: 'R. Vance', odds: '4/6' },
@@ -200,6 +200,20 @@
       try { localStorage.setItem(REG_KEY, JSON.stringify(v)); } catch {}
     }
 
+    function addTestFunds(amount = 20) {
+      const reg = readReg();
+      if (!reg) {
+        showRegGate = true;
+        regError = 'Register with your NGA Customer Number before depositing.';
+        render();
+        return;
+      }
+      reg.balance = Math.round((Number(reg.balance || 0) + amount) * 100) / 100;
+      writeReg(reg);
+      receipt = null;
+      render();
+    }
+
     function setTab(t) {
       activeTab = t;
       receipt = null;
@@ -218,13 +232,10 @@
 
     function renderHeader() {
       const reg = readReg();
-      const session = CLIENT.readSession();
-      const bal = session && typeof session.balance === 'number'
-        ? `Bal: <strong style="color:var(--accent);">£${session.balance.toFixed(2)}</strong>`
-        : '';
+      const balAmount = reg ? Number(reg.balance || 0) : 0;
       document.getElementById('hdr-actions').innerHTML = `
         ${reg ? `<span>${CLIENT.escapeHtml(reg.ngaCustomerId)}</span>` : `<button class="btn btn-accent" onclick="showRegGate=true;render()">Register with NGA No.</button>`}
-        ${bal}
+        <span>Bal: <strong style="color:var(--accent);">£${balAmount.toFixed(2)}</strong></span>
         <button class="btn btn-ghost" onclick="CLIENT.returnToNgaApp()">← NGA Hub</button>
       `;
     }
@@ -284,10 +295,10 @@
           <form class="reg-box" onsubmit="onRegister(event)">
             <div class="hero-kicker">OPERATOR REGISTRATION GATE</div>
             <h3 style="margin:4px 0 6px;">Register with ${OPERATOR}</h3>
-            <p style="color:var(--muted);font-size:0.8rem;margin-bottom:10px;">Enter your NGA Customer Number from your NGA profile (e.g. <code>NGA-123456</code>).</p>
+            <p style="color:var(--muted);font-size:0.8rem;margin-bottom:10px;">Enter your NGA Customer Number from your NGA profile (e.g. <code>NGA-123456</code>). Accounts start at £0.00.</p>
             <input id="reg-nga-id" class="input" placeholder="NGA Customer Number (NGA-XXXXXX)" value="${CLIENT.escapeHtml(session?.ngaCustomerId || reg?.ngaCustomerId || '')}" required />
             <input id="reg-email" class="input" type="email" placeholder="Operator account email" value="${CLIENT.escapeHtml(session?.email || reg?.email || '')}" required />
-            <button class="btn btn-accent" style="width:100%;" type="submit">Verify NGA No. &amp; Continue</button>
+            <button class="btn btn-accent" style="width:100%;" type="submit">Verify NGA No. &amp; Register</button>
             ${regError ? `<div class="receipt bad">${CLIENT.escapeHtml(regError)}</div>` : ''}
           </form>
         `
@@ -333,7 +344,9 @@
             <div class="slip-row"><span>Odds</span><strong>${CLIENT.escapeHtml(slip.oddsLabel)} (${slip.decimalOdds.toFixed(2)}x)</strong></div>
             <div class="slip-row"><span>Stake</span><strong>£${Number(slip.stake).toFixed(2)}</strong></div>
             <div class="slip-row"><span>Est. Return</span><strong style="color:var(--accent);">£${estReturn}</strong></div>
+            <div class="slip-row"><span>Penumbra Balance</span><strong>£${Number(reg ? reg.balance || 0 : 0).toFixed(2)}</strong></div>
             <div class="slip-row"><span>NGA Status</span><strong>${reg ? CLIENT.escapeHtml(reg.ngaCustomerId) : 'Not registered'}</strong></div>
+            ${reg ? `<button class="btn btn-ghost" style="width:100%;margin-top:10px;" onclick="addTestFunds(20)">+ Add £20 Test Funds</button>` : ''}
             ${gateHtml}
           </aside>
         </section>
@@ -347,15 +360,21 @@
         const ngaCustomerId = document.getElementById('reg-nga-id').value.trim().toUpperCase();
         const email = document.getElementById('reg-email').value.trim().toLowerCase();
         const verified = await CLIENT.verifyNgaId(ngaCustomerId);
+
         const existing = CLIENT.readSession() || {};
         CLIENT.writeSession({
           ...existing,
           email: verified.email || email,
           name: verified.name || existing.name || email,
-          balance: typeof verified.balance === 'number' ? verified.balance : (existing.balance ?? 25),
           ngaCustomerId: verified.ngaCustomerId || ngaCustomerId
         });
-        writeReg({ ngaCustomerId: verified.ngaCustomerId || ngaCustomerId, email, registeredAt: new Date().toISOString() });
+
+        writeReg({
+          ngaCustomerId: verified.ngaCustomerId || ngaCustomerId,
+          email,
+          balance: 0,
+          registeredAt: new Date().toISOString()
+        });
         showRegGate = false;
         render();
       } catch (err) {
@@ -373,6 +392,14 @@
         render();
         return;
       }
+      const stake = Math.max(1, Number(slip.stake) || 5);
+      const currentBal = Number(reg.balance || 0);
+      if (currentBal < stake) {
+        receipt = { won: false, text: `Insufficient Penumbra Bet balance (£${currentBal.toFixed(2)}). Add test funds first.` };
+        render();
+        return;
+      }
+
       const btn = document.getElementById('run-sim-btn');
       btn.disabled = true;
       receipt = null;
@@ -397,12 +424,20 @@
       }
 
       const won = Math.random() < Math.min(0.7, Math.max(0.2, 0.85 / (slip.decimalOdds || 2)));
+      const payout = won ? Math.round(stake * (Number(slip.decimalOdds) || 2) * 100) / 100 : 0;
+
       try {
-        const res = await CLIENT.settleBet({ operator: OPERATOR, slip, won, winnerLabel });
-        receipt = { won, text: `${res.result} (${reg.ngaCustomerId}) • Payout: £${Number(res.payout || 0).toFixed(2)} • Bal: £${Number(res.user?.balance || 0).toFixed(2)}` };
-      } catch (err) {
-        receipt = { won: false, text: err.message };
+        await CLIENT.settleBet({ operator: OPERATOR, slip, won, winnerLabel });
+      } catch {
+        // Keep local operator settlement working even if NGA server balance differs
       }
+
+      reg.balance = Math.round((currentBal - stake + payout) * 100) / 100;
+      writeReg(reg);
+      receipt = {
+        won,
+        text: `${won ? 'Won' : 'Lost'} (${reg.ngaCustomerId}) • Payout: £${payout.toFixed(2)} • Penumbra Bal: £${reg.balance.toFixed(2)}`
+      };
       render();
     }
 
