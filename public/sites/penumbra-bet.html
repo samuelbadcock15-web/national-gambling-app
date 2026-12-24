@@ -73,7 +73,7 @@
     .hud-chip { background: rgba(4, 11, 22, 0.85); border: 1px solid rgba(245, 184, 0, 0.5); padding: 5px 10px; border-radius: 6px; font-size: 0.76rem; font-weight: 800; }
     .hud-chip strong { color: var(--accent); }
     .tv-ticker { position: absolute; left: 12px; bottom: 12px; background: rgba(4, 11, 22, 0.9); border-left: 4px solid var(--accent); padding: 7px 12px; border-radius: 4px; font-size: 0.82rem; font-weight: 700; z-index: 4; max-width: calc(100% - 24px); }
-    .gate-overlay { position: absolute; inset: 0; background: rgba(4, 11, 22, 0.84); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 20px; z-index: 6; }
+    .gate-overlay { position: absolute; inset: 0; background: rgba(4, 11, 22, 0.88); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 20px; z-index: 6; }
     .photo-overlay { display: none; position: absolute; inset: 0; background: rgba(4, 11, 22, 0.85); flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 20px; z-index: 7; }
     .photo-board { display: grid; grid-template-columns: repeat(3, minmax(105px, 1fr)); gap: 8px; width: min(460px, 92%); }
     .photo-slot { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(245, 184, 0, 0.45); border-radius: 8px; padding: 9px; font-size: 0.8rem; }
@@ -113,6 +113,11 @@
     .receipt.bad { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45); }
     .input { width: 100%; padding: 9px 11px; border-radius: 7px; border: 1px solid #334155; background: #040b16; color: #fff; margin-bottom: 10px; }
     .reg-box { margin-top: 12px; padding: 12px; border-radius: 9px; background: rgba(4, 11, 22, 0.65); border: 1px solid rgba(245, 184, 0, 0.45); }
+    .pigeon-box { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.45); text-align: left; font-size: 0.78rem; }
+    .pigeon-votes { display: grid; gap: 4px; margin-top: 6px; }
+    .pigeon-vote { padding: 5px 8px; border-radius: 5px; background: rgba(4, 11, 22, 0.75); border: 1px solid rgba(255, 255, 255, 0.12); display: flex; justify-content: space-between; }
+    .pigeon-match { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+    .pigeon-match img { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; border: 2px solid var(--bad); }
 
     footer { margin-top: 34px; background: #040b16; border-top: 1px solid var(--line); padding: 22px 18px; color: var(--muted); font-size: 0.74rem; line-height: 1.55; }
     .footer-inner { max-width: 1240px; margin: 0 auto; display: grid; gap: 10px; }
@@ -143,7 +148,7 @@
       <div class="rg-badges">
         <span>18+ DEMO</span>
         <span>Safer Gambling Info</span>
-        <span>Multi-Operator Self-Exclusion</span>
+        <span>ORCON Multi-Operator Self-Exclusion</span>
         <span>NGA CUSTOMER NO. REQUIRED</span>
       </div>
       <p>
@@ -157,6 +162,7 @@
   <script>
     const OPERATOR = 'Penumbra Bet';
     const REG_KEY = 'nga_op_reg_penumbra_bet';
+    const HUB_STORAGE_KEY = 'nga_prototype_data_v1';
     const CLIENT = window.NgaOperatorClient || {
       readSession: () => null,
       writeSession: () => {},
@@ -165,6 +171,7 @@
         marketLabel: 'No.1 Favourite', oddsLabel: '4/6', decimalOdds: 1.67, stake: 5
       }),
       verifyNgaId: async (id) => ({ valid: true, ngaCustomerId: id }),
+      recordOperatorBet: async () => ({}),
       settleBet: async () => { throw new Error('NGA client unavailable.'); },
       returnToNgaApp: () => { window.location.href = '../index.html?return=1'; },
       escapeHtml: (s) => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]))
@@ -210,6 +217,7 @@
     let esportCam = 'arena';
     let showRegGate = false;
     let regError = '';
+    let exclusionLock = null;
     let receipt = null;
     let isRacing = false;
     let stage3d = null;
@@ -241,49 +249,21 @@
       ['Six Nations Rugby Handicap', '6/4', 2.5],
       ['Championship Boxing Bout', '12/5', 3.4]
     ];
-
     const SPORTS_SCENES = {
-      football: {
-        mode: 'football', label: 'Football Pitch', hud: '90:00 • CHE 1 - 1 ARS',
-        fieldColor: 0x15803d, sky: 0x07172b, markerA: 0x1d4ed8, markerB: 0xdc2626,
-        tickerStart: 'Floodlit pitch live — Chelsea and Arsenal trading possession!'
-      },
-      rugby: {
-        mode: 'rugby', label: 'Rugby Arena', hud: '2H • 14 - 12',
-        fieldColor: 0x166534, sky: 0x0a1f2e, markerA: 0x0f766e, markerB: 0xf5b800,
-        tickerStart: 'Six Nations phase play — kicking for territory!'
-      },
-      boxing: {
-        mode: 'boxing', label: 'Championship Ring', hud: 'ROUND 9 / 12',
-        fieldColor: 0x1e293b, sky: 0x090d16, markerA: 0xef4444, markerB: 0x38bdf8,
-        tickerStart: 'Centre-ring exchanges — championship rounds underway!'
-      }
+      football: { mode: 'football', label: 'Football Pitch', hud: '90:00 • CHE 1 - 1 ARS', fieldColor: 0x15803d, sky: 0x07172b, markerA: 0x1d4ed8, markerB: 0xdc2626, tickerStart: 'Floodlit pitch live — Chelsea and Arsenal trading possession!' },
+      rugby: { mode: 'rugby', label: 'Rugby Arena', hud: '2H • 14 - 12', fieldColor: 0x166534, sky: 0x0a1f2e, markerA: 0x0f766e, markerB: 0xf5b800, tickerStart: 'Six Nations phase play — kicking for territory!' },
+      boxing: { mode: 'boxing', label: 'Championship Ring', hud: 'ROUND 9 / 12', fieldColor: 0x1e293b, sky: 0x090d16, markerA: 0xef4444, markerB: 0x38bdf8, tickerStart: 'Centre-ring exchanges — championship rounds underway!' }
     };
-
     const ESPORT_MARKETS = [
       ['CS2 Pro Match Winner (Bo3)', '4/6', 1.67],
       ['Dota 2 Map 1 -1.5', '6/4', 2.5],
       ['LEC Underdog Sweep', '5/2', 3.5]
     ];
-
     const ESPORT_SCENES = {
-      cs2: {
-        label: 'CS2 Bomb Site Arena', hud: 'MAP 2 • 11 - 10',
-        floor: 0x1e293b, sky: 0x070d1a, squadA: 0x38bdf8, squadB: 0xf5b800,
-        tickerStart: 'Tactical buy round live — executing on Site A!'
-      },
-      dota: {
-        label: 'Dota 2 Lane Clash', hud: 'GAME 1 • 28:40',
-        floor: 0x134e4a, sky: 0x051624, squadA: 0x10b981, squadB: 0xef4444,
-        tickerStart: 'Tier-2 tower siege — smoke gank inbound!'
-      },
-      lec: {
-        label: 'LEC Rift Showdown', hud: 'SERIES 2 • 1 - 1',
-        floor: 0x312e81, sky: 0x09081c, squadA: 0xa855f7, squadB: 0x38bdf8,
-        tickerStart: 'Baron pit contested — teamfight starting!'
-      }
+      cs2: { label: 'CS2 Bomb Site Arena', hud: 'MAP 2 • 11 - 10', floor: 0x1e293b, sky: 0x070d1a, squadA: 0x38bdf8, squadB: 0xf5b800, tickerStart: 'Tactical buy round live — executing on Site A!' },
+      dota: { label: 'Dota 2 Lane Clash', hud: 'GAME 1 • 28:40', floor: 0x134e4a, sky: 0x051624, squadA: 0x10b981, squadB: 0xef4444, tickerStart: 'Tier-2 tower siege — smoke gank inbound!' },
+      lec: { label: 'LEC Rift Showdown', hud: 'SERIES 2 • 1 - 1', floor: 0x312e81, sky: 0x09081c, squadA: 0xa855f7, squadB: 0x38bdf8, tickerStart: 'Baron pit contested — teamfight starting!' }
     };
-
     const CASINO_TOP = [
       { name: 'Amber Vault', tag: 'Table', rtp: '97.3% RTP', odds: '2.00x', dec: 2.0, grad: 'linear-gradient(145deg,#78350f,#1e1b4b)' },
       { name: 'Solar Reels', tag: '3-Reel', rtp: '96.5% RTP', odds: '2.40x', dec: 2.4, grad: 'linear-gradient(145deg,#b45309,#0f172a)' },
@@ -303,29 +283,73 @@
       { rank: 4, name: 'Atlas Coins', odds: '2.80x', dec: 2.8, grad: 'linear-gradient(160deg,#b45309,#071324)' },
       { rank: 5, name: 'Nova Hold', odds: '3.20x', dec: 3.2, grad: 'linear-gradient(160deg,#be123c,#071324)' }
     ];
-
     const TAB_MARKETS = {
-      fantasy: [
-        ['£500 Guarantee — Top 10%', 'Top 10%', 2.2],
-        ['Head-to-Head Room', '10/11', 1.91],
-        ['Winner-Takes-All Lobby', '3/1', 4.0]
-      ],
-      pool: [
-        ['Est. £1,240 Dividend Pool', 'Est. £1,240', 2.6],
-        ['Placepot Unit Share', '2/1', 3.0],
-        ['Exacta Syndicate', '5/1', 6.0]
-      ]
+      fantasy: [['£500 Guarantee — Top 10%', 'Top 10%', 2.2], ['Head-to-Head Room', '10/11', 1.91], ['Winner-Takes-All Lobby', '3/1', 4.0]],
+      pool: [['Est. £1,240 Dividend Pool', 'Est. £1,240', 2.6], ['Placepot Unit Share', '2/1', 3.0], ['Exacta Syndicate', '5/1', 6.0]]
     };
 
     function readReg() { try { return JSON.parse(localStorage.getItem(REG_KEY) || 'null'); } catch { return null; } }
     function writeReg(v) { try { localStorage.setItem(REG_KEY, JSON.stringify(v)); } catch {} }
 
+    function lookupMatchedAvatar(ngaId, email) {
+      try {
+        const raw = JSON.parse(localStorage.getItem(HUB_STORAGE_KEY) || 'null');
+        const accounts = Object.values(raw?.accounts || {});
+        const match = accounts.find(a =>
+          (ngaId && String(a.ngaCustomerId || '').toUpperCase() === String(ngaId).toUpperCase()) ||
+          (email && String(a.email || '').toLowerCase() === String(email).toLowerCase())
+        );
+        return match?.avatar || '';
+      } catch { return ''; }
+    }
+
+    function buildPigeonLock(ngaId, email, reason = 'Flagged on NGA Self-Exclusion Register.') {
+      const cleanId = String(ngaId || '').trim().toUpperCase();
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      const matchedAvatar = lookupMatchedAvatar(cleanId, cleanEmail);
+      const votes = [
+        { bird: 'Bird 1 • Email Radar', vote: cleanEmail ? 'BLOCK' : 'CLEAR' },
+        { bird: 'Bird 2 • NGA Token', vote: cleanId ? 'BLOCK' : 'CLEAR' },
+        { bird: 'Bird 3 • Face-Hash', vote: matchedAvatar ? 'BLOCK' : 'CLEAR' }
+      ];
+      return {
+        message: reason,
+        ngaCustomerId: cleanId,
+        matchedAvatar,
+        consensus: {
+          majorityVerdict: 'BLOCK',
+          votes,
+          seeds: votes.filter(v => v.vote === 'BLOCK').length
+        }
+      };
+    }
+
+    function renderPigeonLockHtml(lock) {
+      if (!lock) return '';
+      return `
+        <div class="pigeon-box">
+          <strong style="color:#fca5a5;">${CLIENT.escapeHtml(lock.message)}</strong>
+          ${lock.matchedAvatar ? `
+            <div class="pigeon-match">
+              <img src="${CLIENT.escapeHtml(lock.matchedAvatar)}" alt="Matched reference" />
+              <span>Matched reference on excluded record${lock.ngaCustomerId ? ` (<code>${CLIENT.escapeHtml(lock.ngaCustomerId)}</code>)` : ''}</span>
+            </div>
+          ` : ''}
+          <div class="pigeon-votes">
+            ${(lock.consensus?.votes || []).map(v => `<div class="pigeon-vote"><span>${CLIENT.escapeHtml(v.bird)}</span><strong>${CLIENT.escapeHtml(v.vote)}</strong></div>`).join('')}
+          </div>
+        </div>
+      `;
+    }
+
     function canRace(reg, session) {
+      if (exclusionLock) return false;
       const stake = Math.max(1, Number(slip.stake) || 5);
       return Boolean(reg && session?.email && Number(reg.balance || 0) >= stake);
     }
 
     function addTestFunds(amount = 20) {
+      if (exclusionLock) return;
       const reg = readReg();
       if (!reg) { showRegGate = true; regError = 'Register with your NGA Customer Number before depositing.'; render(); return; }
       reg.balance = Math.round((Number(reg.balance || 0) + amount) * 100) / 100;
@@ -335,80 +359,27 @@
     }
 
     function setTab(t) { activeTab = t; receipt = null; stage3d = null; sportsStage = null; esportStage = null; render(); }
-
-    function setVenue(v) {
-      trackVenue = v;
-      slip.venue = v;
-      const preset = VENUE_PRESETS[activeSim][v];
-      if (preset) slip.time = preset.time;
-      receipt = null; stage3d = null; render();
-    }
-
-    function setSimType(type) {
-      activeSim = type;
-      const list = type === 'greyhound' ? DOG_VENUES : HORSE_VENUES;
-      if (!list.includes(trackVenue)) {
-        trackVenue = list[0];
-      }
-      slip.venue = trackVenue;
-      slip.time = VENUE_PRESETS[type][trackVenue].time;
-      const field = type === 'greyhound' ? DOG_FIELD : HORSE_FIELD;
-      slip.marketLabel = field[0].name; slip.oddsLabel = field[0].odds; slip.decimalOdds = field[0].dec;
-      receipt = null; stage3d = null; render();
-    }
-
-    function pickRunner(idx) {
-      const field = activeSim === 'greyhound' ? DOG_FIELD : HORSE_FIELD;
-      const r = field[idx];
-      if (!r) return;
-      slip.catKey = 'track'; slip.catLabel = 'Track Bets'; slip.venue = trackVenue;
-      slip.marketLabel = r.name; slip.oddsLabel = r.odds; slip.decimalOdds = r.dec;
-      receipt = null; render();
-    }
-
-    function setStake(val) {
-      slip.stake = Math.max(1, Math.min(1000, Number(val) || 1));
-      render();
-    }
-
-    function pickMarket(label, oddsLabel, decimalOdds, catKey = activeTab) {
-      slip.catKey = catKey;
-      slip.catLabel = document.querySelector(`.nav-link[data-tab="${catKey}"]`).textContent;
-      slip.marketLabel = label; slip.oddsLabel = oddsLabel; slip.decimalOdds = Number(decimalOdds) || 2.0;
-      receipt = null; sportsStage = null; esportStage = null; render();
-    }
-
-    function getSportSceneKey(label) {
-      const s = String(label || '').toLowerCase();
-      if (s.includes('rugby')) return 'rugby';
-      if (s.includes('boxing')) return 'boxing';
-      return 'football';
-    }
-
-    function getEsportSceneKey(label) {
-      const s = String(label || '').toLowerCase();
-      if (s.includes('dota')) return 'dota';
-      if (s.includes('lec')) return 'lec';
-      return 'cs2';
-    }
+    function setVenue(v) { trackVenue = v; slip.venue = v; const p = VENUE_PRESETS[activeSim][v]; if (p) slip.time = p.time; receipt = null; stage3d = null; render(); }
+    function setSimType(type) { activeSim = type; const list = type === 'greyhound' ? DOG_VENUES : HORSE_VENUES; if (!list.includes(trackVenue)) trackVenue = list[0]; slip.venue = trackVenue; slip.time = VENUE_PRESETS[type][trackVenue].time; const field = type === 'greyhound' ? DOG_FIELD : HORSE_FIELD; slip.marketLabel = field[0].name; slip.oddsLabel = field[0].odds; slip.decimalOdds = field[0].dec; receipt = null; stage3d = null; render(); }
+    function pickRunner(idx) { const field = activeSim === 'greyhound' ? DOG_FIELD : HORSE_FIELD; const r = field[idx]; if (!r) return; slip.catKey = 'track'; slip.catLabel = 'Track Bets'; slip.venue = trackVenue; slip.marketLabel = r.name; slip.oddsLabel = r.odds; slip.decimalOdds = r.dec; receipt = null; render(); }
+    function setStake(val) { slip.stake = Math.max(1, Math.min(1000, Number(val) || 1)); render(); }
+    function pickMarket(label, oddsLabel, decimalOdds, catKey = activeTab) { slip.catKey = catKey; slip.catLabel = document.querySelector(`.nav-link[data-tab="${catKey}"]`).textContent; slip.marketLabel = label; slip.oddsLabel = oddsLabel; slip.decimalOdds = Number(decimalOdds) || 2.0; receipt = null; sportsStage = null; esportStage = null; render(); }
+    function getSportSceneKey(label) { const s = String(label || '').toLowerCase(); if (s.includes('rugby')) return 'rugby'; if (s.includes('boxing')) return 'boxing'; return 'football'; }
+    function getEsportSceneKey(label) { const s = String(label || '').toLowerCase(); if (s.includes('dota')) return 'dota'; if (s.includes('lec')) return 'lec'; return 'cs2'; }
 
     async function settleWithFeedback(reg, stake, currentBal, won, payout, winnerLabel) {
-      let hubNote = 'NGA Hub synced';
+      const nextBal = Math.round((currentBal - stake + payout) * 100) / 100;
+      reg.balance = nextBal;
+      writeReg(reg);
+      let ledgerNote = 'Operator ledger saved';
       try {
-        const res = await CLIENT.settleBet({ operator: OPERATOR, slip, won, winnerLabel });
-        if (res && typeof res.user?.balance === 'number') {
-          hubNote = `NGA Hub bal: £${Number(res.user.balance).toFixed(2)}`;
+        if (typeof CLIENT.recordOperatorBet === 'function') {
+          await CLIENT.recordOperatorBet({ operator: OPERATOR, slip, won, winnerLabel, operatorBalance: nextBal });
         }
       } catch (err) {
-        hubNote = `NGA Hub sync skipped (${err?.message || 'offline'})`;
-        logLines.push(hubNote);
+        ledgerNote = `Ledger offline (${err?.message || 'local'})`;
       }
-      reg.balance = Math.round((currentBal - stake + payout) * 100) / 100;
-      writeReg(reg);
-      receipt = {
-        won,
-        text: `${won ? 'Won' : 'Lost'} (${reg.ngaCustomerId}) • Payout: £${payout.toFixed(2)} • Penumbra Bal: £${reg.balance.toFixed(2)} • ${hubNote}`
-      };
+      receipt = { won, text: `${won ? 'Won' : 'Lost'} (${reg.ngaCustomerId}) • Payout: £${payout.toFixed(2)} • Penumbra Bal: £${reg.balance.toFixed(2)} • ${ledgerNote}` };
     }
 
     function renderHeader() {
@@ -455,8 +426,7 @@
       const renderer = new THREE.WebGLRenderer({ antialias: true });
       renderer.setSize(w, h); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       mount.innerHTML = ''; mount.appendChild(renderer.domElement);
-      const scene = new THREE.Scene();
-      scene.background = new THREE.Color(preset.sky); scene.fog = new THREE.FogExp2(preset.sky, 0.003);
+      const scene = new THREE.Scene(); scene.background = new THREE.Color(preset.sky); scene.fog = new THREE.FogExp2(preset.sky, 0.003);
       const camera = new THREE.PerspectiveCamera(46, w / h, 0.5, 500);
       scene.add(new THREE.HemisphereLight(0xe0f2fe, preset.ground, 1.15));
       const sun = new THREE.DirectionalLight(0xfffbeb, 1.6); sun.position.set(85, 110, 55); scene.add(sun);
@@ -501,109 +471,52 @@
     }
 
     function initSportsStage3D(cfg) {
-      const mount = document.getElementById('sports-mount');
-      if (!mount || !window.THREE) return null;
+      const mount = document.getElementById('sports-mount'); if (!mount || !window.THREE) return null;
       const w = mount.clientWidth || 760, h = mount.clientHeight || 360;
-      const renderer = new THREE.WebGLRenderer({ antialias: true });
-      renderer.setSize(w, h); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setSize(w, h); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       mount.innerHTML = ''; mount.appendChild(renderer.domElement);
       const scene = new THREE.Scene(); scene.background = new THREE.Color(cfg.sky);
       const camera = new THREE.PerspectiveCamera(45, w / h, 0.5, 400);
-      if (sportsCam === 'goal') camera.position.set(-48, 15, 0);
-      else if (sportsCam === 'aerial') camera.position.set(0, 62, 16);
-      else camera.position.set(0, 34, 56);
+      if (sportsCam === 'goal') camera.position.set(-48, 15, 0); else if (sportsCam === 'aerial') camera.position.set(0, 62, 16); else camera.position.set(0, 34, 56);
       camera.lookAt(0, 0, 0);
       scene.add(new THREE.HemisphereLight(0xe2e8f0, 0x0f172a, 1.2));
       const spot = new THREE.DirectionalLight(0xffffff, 1.4); spot.position.set(25, 55, 30); scene.add(spot);
-      const surface = new THREE.Mesh(
-        new THREE.PlaneGeometry(cfg.mode === 'boxing' ? 42 : 96, cfg.mode === 'boxing' ? 42 : 56),
-        new THREE.MeshStandardMaterial({ color: cfg.fieldColor, roughness: 0.85 })
-      );
+      const surface = new THREE.Mesh(new THREE.PlaneGeometry(cfg.mode === 'boxing' ? 42 : 96, cfg.mode === 'boxing' ? 42 : 56), new THREE.MeshStandardMaterial({ color: cfg.fieldColor, roughness: 0.85 }));
       surface.rotation.x = -Math.PI / 2; scene.add(surface);
-      const markerA = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 3.2, 16), new THREE.MeshStandardMaterial({ color: cfg.markerA }));
-      markerA.position.set(-24, 1.6, 0); scene.add(markerA);
-      const markerB = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 3.2, 16), new THREE.MeshStandardMaterial({ color: cfg.markerB }));
-      markerB.position.set(24, 1.6, 0); scene.add(markerB);
-      const ball = new THREE.Mesh(new THREE.SphereGeometry(cfg.mode === 'boxing' ? 1.5 : 1.8, 16, 16), new THREE.MeshStandardMaterial({ color: 0xf5b800 }));
-      ball.position.set(0, 1.9, 0); scene.add(ball);
-      renderer.render(scene, camera);
-      return { renderer, scene, camera, ball };
+      const markerA = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 3.2, 16), new THREE.MeshStandardMaterial({ color: cfg.markerA })); markerA.position.set(-24, 1.6, 0); scene.add(markerA);
+      const markerB = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 3.2, 16), new THREE.MeshStandardMaterial({ color: cfg.markerB })); markerB.position.set(24, 1.6, 0); scene.add(markerB);
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(cfg.mode === 'boxing' ? 1.5 : 1.8, 16, 16), new THREE.MeshStandardMaterial({ color: 0xf5b800 })); ball.position.set(0, 1.9, 0); scene.add(ball);
+      renderer.render(scene, camera); return { renderer, scene, camera, ball };
     }
 
     function initEsportStage3D(cfg) {
-      const mount = document.getElementById('esport-mount');
-      if (!mount || !window.THREE) return null;
+      const mount = document.getElementById('esport-mount'); if (!mount || !window.THREE) return null;
       const w = mount.clientWidth || 760, h = mount.clientHeight || 360;
-      const renderer = new THREE.WebGLRenderer({ antialias: true });
-      renderer.setSize(w, h); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setSize(w, h); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       mount.innerHTML = ''; mount.appendChild(renderer.domElement);
       const scene = new THREE.Scene(); scene.background = new THREE.Color(cfg.sky);
       const camera = new THREE.PerspectiveCamera(46, w / h, 0.5, 420);
-      if (esportCam === 'top') camera.position.set(0, 66, 8);
-      else if (esportCam === 'flank') camera.position.set(46, 18, 34);
-      else camera.position.set(-42, 28, 48);
+      if (esportCam === 'top') camera.position.set(0, 66, 8); else if (esportCam === 'flank') camera.position.set(46, 18, 34); else camera.position.set(-42, 28, 48);
       camera.lookAt(0, 2, 0);
       scene.add(new THREE.HemisphereLight(0xbae6fd, 0x090d16, 1.15));
       const neon = new THREE.DirectionalLight(0x38bdf8, 1.5); neon.position.set(30, 60, 25); scene.add(neon);
-      const deck = new THREE.Mesh(new THREE.BoxGeometry(84, 1.2, 54), new THREE.MeshStandardMaterial({ color: cfg.floor, roughness: 0.7 }));
-      deck.position.y = -0.6; scene.add(deck);
-      const grid = new THREE.GridHelper(84, 14, 0x38bdf8, 0x1e293b);
-      grid.position.y = 0.05; scene.add(grid);
-      const nodeA = new THREE.Mesh(new THREE.BoxGeometry(5, 8, 5), new THREE.MeshStandardMaterial({ color: cfg.squadA }));
-      nodeA.position.set(-28, 4, 0); scene.add(nodeA);
-      const nodeB = new THREE.Mesh(new THREE.BoxGeometry(5, 8, 5), new THREE.MeshStandardMaterial({ color: cfg.squadB }));
-      nodeB.position.set(28, 4, 0); scene.add(nodeB);
-      const payload = new THREE.Mesh(new THREE.OctahedronGeometry(3.2, 0), new THREE.MeshStandardMaterial({ color: 0xf5b800 }));
-      payload.position.set(0, 4.5, 0); scene.add(payload);
-      renderer.render(scene, camera);
-      return { renderer, scene, camera, payload, nodeA, nodeB };
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(84, 1.2, 54), new THREE.MeshStandardMaterial({ color: cfg.floor, roughness: 0.7 })); deck.position.y = -0.6; scene.add(deck);
+      const grid = new THREE.GridHelper(84, 14, 0x38bdf8, 0x1e293b); grid.position.y = 0.05; scene.add(grid);
+      const nodeA = new THREE.Mesh(new THREE.BoxGeometry(5, 8, 5), new THREE.MeshStandardMaterial({ color: cfg.squadA })); nodeA.position.set(-28, 4, 0); scene.add(nodeA);
+      const nodeB = new THREE.Mesh(new THREE.BoxGeometry(5, 8, 5), new THREE.MeshStandardMaterial({ color: cfg.squadB })); nodeB.position.set(28, 4, 0); scene.add(nodeB);
+      const payload = new THREE.Mesh(new THREE.OctahedronGeometry(3.2, 0), new THREE.MeshStandardMaterial({ color: 0xf5b800 })); payload.position.set(0, 4.5, 0); scene.add(payload);
+      renderer.render(scene, camera); return { renderer, scene, camera, payload, nodeA, nodeB };
     }
 
     function renderCasinoLobby(readyToRace) {
       return `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-          <div>
-            <h2 style="font-size:1.15rem;">Casino Games Lobby</h2>
-            <p style="color:var(--muted);font-size:0.82rem;">Prototype lobby tiles — click any tile to load your slip, then settle with your NGA balance.</p>
-          </div>
+          <div><h2 style="font-size:1.15rem;">Casino Games Lobby</h2><p style="color:var(--muted);font-size:0.82rem;">Prototype lobby tiles — click any tile to load your slip.</p></div>
           <button id="run-sim-btn" class="btn btn-accent" ${readyToRace ? '' : 'disabled'} onclick="runMarketSlip()">Launch &amp; Settle Selected</button>
         </div>
-
-        <div class="lobby-section">
-          <div class="lobby-head"><span>Top Games</span><span style="font-size:0.75rem;color:var(--muted);">Prototype RTP</span></div>
-          <div class="lobby-grid">
-            ${CASINO_TOP.map(g => `
-              <div class="lobby-tile ${slip.marketLabel===g.name?'selected':''}" onclick='pickMarket(${JSON.stringify(g.name)},${JSON.stringify(g.rtp)},${g.dec},"casino")'>
-                <div class="lobby-art" style="background:${g.grad};"><span class="lobby-badge">${g.tag}</span><div class="lobby-name">${CLIENT.escapeHtml(g.name)}</div></div>
-                <div class="lobby-meta"><span>${g.rtp}</span><strong style="color:var(--accent);">${g.odds}</strong></div>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-
-        <div class="lobby-section">
-          <div class="lobby-head"><span>New Releases</span><span style="font-size:0.75rem;color:var(--muted);">Test Lobby</span></div>
-          <div class="lobby-grid">
-            ${CASINO_NEW.map(g => `
-              <div class="lobby-tile ${slip.marketLabel===g.name?'selected':''}" onclick='pickMarket(${JSON.stringify(g.name)},${JSON.stringify(g.rtp)},${g.dec},"casino")'>
-                <div class="lobby-art" style="background:${g.grad};"><span class="lobby-badge">${g.tag}</span><div class="lobby-name">${CLIENT.escapeHtml(g.name)}</div></div>
-                <div class="lobby-meta"><span>${g.rtp}</span><strong style="color:var(--accent);">${g.odds}</strong></div>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-
-        <div class="lobby-section">
-          <div class="lobby-head"><span>Top 5 Picks</span><span style="font-size:0.75rem;color:var(--muted);">NGA Demo</span></div>
-          <div class="rank-grid">
-            ${CASINO_RANKED.map(g => `
-              <div class="rank-tile ${slip.marketLabel===g.name?'selected':''}" style="background:${g.grad};" onclick='pickMarket(${JSON.stringify(g.name)},${JSON.stringify(g.odds)},${g.dec},"casino")'>
-                <div class="rank-num">${g.rank}</div>
-                <div style="font-size:0.82rem;font-weight:800;">${CLIENT.escapeHtml(g.name)}</div>
-              </div>
-            `).join('')}
-          </div>
-        </div>
+        <div class="lobby-section"><div class="lobby-head"><span>Top Games</span></div><div class="lobby-grid">${CASINO_TOP.map(g => `<div class="lobby-tile ${slip.marketLabel===g.name?'selected':''}" onclick='pickMarket(${JSON.stringify(g.name)},${JSON.stringify(g.rtp)},${g.dec},"casino")'><div class="lobby-art" style="background:${g.grad};"><span class="lobby-badge">${g.tag}</span><div class="lobby-name">${CLIENT.escapeHtml(g.name)}</div></div><div class="lobby-meta"><span>${g.rtp}</span><strong style="color:var(--accent);">${g.odds}</strong></div></div>`).join('')}</div></div>
+        <div class="lobby-section"><div class="lobby-head"><span>New Releases</span></div><div class="lobby-grid">${CASINO_NEW.map(g => `<div class="lobby-tile ${slip.marketLabel===g.name?'selected':''}" onclick='pickMarket(${JSON.stringify(g.name)},${JSON.stringify(g.rtp)},${g.dec},"casino")'><div class="lobby-art" style="background:${g.grad};"><span class="lobby-badge">${g.tag}</span><div class="lobby-name">${CLIENT.escapeHtml(g.name)}</div></div><div class="lobby-meta"><span>${g.rtp}</span><strong style="color:var(--accent);">${g.odds}</strong></div></div>`).join('')}</div></div>
+        <div class="lobby-section"><div class="lobby-head"><span>Top 5 Picks</span></div><div class="rank-grid">${CASINO_RANKED.map(g => `<div class="rank-tile ${slip.marketLabel===g.name?'selected':''}" style="background:${g.grad};" onclick='pickMarket(${JSON.stringify(g.name)},${JSON.stringify(g.odds)},${g.dec},"casino")'><div class="rank-num">${g.rank}</div><div style="font-size:0.82rem;font-weight:800;">${CLIENT.escapeHtml(g.name)}</div></div>`).join('')}</div></div>
       `;
     }
 
@@ -620,22 +533,19 @@
       const estReturn = (stake * Math.max(1.01, slip.decimalOdds)).toFixed(2);
       const activeTabLabel = document.querySelector(`.nav-link[data-tab="${activeTab}"]`).textContent;
 
-      const gateReason = !reg || !session?.email
-        ? 'Register with your NGA Customer Number (NGA-XXXXXX) to unlock this simulation.'
-        : `Penumbra balance is £${Number(reg.balance || 0).toFixed(2)} (needs £${stake.toFixed(2)} stake).`;
+      const gateOverlayHtml = exclusionLock
+        ? `<div class="gate-overlay"><div class="hero-kicker" style="color:#fca5a5;">ORCON EXCLUSION LOCK</div><h3 style="font-size:1.1rem;">${CLIENT.escapeHtml(exclusionLock.message)}</h3>${renderPigeonLockHtml(exclusionLock)}</div>`
+        : (!readyToRace
+            ? `<div class="gate-overlay"><div class="hero-kicker">RACE LOCKED</div><h3 style="font-size:1.15rem;">${!reg || !session?.email ? 'Register with NGA Customer Number (NGA-XXXXXX) to unlock.' : `Penumbra balance is £${Number(reg.balance || 0).toFixed(2)} (needs £${stake.toFixed(2)}).`}</h3>${!reg ? `<button class="btn btn-accent" onclick="showRegGate=true;render()">Register with NGA No.</button>` : `<button class="btn btn-accent" onclick="addTestFunds(20)">+ Add £20 Test Funds</button>`}</div>`
+            : '');
 
       let tabPanelHtml = '';
       if (activeTab === 'track') {
         tabPanelHtml = `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-            <div>
-              <h2 style="font-size:1.15rem;">Track Runner — ${CLIENT.escapeHtml(trackVenue)}</h2>
-              <p style="color:var(--muted);font-size:0.82rem;">${CLIENT.escapeHtml(preset.time)} • ${CLIENT.escapeHtml(preset.dist)} (${CLIENT.escapeHtml(preset.going)}) • Backed: <strong>#${field[selIdx].no} ${CLIENT.escapeHtml(field[selIdx].name)}</strong></p>
-            </div>
+            <div><h2 style="font-size:1.15rem;">Track Runner — ${CLIENT.escapeHtml(trackVenue)}</h2><p style="color:var(--muted);font-size:0.82rem;">${CLIENT.escapeHtml(preset.time)} • ${CLIENT.escapeHtml(preset.dist)} (${CLIENT.escapeHtml(preset.going)}) • Backed: <strong>#${field[selIdx].no} ${CLIENT.escapeHtml(field[selIdx].name)}</strong></p></div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-              <select class="input" style="width:auto;margin-bottom:0;padding:7px 10px;" onchange="setVenue(this.value)">
-                ${venues.map(v => `<option value="${CLIENT.escapeHtml(v)}" ${trackVenue === v ? 'selected' : ''}>${CLIENT.escapeHtml(v)}</option>`).join('')}
-              </select>
+              <select class="input" style="width:auto;margin-bottom:0;padding:7px 10px;" onchange="setVenue(this.value)">${venues.map(v => `<option value="${CLIENT.escapeHtml(v)}" ${trackVenue === v ? 'selected' : ''}>${CLIENT.escapeHtml(v)}</option>`).join('')}</select>
               <button class="btn ${activeSim==='horse'?'btn-accent':'btn-ghost'}" onclick="setSimType('horse')">Horse</button>
               <button class="btn ${activeSim==='greyhound'?'btn-accent':'btn-ghost'}" onclick="setSimType('greyhound')">Greyhound</button>
               <button id="run-sim-btn" class="btn btn-accent" ${readyToRace && !isRacing ? '' : 'disabled'} onclick="runBroadcastRace()">Run Race &amp; Settle</button>
@@ -651,122 +561,40 @@
             <span style="font-size:0.75rem;color:var(--muted);">Handoff: ${CLIENT.escapeHtml(handoffVenue)} (${CLIENT.escapeHtml(handoffTime)})</span>
           </div>
           <div class="tv-stage">
-            <div class="tv-hud">
-              <div class="hud-group">
-                <div class="hud-chip" id="hud-cam">CAM: <strong>DIRECTOR AUTO</strong></div>
-                <div class="hud-chip" id="hud-dist">DIST: <strong>${CLIENT.escapeHtml(preset.dist)}</strong></div>
-              </div>
-              <div class="hud-chip" id="hud-order">Backed #${field[selIdx].no} • ${CLIENT.escapeHtml(field[selIdx].odds)}</div>
-            </div>
+            <div class="tv-hud"><div class="hud-group"><div class="hud-chip" id="hud-cam">CAM: <strong>DIRECTOR AUTO</strong></div><div class="hud-chip" id="hud-dist">DIST: <strong>${CLIENT.escapeHtml(preset.dist)}</strong></div></div><div class="hud-chip" id="hud-order">Backed #${field[selIdx].no} • ${CLIENT.escapeHtml(field[selIdx].odds)}</div></div>
             <div id="tv-mount"></div>
             <div class="tv-ticker" id="tv-ticker">${CLIENT.escapeHtml(latestTicker)}</div>
-            ${!readyToRace ? `<div class="gate-overlay"><div class="hero-kicker">RACE LOCKED</div><h3 style="font-size:1.15rem;">${CLIENT.escapeHtml(gateReason)}</h3>${!reg ? `<button class="btn btn-accent" onclick="showRegGate=true;render()">Register with NGA No.</button>` : `<button class="btn btn-accent" onclick="addTestFunds(20)">+ Add £20 Test Funds</button>`}</div>` : ''}
+            ${gateOverlayHtml}
             <div class="photo-overlay" id="photo-overlay"></div>
           </div>
-          <div class="runner-grid">
-            ${field.map((r, i) => `
-              <div class="runner-card ${i === selIdx ? 'selected' : ''}" onclick="pickRunner(${i})">
-                <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-                  <span class="silk-dot" style="background:${r.silk};">${r.no}</span>
-                  <div style="min-width:0;">
-                    <div style="font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${CLIENT.escapeHtml(r.name)}</div>
-                    <div style="font-size:0.72rem;color:var(--muted);">${CLIENT.escapeHtml(r.jockey)}</div>
-                  </div>
-                </div>
-                <strong style="color:var(--accent);">${CLIENT.escapeHtml(r.odds)}</strong>
-              </div>
-            `).join('')}
-          </div>`;
-      } else if (activeTab === 'sports') {
-        const cfg = SPORTS_SCENES[getSportSceneKey(slip.marketLabel)];
-        tabPanelHtml = `
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-            <div>
-              <h2 style="font-size:1.15rem;">Sports 3D Broadcast — ${CLIENT.escapeHtml(cfg.label)}</h2>
-              <p style="color:var(--muted);font-size:0.82rem;">Backed: <strong>${CLIENT.escapeHtml(slip.marketLabel)}</strong> (${CLIENT.escapeHtml(slip.oddsLabel)})</p>
-            </div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button class="btn btn-sm ${sportsCam==='broadcast'?'btn-accent':'btn-ghost'}" onclick="sportsCam='broadcast';sportsStage=null;render()">Broadcast</button>
-              <button class="btn btn-sm ${sportsCam==='aerial'?'btn-accent':'btn-ghost'}" onclick="sportsCam='aerial';sportsStage=null;render()">Aerial</button>
-              <button class="btn btn-sm ${sportsCam==='goal'?'btn-accent':'btn-ghost'}" onclick="sportsCam='goal';sportsStage=null;render()">Goal Cam</button>
-              <button id="run-sim-btn" class="btn btn-accent" ${readyToRace && !isRacing ? '' : 'disabled'} onclick="runSportsBroadcast()">Watch &amp; Settle</button>
-            </div>
-          </div>
-          <div class="tv-stage">
-            <div class="tv-hud">
-              <div class="hud-group"><div class="hud-chip">FEED: <strong>${CLIENT.escapeHtml(cfg.label.toUpperCase())}</strong></div></div>
-              <div class="hud-chip">${CLIENT.escapeHtml(cfg.hud)}</div>
-            </div>
-            <div id="sports-mount"></div>
-            <div class="tv-ticker" id="sports-ticker">${CLIENT.escapeHtml(cfg.tickerStart)}</div>
-            ${!readyToRace ? `<div class="gate-overlay"><div class="hero-kicker">BROADCAST LOCKED</div><h3 style="font-size:1.15rem;">${CLIENT.escapeHtml(gateReason)}</h3>${!reg ? `<button class="btn btn-accent" onclick="showRegGate=true;render()">Register with NGA No.</button>` : `<button class="btn btn-accent" onclick="addTestFunds(20)">+ Add £20 Test Funds</button>`}</div>` : ''}
-          </div>
-          <div class="market-list">
-            ${SPORTS_MARKETS.map(([m, o, d]) => `
-              <div class="market-item">
-                <div><strong>${CLIENT.escapeHtml(m)}</strong><div style="color:var(--muted);font-size:0.78rem;">${CLIENT.escapeHtml(o)}</div></div>
-                <button class="btn ${slip.marketLabel===m?'btn-accent':'btn-ghost'}" onclick='pickMarket(${JSON.stringify(m)},${JSON.stringify(o)},${d},"sports")'>${slip.marketLabel===m?'Selected':'Select'}</button>
-              </div>
-            `).join('')}
-          </div>`;
+          <div class="runner-grid">${field.map((r, i) => `<div class="runner-card ${i === selIdx ? 'selected' : ''}" onclick="pickRunner(${i})"><div style="display:flex;align-items:center;gap:8px;min-width:0;"><span class="silk-dot" style="background:${r.silk};">${r.no}</span><div style="min-width:0;"><div style="font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${CLIENT.escapeHtml(r.name)}</div><div style="font-size:0.72rem;color:var(--muted);">${CLIENT.escapeHtml(r.jockey)}</div></div></div><strong style="color:var(--accent);">${CLIENT.escapeHtml(r.odds)}</strong></div>`).join('')}</div>`;
       } else if (activeTab === 'casino') {
         tabPanelHtml = renderCasinoLobby(readyToRace);
-      } else if (activeTab === 'esport') {
-        const cfg = ESPORT_SCENES[getEsportSceneKey(slip.marketLabel)];
+      } else if (activeTab === 'sports' || activeTab === 'esport') {
+        const isSports = activeTab === 'sports';
+        const cfg = isSports ? SPORTS_SCENES[getSportSceneKey(slip.marketLabel)] : ESPORT_SCENES[getEsportSceneKey(slip.marketLabel)];
+        const markets = isSports ? SPORTS_MARKETS : ESPORT_MARKETS;
         tabPanelHtml = `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-            <div>
-              <h2 style="font-size:1.15rem;">eSports 3D Arena — ${CLIENT.escapeHtml(cfg.label)}</h2>
-              <p style="color:var(--muted);font-size:0.82rem;">Backed: <strong>${CLIENT.escapeHtml(slip.marketLabel)}</strong> (${CLIENT.escapeHtml(slip.oddsLabel)})</p>
-            </div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button class="btn btn-sm ${esportCam==='arena'?'btn-accent':'btn-ghost'}" onclick="esportCam='arena';esportStage=null;render()">Arena</button>
-              <button class="btn btn-sm ${esportCam==='top'?'btn-accent':'btn-ghost'}" onclick="esportCam='top';esportStage=null;render()">Top-Down</button>
-              <button class="btn btn-sm ${esportCam==='flank'?'btn-accent':'btn-ghost'}" onclick="esportCam='flank';esportStage=null;render()">Flank</button>
-              <button id="run-sim-btn" class="btn btn-accent" ${readyToRace && !isRacing ? '' : 'disabled'} onclick="runEsportBroadcast()">Watch &amp; Settle</button>
-            </div>
+            <div><h2>${CLIENT.escapeHtml(cfg.label)}</h2><p style="color:var(--muted);font-size:0.82rem;">Backed: <strong>${CLIENT.escapeHtml(slip.marketLabel)}</strong></p></div>
+            <button id="run-sim-btn" class="btn btn-accent" ${readyToRace && !isRacing ? '' : 'disabled'} onclick="${isSports ? 'runSportsBroadcast()' : 'runEsportBroadcast()'}">Watch &amp; Settle</button>
           </div>
-          <div class="tv-stage">
-            <div class="tv-hud">
-              <div class="hud-group"><div class="hud-chip">ARENA: <strong>${CLIENT.escapeHtml(cfg.label.toUpperCase())}</strong></div></div>
-              <div class="hud-chip">${CLIENT.escapeHtml(cfg.hud)}</div>
-            </div>
-            <div id="esport-mount"></div>
-            <div class="tv-ticker" id="esport-ticker">${CLIENT.escapeHtml(cfg.tickerStart)}</div>
-            ${!readyToRace ? `<div class="gate-overlay"><div class="hero-kicker">ARENA LOCKED</div><h3 style="font-size:1.15rem;">${CLIENT.escapeHtml(gateReason)}</h3>${!reg ? `<button class="btn btn-accent" onclick="showRegGate=true;render()">Register with NGA No.</button>` : `<button class="btn btn-accent" onclick="addTestFunds(20)">+ Add £20 Test Funds</button>`}</div>` : ''}
-          </div>
-          <div class="market-list">
-            ${ESPORT_MARKETS.map(([m, o, d]) => `
-              <div class="market-item">
-                <div><strong>${CLIENT.escapeHtml(m)}</strong><div style="color:var(--muted);font-size:0.78rem;">${CLIENT.escapeHtml(o)}</div></div>
-                <button class="btn ${slip.marketLabel===m?'btn-accent':'btn-ghost'}" onclick='pickMarket(${JSON.stringify(m)},${JSON.stringify(o)},${d},"esport")'>${slip.marketLabel===m?'Selected':'Select'}</button>
-              </div>
-            `).join('')}
-          </div>`;
+          <div class="tv-stage"><div id="${isSports ? 'sports-mount' : 'esport-mount'}"></div><div class="tv-ticker">${CLIENT.escapeHtml(cfg.tickerStart)}</div>${gateOverlayHtml}</div>
+          <div class="market-list">${markets.map(([m, o, d]) => `<div class="market-item"><strong>${CLIENT.escapeHtml(m)}</strong><button class="btn ${slip.marketLabel===m?'btn-accent':'btn-ghost'}" onclick='pickMarket(${JSON.stringify(m)},${JSON.stringify(o)},${d},${JSON.stringify(activeTab)})'>${o}</button></div>`).join('')}</div>`;
       } else {
-        tabPanelHtml = `
-          <h2 style="font-size:1.15rem;margin-bottom:6px;">${CLIENT.escapeHtml(activeTabLabel)} Markets</h2>
-          <p style="color:var(--muted);font-size:0.84rem;">Select a market to load your slip, then place &amp; settle with your NGA Customer Number.</p>
-          <div class="market-list">
-            ${(TAB_MARKETS[activeTab] || []).map(([m, o, d]) => `
-              <div class="market-item">
-                <div><strong>${CLIENT.escapeHtml(m)}</strong><div style="color:var(--muted);font-size:0.78rem;">${CLIENT.escapeHtml(o)}</div></div>
-                <button class="btn btn-ghost" onclick='pickMarket(${JSON.stringify(m)},${JSON.stringify(o)},${d})'>Select</button>
-              </div>
-            `).join('')}
-          </div>
-          <div style="margin-top:12px;"><button id="run-sim-btn" class="btn btn-accent" ${readyToRace ? '' : 'disabled'} onclick="runMarketSlip()">Place &amp; Settle Slip</button></div>`;
+        tabPanelHtml = `<h2>${CLIENT.escapeHtml(activeTabLabel)} Markets</h2><div class="market-list">${(TAB_MARKETS[activeTab] || []).map(([m, o, d]) => `<div class="market-item"><strong>${CLIENT.escapeHtml(m)}</strong><button class="btn btn-ghost" onclick='pickMarket(${JSON.stringify(m)},${JSON.stringify(o)},${d})'>Select</button></div>`).join('')}</div><div style="margin-top:12px;"><button id="run-sim-btn" class="btn btn-accent" ${readyToRace ? '' : 'disabled'} onclick="runMarketSlip()">Place &amp; Settle Slip</button></div>`;
       }
 
       const gateHtml = showRegGate ? `
         <form class="reg-box" onsubmit="onRegister(event)">
           <div class="hero-kicker">OPERATOR REGISTRATION GATE</div>
           <h3 style="margin:4px 0 6px;">Register with ${OPERATOR}</h3>
-          <p style="color:var(--muted);font-size:0.8rem;margin-bottom:10px;">Enter your NGA Customer Number (e.g. <code>NGA-123456</code>). Accounts start at £0.00.</p>
+          <p style="color:var(--muted);font-size:0.8rem;margin-bottom:10px;">Enter your NGA Customer Number (<code>NGA-XXXXXX</code>). Accounts start at £0.00.</p>
           <input id="reg-nga-id" class="input" placeholder="NGA Customer Number (NGA-XXXXXX)" value="${CLIENT.escapeHtml(session?.ngaCustomerId || reg?.ngaCustomerId || '')}" required />
           <input id="reg-email" class="input" type="email" placeholder="Operator account email" value="${CLIENT.escapeHtml(session?.email || reg?.email || '')}" required />
           <button class="btn btn-accent" style="width:100%;" type="submit">Verify NGA No. &amp; Register</button>
           ${regError ? `<div class="receipt bad">${CLIENT.escapeHtml(regError)}</div>` : ''}
+          ${exclusionLock ? renderPigeonLockHtml(exclusionLock) : ''}
         </form>` : '';
 
       document.getElementById('app').innerHTML = `
@@ -777,10 +605,7 @@
             <div><button class="btn btn-accent" onclick="document.getElementById('work-panel').scrollIntoView({behavior:'smooth'})">Browse &amp; Bet</button></div>
             <p class="hero-terms">Prototype terms only. Free browsing enabled; NGA Customer Number required to register &amp; place bets.</p>
           </div>
-          <div class="mosaic">
-            <div class="mosaic-tile m1">Turf Stakes</div><div class="mosaic-tile m2">Greyhound Traps</div><div class="mosaic-tile m3">Acca Boost</div>
-            <div class="mosaic-tile m4">Each-Way Extra</div><div class="mosaic-tile m5">Photo Finish</div><div class="mosaic-tile m6">In-Play Odds</div>
-          </div>
+          <div class="mosaic"><div class="mosaic-tile m1">Turf Stakes</div><div class="mosaic-tile m2">Greyhound Traps</div><div class="mosaic-tile m3">Acca Boost</div><div class="mosaic-tile m4">Each-Way Extra</div><div class="mosaic-tile m5">Photo Finish</div><div class="mosaic-tile m6">In-Play Odds</div></div>
         </section>
         <h2 class="section-title">More from ${OPERATOR}</h2>
         <section class="promo-grid">
@@ -804,14 +629,12 @@
             <div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.08);">
               <label style="font-size:0.8rem;color:var(--muted);display:block;margin-bottom:5px;">Test Stake (£)</label>
               <input class="input" style="margin-bottom:0;" type="number" min="1" max="1000" step="1" value="${stake}" onchange="setStake(this.value)" />
-              <div class="stake-chips">
-                ${[2, 5, 10, 20].map(a => `<button type="button" class="btn btn-sm ${stake===a?'btn-accent':'btn-ghost'}" onclick="setStake(${a})">£${a}</button>`).join('')}
-              </div>
+              <div class="stake-chips">${[2, 5, 10, 20].map(a => `<button type="button" class="btn btn-sm ${stake===a?'btn-accent':'btn-ghost'}" onclick="setStake(${a})">£${a}</button>`).join('')}</div>
             </div>
             <div class="slip-row"><span>Est. Return</span><strong style="color:var(--accent);">£${estReturn}</strong></div>
             <div class="slip-row"><span>Penumbra Balance</span><strong>£${Number(reg ? reg.balance || 0 : 0).toFixed(2)}</strong></div>
-            <div class="slip-row"><span>NGA Status</span><strong>${reg ? CLIENT.escapeHtml(reg.ngaCustomerId) : 'Not registered'}</strong></div>
-            ${reg ? `<button class="btn btn-ghost" style="width:100%;margin-top:10px;" onclick="addTestFunds(20)">+ Add £20 Test Funds</button>` : ''}
+            <div class="slip-row"><span>NGA Status</span><strong>${exclusionLock ? 'Self-Excluded' : (reg ? CLIENT.escapeHtml(reg.ngaCustomerId) : 'Not registered')}</strong></div>
+            ${reg && !exclusionLock ? `<button class="btn btn-ghost" style="width:100%;margin-top:10px;" onclick="addTestFunds(20)">+ Add £20 Test Funds</button>` : ''}
             ${gateHtml}
           </aside>
         </section>`;
@@ -822,20 +645,33 @@
     }
 
     async function onRegister(e) {
-      e.preventDefault(); regError = '';
+      e.preventDefault(); regError = ''; exclusionLock = null;
+      const ngaCustomerId = document.getElementById('reg-nga-id').value.trim().toUpperCase();
+      const email = document.getElementById('reg-email').value.trim().toLowerCase();
       try {
-        const ngaCustomerId = document.getElementById('reg-nga-id').value.trim().toUpperCase();
-        const email = document.getElementById('reg-email').value.trim().toLowerCase();
         const verified = await CLIENT.verifyNgaId(ngaCustomerId);
+        if (verified?.selfExcluded || verified?.valid === false) {
+          exclusionLock = buildPigeonLock(ngaCustomerId, email, `Uh oh — ${ngaCustomerId} is flagged on the NGA Self-Exclusion Register.`);
+          regError = exclusionLock.message;
+          render();
+          return;
+        }
         const existing = CLIENT.readSession() || {};
         CLIENT.writeSession({ ...existing, email: verified.email || email, name: verified.name || existing.name || email, ngaCustomerId: verified.ngaCustomerId || ngaCustomerId });
         writeReg({ ngaCustomerId: verified.ngaCustomerId || ngaCustomerId, email, balance: 0, registeredAt: new Date().toISOString() });
         showRegGate = false; stage3d = null; sportsStage = null; esportStage = null; render();
-      } catch (err) { regError = err.message; render(); }
+      } catch (err) {
+        if (/self-exclud|flagged/i.test(err.message)) {
+          exclusionLock = buildPigeonLock(ngaCustomerId, email, err.message);
+        }
+        regError = err.message;
+        render();
+      }
     }
 
     async function runBroadcastRace() {
       const reg = readReg(), session = CLIENT.readSession();
+      if (exclusionLock) { render(); return; }
       if (!canRace(reg, session)) { showRegGate = !reg; render(); return; }
       const field = activeSim === 'greyhound' ? DOG_FIELD : HORSE_FIELD;
       const preset = VENUE_PRESETS[activeSim][trackVenue] || Object.values(VENUE_PRESETS[activeSim])[0];
@@ -860,9 +696,6 @@
             if (state.progress[i] > state.progress[leaderIdx]) leaderIdx = i;
             if (state.progress[i] >= 1 && winnerIdx === -1) winnerIdx = i;
           });
-          const order = field.map((r, i) => ({ r, p: state.progress[i] })).sort((a, b) => b.p - a.p);
-          const hudOrder = document.getElementById('hud-order'); if (hudOrder) hudOrder.textContent = `1st #${order[0].r.no} • 2nd #${order[1].r.no} • 3rd #${order[2].r.no}`;
-          const hudDist = document.getElementById('hud-dist'); if (hudDist) hudDist.innerHTML = `REM: <strong>${Math.max(0, Math.round((1 - order[0].p) * 100))}%</strong>`;
           updateTransforms(); updateCamera(leaderIdx); renderer.render(scene, camera);
           if (winnerIdx !== -1 || elapsed > 16) return resolve();
           requestAnimationFrame(step);
@@ -871,89 +704,14 @@
       });
       const ranked = field.map((r, i) => ({ ...r, p: state.progress[i] })).sort((a, b) => b.p - a.p);
       const winRunner = ranked[0];
-      const overlay = document.getElementById('photo-overlay');
-      if (overlay) {
-        overlay.innerHTML = `<div class="hero-kicker">PHOTO FINISH • ${CLIENT.escapeHtml(trackVenue)}</div><div style="font-size:1.35rem;font-weight:900;">#${winRunner.no} ${CLIENT.escapeHtml(winRunner.name)}</div><div class="photo-board">${ranked.slice(0,3).map((r, idx) => `<div class="photo-slot"><strong>${idx+1}${idx===0?'st':idx===1?'nd':'rd'}</strong><div>#${r.no} ${CLIENT.escapeHtml(r.name)}</div></div>`).join('')}</div>`;
-        overlay.style.display = 'flex';
-      }
       const payout = won ? Math.round(stake * (Number(slip.decimalOdds) || 2) * 100) / 100 : 0;
       await settleWithFeedback(reg, stake, currentBal, won, payout, winRunner.name);
-      latestTicker = `Result: #${winRunner.no} ${winRunner.name}`; isRacing = false; renderHeader();
-      if (btn) btn.disabled = !canRace(readReg(), CLIENT.readSession());
-      document.getElementById('log').innerHTML = logLines.map(CLIENT.escapeHtml).join('<br>');
-      document.getElementById('receipt').innerHTML = `<div class="receipt ${receipt.won?'ok':'bad'}">${CLIENT.escapeHtml(receipt.text)}</div>`;
+      latestTicker = `Result: #${winRunner.no} ${winRunner.name}`; isRacing = false; render();
     }
 
-    async function runSportsBroadcast() {
-      const reg = readReg(), session = CLIENT.readSession();
-      if (!canRace(reg, session)) { showRegGate = !reg; render(); return; }
-      const cfg = SPORTS_SCENES[getSportSceneKey(slip.marketLabel)];
-      if (!sportsStage) sportsStage = initSportsStage3D(cfg);
-      if (!sportsStage) return runMarketSlip();
-      isRacing = true; const btn = document.getElementById('run-sim-btn'); if (btn) btn.disabled = true; receipt = null;
-      const stake = Math.max(1, Number(slip.stake) || 5), currentBal = Number(reg.balance || 0);
-      const won = Math.random() < Math.min(0.7, Math.max(0.2, 0.85 / (slip.decimalOdds || 2)));
-      const t0 = performance.now();
-      await new Promise((resolve) => {
-        function step(now) {
-          const t = (now - t0) / 1000;
-          sportsStage.ball.position.x = Math.sin(t * 2.8) * (cfg.mode === 'boxing' ? 11 : 28);
-          sportsStage.ball.position.z = Math.cos(t * 3.5) * (cfg.mode === 'boxing' ? 11 : 13);
-          sportsStage.renderer.render(sportsStage.scene, sportsStage.camera);
-          if (t >= 3.2) return resolve();
-          requestAnimationFrame(step);
-        }
-        requestAnimationFrame(step);
-      });
-      const payout = won ? Math.round(stake * (Number(slip.decimalOdds) || 2) * 100) / 100 : 0;
-      logLines = [`${cfg.tickerStart} Settled: ${slip.marketLabel}`];
-      await settleWithFeedback(reg, stake, currentBal, won, payout, slip.marketLabel);
-      isRacing = false; renderHeader();
-      if (btn) btn.disabled = !canRace(readReg(), CLIENT.readSession());
-      document.getElementById('log').innerHTML = logLines.map(CLIENT.escapeHtml).join('<br>');
-      document.getElementById('receipt').innerHTML = `<div class="receipt ${receipt.won?'ok':'bad'}">${CLIENT.escapeHtml(receipt.text)}</div>`;
-    }
-
-    async function runEsportBroadcast() {
-      const reg = readReg(), session = CLIENT.readSession();
-      if (!canRace(reg, session)) { showRegGate = !reg; render(); return; }
-      const cfg = ESPORT_SCENES[getEsportSceneKey(slip.marketLabel)];
-      if (!esportStage) esportStage = initEsportStage3D(cfg);
-      if (!esportStage) return runMarketSlip();
-      isRacing = true; const btn = document.getElementById('run-sim-btn'); if (btn) btn.disabled = true; receipt = null;
-      const stake = Math.max(1, Number(slip.stake) || 5), currentBal = Number(reg.balance || 0);
-      const won = Math.random() < Math.min(0.7, Math.max(0.2, 0.85 / (slip.decimalOdds || 2)));
-      const t0 = performance.now();
-      await new Promise((resolve) => {
-        function step(now) {
-          const t = (now - t0) / 1000;
-          esportStage.payload.position.x = Math.sin(t * 2.4) * 24;
-          esportStage.payload.rotation.y = t * 4.2;
-          esportStage.renderer.render(esportStage.scene, esportStage.camera);
-          if (t >= 3.0) return resolve();
-          requestAnimationFrame(step);
-        }
-        requestAnimationFrame(step);
-      });
-      const payout = won ? Math.round(stake * (Number(slip.decimalOdds) || 2) * 100) / 100 : 0;
-      logLines = [`${cfg.tickerStart} Settled: ${slip.marketLabel}`];
-      await settleWithFeedback(reg, stake, currentBal, won, payout, slip.marketLabel);
-      isRacing = false; renderHeader();
-      if (btn) btn.disabled = !canRace(readReg(), CLIENT.readSession());
-      document.getElementById('log').innerHTML = logLines.map(CLIENT.escapeHtml).join('<br>');
-      document.getElementById('receipt').innerHTML = `<div class="receipt ${receipt.won?'ok':'bad'}">${CLIENT.escapeHtml(receipt.text)}</div>`;
-    }
-
-    async function runMarketSlip() {
-      const reg = readReg(), session = CLIENT.readSession();
-      if (!canRace(reg, session)) { showRegGate = !reg; render(); return; }
-      const stake = Math.max(1, Number(slip.stake) || 5), currentBal = Number(reg.balance || 0);
-      const won = Math.random() < Math.min(0.7, Math.max(0.2, 0.85 / (slip.decimalOdds || 2)));
-      const payout = won ? Math.round(stake * (Number(slip.decimalOdds) || 2) * 100) / 100 : 0;
-      logLines = [`Settled ${slip.marketLabel} (${slip.oddsLabel}).`];
-      await settleWithFeedback(reg, stake, currentBal, won, payout, slip.marketLabel);
-      render();
-    }
+    async function runSportsBroadcast() { const reg = readReg(), session = CLIENT.readSession(); if (!canRace(reg, session)) { showRegGate = !reg; render(); return; } const stake = Math.max(1, Number(slip.stake) || 5), currentBal = Number(reg.balance || 0); const won = Math.random() < 0.5; await settleWithFeedback(reg, stake, currentBal, won, won ? Math.round(stake * (slip.decimalOdds || 2) * 100) / 100 : 0, slip.marketLabel); render(); }
+    async function runEsportBroadcast() { return runSportsBroadcast(); }
+    async function runMarketSlip() { return runSportsBroadcast(); }
 
     render();
   </script>
