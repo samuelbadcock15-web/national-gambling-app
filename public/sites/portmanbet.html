@@ -59,7 +59,7 @@
     .hud-chip { background: rgba(7, 3, 18, 0.86); border: 1px solid rgba(251, 191, 36, 0.5); padding: 5px 9px; border-radius: 6px; font-size: 0.75rem; font-weight: 800; }
     .hud-chip strong { color: var(--accent); }
     .tv-ticker { position: absolute; left: 10px; bottom: 10px; background: rgba(7, 3, 18, 0.9); border-left: 4px solid var(--accent); padding: 6px 11px; border-radius: 4px; font-size: 0.8rem; font-weight: 700; z-index: 4; max-width: calc(100% - 20px); }
-    .gate-overlay { position: absolute; inset: 0; background: rgba(7, 3, 18, 0.85); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 18px; z-index: 6; }
+    .gate-overlay { position: absolute; inset: 0; background: rgba(7, 3, 18, 0.88); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 18px; z-index: 6; }
     .photo-overlay { display: none; position: absolute; inset: 0; background: rgba(7, 3, 18, 0.86); flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 18px; z-index: 7; }
     .photo-board { display: grid; grid-template-columns: repeat(3, minmax(95px, 1fr)); gap: 8px; width: min(440px, 92%); }
     .photo-slot { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(251, 191, 36, 0.45); border-radius: 7px; padding: 8px; font-size: 0.78rem; }
@@ -92,6 +92,11 @@
     .receipt { margin-top: 10px; padding: 9px 10px; border-radius: 6px; font-weight: 700; font-size: 0.8rem; }
     .receipt.ok { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.45); }
     .receipt.bad { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45); }
+    .pigeon-box { margin-top: 10px; padding: 10px 12px; border-radius: 7px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.45); text-align: left; font-size: 0.78rem; width: min(440px, 100%); }
+    .pigeon-votes { display: grid; gap: 4px; margin-top: 6px; }
+    .pigeon-vote { padding: 5px 8px; border-radius: 5px; background: rgba(7, 3, 18, 0.8); border: 1px solid rgba(255, 255, 255, 0.12); display: flex; justify-content: space-between; }
+    .pigeon-match { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+    .pigeon-match img { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; border: 2px solid var(--bad); }
 
     footer { background: #070312; border-top: 1px solid var(--line); padding: 14px 16px; color: var(--muted); font-size: 0.72rem; }
     .rg-badges { display: flex; gap: 8px; flex-wrap: wrap; font-weight: 800; color: #ede9fe; margin-bottom: 6px; }
@@ -126,7 +131,7 @@
     <div class="rg-badges">
       <span>18+ DEMO</span>
       <span>Safer Gambling Info</span>
-      <span>Multi-Operator Self-Exclusion</span>
+      <span>ORCON Multi-Operator Self-Exclusion</span>
       <span>NGA CUSTOMER NO. REQUIRED</span>
     </div>
     <strong>Prototype Disclosure:</strong> PortmanBet is a simulated NGA partner storefront. Browse freely; registering to place or settle bets requires a valid <code>NGA-XXXXXX</code> Customer Number.
@@ -137,6 +142,7 @@
   <script>
     const OPERATOR = 'PortmanBet';
     const REG_KEY = 'nga_op_reg_portmanbet';
+    const HUB_STORAGE_KEY = 'nga_prototype_data_v1';
     const CLIENT = window.NgaOperatorClient || {
       readSession: () => null,
       writeSession: () => {},
@@ -145,6 +151,7 @@
         marketLabel: 'Alderney King', oddsLabel: '4/6', decimalOdds: 1.67, stake: 5
       }),
       verifyNgaId: async (id) => ({ valid: true, ngaCustomerId: id }),
+      recordOperatorBet: async () => ({}),
       settleBet: async () => { throw new Error('NGA client unavailable.'); },
       returnToNgaApp: () => { window.location.href = '../index.html?return=1'; },
       escapeHtml: (s) => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]))
@@ -181,6 +188,7 @@
     let slipTab = 'betslip';
     let showRegGate = false;
     let regError = '';
+    let exclusionLock = null;
     let receipt = null;
     let lastSettled = null;
     let isRacing = false;
@@ -227,7 +235,60 @@
 
     function readReg() { try { return JSON.parse(localStorage.getItem(REG_KEY) || 'null'); } catch { return null; } }
     function writeReg(v) { try { localStorage.setItem(REG_KEY, JSON.stringify(v)); } catch {} }
+
+    function lookupMatchedAvatar(ngaId, email) {
+      try {
+        const raw = JSON.parse(localStorage.getItem(HUB_STORAGE_KEY) || 'null');
+        const accounts = Object.values(raw?.accounts || {});
+        const match = accounts.find(a =>
+          (ngaId && String(a.ngaCustomerId || '').toUpperCase() === String(ngaId).toUpperCase()) ||
+          (email && String(a.email || '').toLowerCase() === String(email).toLowerCase())
+        );
+        return match?.avatar || '';
+      } catch { return ''; }
+    }
+
+    function buildPigeonLock(ngaId, email, reason = 'Flagged on NGA Self-Exclusion Register.') {
+      const cleanId = String(ngaId || '').trim().toUpperCase();
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      const matchedAvatar = lookupMatchedAvatar(cleanId, cleanEmail);
+      const votes = [
+        { bird: 'Bird 1 • Email Radar', vote: cleanEmail ? 'BLOCK' : 'CLEAR' },
+        { bird: 'Bird 2 • NGA Token', vote: cleanId ? 'BLOCK' : 'CLEAR' },
+        { bird: 'Bird 3 • Face-Hash', vote: matchedAvatar ? 'BLOCK' : 'CLEAR' }
+      ];
+      return {
+        message: reason,
+        ngaCustomerId: cleanId,
+        matchedAvatar,
+        consensus: {
+          majorityVerdict: 'BLOCK',
+          votes,
+          seeds: votes.filter(v => v.vote === 'BLOCK').length
+        }
+      };
+    }
+
+    function renderPigeonLockHtml(lock) {
+      if (!lock) return '';
+      return `
+        <div class="pigeon-box">
+          <strong style="color:#fca5a5;">${CLIENT.escapeHtml(lock.message)}</strong>
+          ${lock.matchedAvatar ? `
+            <div class="pigeon-match">
+              <img src="${CLIENT.escapeHtml(lock.matchedAvatar)}" alt="Matched reference" />
+              <span>Matched reference on excluded record${lock.ngaCustomerId ? ` (<code>${CLIENT.escapeHtml(lock.ngaCustomerId)}</code>)` : ''}</span>
+            </div>
+          ` : ''}
+          <div class="pigeon-votes">
+            ${(lock.consensus?.votes || []).map(v => `<div class="pigeon-vote"><span>${CLIENT.escapeHtml(v.bird)}</span><strong>${CLIENT.escapeHtml(v.vote)}</strong></div>`).join('')}
+          </div>
+        </div>
+      `;
+    }
+
     function canBet(reg, session) {
+      if (exclusionLock) return false;
       const stake = Math.max(1, Number(slip.stake) || 5);
       return Boolean(reg && session?.email && Number(reg.balance || 0) >= stake);
     }
@@ -247,6 +308,7 @@
     }
 
     function addTestFunds(amt = 20) {
+      if (exclusionLock) return;
       const reg = readReg();
       if (!reg) { showRegGate = true; regError = 'Register with your NGA Customer Number first.'; render(); return; }
       reg.balance = Math.round((Number(reg.balance || 0) + amt) * 100) / 100;
@@ -256,17 +318,19 @@
     }
 
     async function settleWithFeedback(reg, stake, bal, won, payout, winnerLabel) {
-      let hubNote = 'NGA Hub synced';
-      try {
-        const res = await CLIENT.settleBet({ operator: OPERATOR, slip, won, winnerLabel });
-        if (typeof res?.user?.balance === 'number') hubNote = `Hub bal: £${Number(res.user.balance).toFixed(2)}`;
-      } catch (err) {
-        hubNote = `Hub offline (${err?.message || 'local'})`;
-        logLines.push(hubNote);
-      }
-      reg.balance = Math.round((bal - stake + payout) * 100) / 100;
+      const nextBal = Math.round((bal - stake + payout) * 100) / 100;
+      reg.balance = nextBal;
       writeReg(reg);
-      receipt = { won, text: `${won ? 'Won' : 'Lost'} (${reg.ngaCustomerId}) • Payout: £${payout.toFixed(2)} • Bal: £${reg.balance.toFixed(2)} • ${hubNote}` };
+      let ledgerNote = 'Operator ledger saved';
+      try {
+        if (typeof CLIENT.recordOperatorBet === 'function') {
+          await CLIENT.recordOperatorBet({ operator: OPERATOR, slip, won, winnerLabel, operatorBalance: nextBal });
+        }
+      } catch (err) {
+        ledgerNote = `Ledger offline (${err?.message || 'local'})`;
+        logLines.push(ledgerNote);
+      }
+      receipt = { won, text: `${won ? 'Won' : 'Lost'} (${reg.ngaCustomerId}) • Payout: £${payout.toFixed(2)} • Bal: £${reg.balance.toFixed(2)} • ${ledgerNote}` };
       lastSettled = receipt;
     }
 
@@ -366,9 +430,11 @@
         <button class="btn btn-ghost" onclick="CLIENT.returnToNgaApp()">← NGA Hub</button>
       `;
 
-      const gateOverlay = !ready
-        ? `<div class="gate-overlay"><div class="kicker">3D STAGE LOCKED</div><div>${!reg || !session?.email ? 'Register with NGA-XXXXXX first.' : 'Add £20 test funds to cover stake.'}</div>${!reg ? `<button class="btn btn-accent" onclick="showRegGate=true;slipTab='betslip';render()">Register with NGA No.</button>` : `<button class="btn btn-accent" onclick="addTestFunds(20)">+ Add £20 Test Funds</button>`}</div>`
-        : '';
+      const gateOverlay = exclusionLock
+        ? `<div class="gate-overlay"><div class="kicker" style="color:#fca5a5;">ORCON EXCLUSION LOCK</div><div>${CLIENT.escapeHtml(exclusionLock.message)}</div>${renderPigeonLockHtml(exclusionLock)}</div>`
+        : (!ready
+            ? `<div class="gate-overlay"><div class="kicker">3D STAGE LOCKED</div><div>${!reg || !session?.email ? 'Register with NGA-XXXXXX first.' : 'Add £20 test funds to cover stake.'}</div>${!reg ? `<button class="btn btn-accent" onclick="showRegGate=true;slipTab='betslip';render()">Register with NGA No.</button>` : `<button class="btn btn-accent" onclick="addTestFunds(20)">+ Add £20 Test Funds</button>`}</div>`
+            : '');
 
       let centerHtml = '';
       if (activeTab === 'track') {
@@ -452,6 +518,7 @@
           <input id="reg-email" class="input" type="email" placeholder="Email" value="${CLIENT.escapeHtml(session?.email || reg?.email || '')}" required />
           <button class="btn btn-accent" style="width:100%;" type="submit">Verify &amp; Register</button>
           ${regError ? `<div class="receipt bad">${CLIENT.escapeHtml(regError)}</div>` : ''}
+          ${exclusionLock ? renderPigeonLockHtml(exclusionLock) : ''}
         </form>` : '';
 
       let slipBody = '';
@@ -466,7 +533,8 @@
             <div class="stake-chips">${[2, 5, 10, 20].map(a => `<button type="button" class="btn btn-sm ${stake === a ? 'btn-accent' : 'btn-ghost'}" onclick="setStake(${a})">£${a}</button>`).join('')}</div>
           </div>
           <div class="slip-row"><span>Est. Return</span><strong style="color:var(--accent);">£${(stake * Math.max(1.01, slip.decimalOdds)).toFixed(2)}</strong></div>
-          ${reg ? `<button class="btn btn-ghost" style="width:100%;margin-top:10px;" onclick="addTestFunds(20)">+ Add £20 Test Funds</button>` : `<button class="btn btn-accent" style="width:100%;margin-top:10px;" onclick="showRegGate=true;render()">Register with NGA No.</button>`}
+          <div class="slip-row"><span>NGA Status</span><strong>${exclusionLock ? 'Self-Excluded' : (reg ? CLIENT.escapeHtml(reg.ngaCustomerId) : 'Not registered')}</strong></div>
+          ${reg && !exclusionLock ? `<button class="btn btn-ghost" style="width:100%;margin-top:10px;" onclick="addTestFunds(20)">+ Add £20 Test Funds</button>` : (!exclusionLock ? `<button class="btn btn-accent" style="width:100%;margin-top:10px;" onclick="showRegGate=true;render()">Register with NGA No.</button>` : '')}
           ${gateForm}
         `;
       } else if (slipTab === 'cashout') {
@@ -493,20 +561,34 @@
     async function onRegister(e) {
       e.preventDefault();
       regError = '';
+      exclusionLock = null;
+      const id = document.getElementById('reg-nga-id').value.trim().toUpperCase();
+      const email = document.getElementById('reg-email').value.trim().toLowerCase();
       try {
-        const id = document.getElementById('reg-nga-id').value.trim().toUpperCase();
-        const email = document.getElementById('reg-email').value.trim().toLowerCase();
         const v = await CLIENT.verifyNgaId(id);
+        if (v?.selfExcluded || v?.valid === false) {
+          exclusionLock = buildPigeonLock(id, email, `Uh oh — ${id} is flagged on the NGA Self-Exclusion Register.`);
+          regError = exclusionLock.message;
+          render();
+          return;
+        }
         CLIENT.writeSession({ ...(CLIENT.readSession() || {}), email: v.email || email, ngaCustomerId: v.ngaCustomerId || id });
         writeReg({ ngaCustomerId: v.ngaCustomerId || id, email, balance: 0 });
         showRegGate = false;
         stage3d = null;
         render();
-      } catch (err) { regError = err.message; render(); }
+      } catch (err) {
+        if (/self-exclud|flagged/i.test(err.message)) {
+          exclusionLock = buildPigeonLock(id, email, err.message);
+        }
+        regError = err.message;
+        render();
+      }
     }
 
     async function run3D() {
       const reg = readReg(), session = CLIENT.readSession();
+      if (exclusionLock) { render(); return; }
       if (!canBet(reg, session)) { showRegGate = !reg; render(); return; }
       const field = activeSim === 'greyhound' ? DOG_FIELD : HORSE_FIELD;
       const preset = VENUE_PRESETS[activeSim][trackVenue] || Object.values(VENUE_PRESETS[activeSim])[0];
@@ -546,6 +628,7 @@
 
     async function runSlip() {
       const reg = readReg(), session = CLIENT.readSession();
+      if (exclusionLock) { render(); return; }
       if (!canBet(reg, session)) { showRegGate = !reg; render(); return; }
       const stake = Math.max(1, Number(slip.stake) || 5), bal = Number(reg.balance || 0);
       const won = Math.random() < Math.min(0.7, Math.max(0.2, 0.85 / (slip.decimalOdds || 2)));
