@@ -1009,14 +1009,15 @@
     closeModal();
   }
 
-  function renderConsensusBox(consensus) {
+  function renderConsensusBox(consensus, matchedAvatar = '') {
     if (!consensus || !Array.isArray(consensus.votes)) return '';
     return `
       <div class="verify-box" style="margin-top:8px;">
-        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:0.78rem;font-weight:800;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:0.78rem;font-weight:800;">
           <span>ORCON 3-Bird Vote: ${escapeHtml(consensus.majorityVerdict)}</span>
           <span>Brain Seeds: ${Number(consensus.seeds || 0)} ${consensus.brainAwardedSeed ? '(+1 seed)' : ''}</span>
         </div>
+        ${matchedAvatar ? `<div style="display:flex;align-items:center;gap:10px;margin-top:8px;"><img src="${escapeHtml(matchedAvatar)}" alt="Matched reference" style="width:48px;height:48px;border-radius:50%;object-fit:cover;border:2px solid var(--danger);" /><span style="font-size:0.78rem;color:var(--danger);font-weight:700;">Matched reference on excluded record</span></div>` : ''}
         <div class="scan-steps">
           ${consensus.votes.map(v => `<div class="scan-step ${v.vote === 'BLOCK' ? 'done' : ''}">${escapeHtml(v.bird)} &rarr; <strong>${escapeHtml(v.vote)}</strong></div>`).join('')}
         </div>
