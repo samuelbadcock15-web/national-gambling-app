@@ -74,7 +74,6 @@
     .role-pill--customer { background: #e0f2fe; color: #0369a1; }
     .role-pill--provider { background: var(--emerald-bg); color: var(--emerald); }
     .role-pill--pending { background: var(--amber-bg); color: #92400e; border: 1px solid var(--amber-border); }
-    .role-pill--excluded { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger-border); }
 
     .nga-id-row { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; background: #eff6ff; border: 1px solid #bfdbfe; color: var(--navy); padding: 6px 12px; border-radius: 8px; font-size: 0.84rem; margin-bottom: 10px; }
     .nga-id-code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-weight: 800; letter-spacing: 0.04em; color: var(--blue); }
@@ -217,15 +216,13 @@
   const SESSION_KEY = 'nga_remembered_user_v1';
   const LAST_LOGIN_HINT_KEY = 'nga_last_login_hint_v1';
   const COOKIE_CONSENT_KEY = 'nga_cookie_consent_v1';
-  const WIPE_KEY = 'nga_wipe_timestamp';
-
-  const DEFAULT_OPERATOR_BALANCES = {
-    'penumbra bet': 0.00,
-    'portmanbet': 0.00,
-    'quantstake': 0.00,
-    'cypherstake': 0.00,
-    'logistake': 0.00
-  };
+  const OPERATOR_REG_KEYS = [
+    'nga_op_reg_penumbra_bet',
+    'nga_op_reg_portmanbet',
+    'nga_op_reg_quantstake',
+    'nga_op_reg_cypherstake',
+    'nga_op_reg_logistake'
+  ];
 
   let cookieConsent = 'pending';
   let memoryData = { accounts: {}, bets: [], clicks: [], feed: [] };
@@ -239,30 +236,6 @@
 
   function isProviderPending(user) {
     return Boolean(user && user.role === 'provider' && user.verificationStatus === 'pending_verification');
-  }
-
-  function operatorKeyFromName(name) {
-    return String(name || '').trim().toLowerCase();
-  }
-
-  function operatorSlugFromName(name) {
-    return operatorKeyFromName(name).replace(/[^a-z0-9]+/g, '-');
-  }
-
-  function getOperatorBalance(user, operatorName) {
-    if (!user) return 0;
-    const key = operatorKeyFromName(operatorName);
-    const slug = operatorSlugFromName(operatorName);
-    if (!user.operatorBalances || typeof user.operatorBalances !== 'object') {
-      user.operatorBalances = { ...DEFAULT_OPERATOR_BALANCES };
-    }
-    try {
-      const localSiteBal = localStorage.getItem(`nga_balance_${slug}`);
-      if (localSiteBal !== null && Number.isFinite(Number(localSiteBal))) {
-        return Math.max(0, Math.round(Number(localSiteBal) * 100) / 100);
-      }
-    } catch {}
-    return Number(user.operatorBalances[key] || 0);
   }
 
   function generateLocalNgaId(accountsObj) {
@@ -321,40 +294,18 @@
 
   function clearAllClientStorage() {
     try {
-      Object.keys(localStorage).forEach(k => {
-        if (
-          k.startsWith('nga_') ||
-          k.includes('penumbra') ||
-          k.includes('portman') ||
-          k.includes('quant') ||
-          k.includes('cypher') ||
-          k.includes('logi')
-        ) {
-          localStorage.removeItem(k);
-        }
-      });
+      localStorage.removeItem(COOKIE_CONSENT_KEY);
+      localStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem(LAST_LOGIN_HINT_KEY);
+      localStorage.removeItem(STORAGE_KEY);
+      OPERATOR_REG_KEYS.forEach(k => localStorage.removeItem(k));
     } catch {}
     try {
       Object.keys(sessionStorage).forEach(k => {
-        if (
-          k.startsWith('nga_') ||
-          k.includes('penumbra') ||
-          k.includes('portman') ||
-          k.includes('quant') ||
-          k.includes('cypher') ||
-          k.includes('logi')
-        ) {
-          sessionStorage.removeItem(k);
-        }
+        if (k.startsWith('nga_mock_cookies_')) sessionStorage.removeItem(k);
       });
     } catch {}
-    document.cookie.split(';').forEach(c => {
-      const name = c.split('=')[0].trim();
-      if (!name) return;
-      document.cookie = `${name}=; max-age=0; path=/; SameSite=Lax`;
-    });
-    // Broadcast wipe to all 5 operator site tabs
-    try { localStorage.setItem(WIPE_KEY, String(Date.now())); } catch {}
+    document.cookie = `${COOKIE_CONSENT_KEY}=; max-age=0; path=/; SameSite=Lax`;
   }
 
   function openResetDataModal() {
@@ -366,7 +317,7 @@
             <button class="modal-close" type="button" onclick="closeModal()">&times;</button>
           </div>
           <p style="font-size:0.9rem; color:var(--text-secondary); margin-bottom:16px;">
-            This clears all registered test accounts, NGA numbers, per-site operator registrations &amp; balances, bets, clicks, adverts, local storage, and cookies across NGA and all 5 operator sites.
+            This clears all registered test accounts, NGA and per-casino balances, bets, click attribution, adverts, local storage, and cookie consent flags.
           </p>
           <div style="display:flex; justify-content:flex-end; gap:8px;">
             <button type="button" class="btn btn-secondary btn-sm" onclick="closeModal()">Cancel</button>
@@ -600,6 +551,15 @@
     try { return JSON.parse(localStorage.getItem(LAST_LOGIN_HINT_KEY) || 'null'); } catch { return rememberedHintMemory; }
   }
 
+  function readOperatorBalances() {
+    return OPERATOR_REG_KEYS.map(key => {
+      let parsed = null;
+      try { parsed = JSON.parse(localStorage.getItem(key) || 'null'); } catch {}
+      const label = key.replace('nga_op_reg_', '').replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+      return { label, balance: Number(parsed?.balance || 0), registered: Boolean(parsed?.ngaCustomerId) };
+    });
+  }
+
   async function api(url, method = 'GET', body = null) {
     try {
       const opts = { method, headers: { 'Content-Type': 'application/json' } };
@@ -629,61 +589,19 @@
       const user = {
         name: cleanName, email, password: body.password, role: body.role,
         ngaCustomerId: body.role === 'customer' ? generateLocalNgaId(data.accounts) : '',
-        companyNumber: body.companyNumber || '',
-        licenceRef: body.licenceRef || '',
+        companyNumber: body.companyNumber || '', licenceRef: body.licenceRef || '',
         verificationStatus: body.role === 'provider' ? 'pending_verification' : 'verified',
         verificationRef: body.role === 'provider' ? (body.verificationRef || ('UKGC-' + Math.floor(100000 + Math.random() * 900000))) : '',
         balance: body.role === 'customer' ? 25.00 : 0,
-        operatorBalances: body.role === 'customer' ? { ...DEFAULT_OPERATOR_BALANCES } : {},
-        selfExcluded: false,
-        excludedAt: null,
         handle: '@' + slug, bio: '', website: '', banner: '', avatar: ''
       };
       data.accounts[email] = user; saveLocalData(data); return { user };
-    }
-    if (url.startsWith('/api/wallet/') && method === 'GET') {
-      const [pathPart, queryPart] = url.split('?');
-      const cleanId = decodeURIComponent(pathPart.replace('/api/wallet/', '')).trim().toUpperCase();
-      const qs = new URLSearchParams(queryPart || '');
-      const op = qs.get('operator') || '';
-      const user = Object.values(data.accounts || {}).find(a => a.role === 'customer' && String(a.ngaCustomerId || '').toUpperCase() === cleanId);
-      if (!user) throw new Error('NGA customer account not found.');
-      return {
-        ngaCustomerId: user.ngaCustomerId,
-        name: user.name,
-        email: user.email,
-        balance: op ? getOperatorBalance(user, op) : Number(user.balance || 0),
-        operatorBalances: user.operatorBalances || { ...DEFAULT_OPERATOR_BALANCES },
-        selfExcluded: Boolean(user.selfExcluded),
-        excludedAt: user.excludedAt || null
-      };
-    }
-    if (url === '/api/self-exclude' && method === 'POST') {
-      const cleanEmail = String(body.email || '').trim().toLowerCase();
-      const cleanId = String(body.ngaCustomerId || '').trim().toUpperCase();
-      const user =
-        (cleanEmail && data.accounts[cleanEmail]) ||
-        Object.values(data.accounts || {}).find(a => a.role === 'customer' && String(a.ngaCustomerId || '').toUpperCase() === cleanId);
-      if (!user) throw new Error('Customer account not found.');
-      user.selfExcluded = Boolean(body.excluded);
-      user.excludedAt = user.selfExcluded ? new Date().toISOString() : null;
-      saveLocalData(data);
-      return { user };
     }
     if (url === '/api/verify-nga-id' && method === 'POST') {
       const cleanId = String(body.ngaCustomerId || '').trim().toUpperCase();
       const user = Object.values(data.accounts || {}).find(a => a.role === 'customer' && String(a.ngaCustomerId || '').toUpperCase() === cleanId);
       if (!user) throw new Error('No active NGA customer account found for that number.');
-      return {
-        valid: true,
-        ngaCustomerId: user.ngaCustomerId,
-        name: user.name,
-        email: user.email,
-        balance: Number(user.balance || 0),
-        operatorBalances: user.operatorBalances || { ...DEFAULT_OPERATOR_BALANCES },
-        selfExcluded: Boolean(user.selfExcluded),
-        excludedAt: user.excludedAt || null
-      };
+      return { valid: true, ngaCustomerId: user.ngaCustomerId, name: user.name, email: user.email, balance: user.balance };
     }
     if (url === '/api/provider/verify-demo' && method === 'POST') {
       const email = (body.email || '').trim().toLowerCase();
@@ -737,27 +655,16 @@
       const slug = name.toLowerCase().replace(/[^a-z0-9]/g, '') || 'demo';
       return {
         provider: {
-          name: acc ? acc.name : name,
-          handle: (acc && acc.handle) || '@' + slug,
-          bio: (acc && acc.bio) || '',
-          website: (acc && acc.website) || '',
+          name: acc ? acc.name : name, handle: (acc && acc.handle) || '@' + slug,
+          bio: (acc && acc.bio) || '', website: (acc && acc.website) || '',
           verificationStatus: (acc && acc.verificationStatus) || 'verified',
-          verificationRef: (acc && acc.verificationRef) || '',
-          banner: (acc && acc.banner) || '',
-          avatar: (acc && acc.avatar) || '',
-          emoji: '',
+          verificationRef: (acc && acc.verificationRef) || '', banner: (acc && acc.banner) || '',
+          avatar: (acc && acc.avatar) || '', emoji: '',
           posts: data.feed.filter(f => f.provider.toLowerCase() === name.toLowerCase())
         }
       };
     }
-    if (url.startsWith('/api/feed') && method === 'GET') {
-      const qs = url.includes('?') ? new URLSearchParams(url.split('?')[1]) : new URLSearchParams();
-      const ngaId = String(qs.get('ngaCustomerId') || '').trim().toUpperCase();
-      const email = String(qs.get('email') || '').trim().toLowerCase();
-      const user = (email && data.accounts[email]) || (ngaId && Object.values(data.accounts || {}).find(a => a.role === 'customer' && String(a.ngaCustomerId || '').toUpperCase() === ngaId));
-      if (user && user.selfExcluded) return { feed: [], selfExcluded: true };
-      return { feed: data.feed, selfExcluded: false };
-    }
+    if (url === '/api/feed' && method === 'GET') return { feed: data.feed };
     if (url === '/api/feed' && method === 'POST') {
       const acc = Object.values(data.accounts || {}).find(a => a.role === 'provider' && a.name.toLowerCase() === String(body.provider || '').toLowerCase());
       if (acc && acc.verificationStatus && acc.verificationStatus !== 'verified') {
@@ -793,91 +700,46 @@
       const feedCtr = myViews > 0 ? Math.min(100, Math.round((postClicks / myViews) * 1000) / 10) : 0;
       const bestValueShare = myClicks.length > 0 ? Math.round((myClicks.filter(c => c.bestValue).length / myClicks.length) * 100) : 0;
       return {
-        postsCount: myPosts.length,
-        totalFeedViews: myViews,
-        totalFeedLikes: myLikes,
-        outboundClicks,
-        conversions,
-        conversionRate,
-        feedCtr,
-        attributedVolume,
-        estRevShare,
-        bestValueShare,
-        rgChecksPassed: 100,
-        excludedBlocks: 0,
+        postsCount: myPosts.length, totalFeedViews: myViews, totalFeedLikes: myLikes, outboundClicks,
+        conversions, conversionRate, feedCtr, attributedVolume, estRevShare, bestValueShare,
+        rgChecksPassed: 100, excludedBlocks: 0,
         registeredCustomers: Object.values(data.accounts).filter(a => a.role === 'customer').length
       };
     }
     return {};
   }
 
-  async function refreshCustomerWallet() {
-    if (!currentUser || currentUser.role !== 'customer' || !currentUser.ngaCustomerId) return;
-    try {
-      const wallet = await api('/api/wallet/' + encodeURIComponent(currentUser.ngaCustomerId), 'GET');
-      saveSession({ ...currentUser, ...wallet });
-    } catch {}
-  }
-
-  async function toggleSelfExclusion(excluded) {
-    try {
-      const res = await api('/api/self-exclude', 'POST', {
-        email: currentUser.email,
-        ngaCustomerId: currentUser.ngaCustomerId,
-        excluded
-      });
-      saveSession({ ...currentUser, ...res.user });
-      showCustomerDashboard('account');
-    } catch (err) {
-      alert(err.message);
-    }
-  }
-
   function trackProviderClick(operator, source = 'site', bestValue = false) {
     api('/api/provider/click', 'POST', { operator, source, bestValue }).catch(() => {});
   }
 
-  let currentUser = null;
-  let activeProviderTab = 'profile';
-  let selectedEmoji = '🎰';
-  let editingAdId = null;
-  let cachedFeed = [];
-  let lastDeals = [];
-  let pendingBanner = '';
-  let pendingAvatar = '';
-
-  const app = document.getElementById('app');
-  const headerActions = document.getElementById('header-actions');
-  const modalRoot = document.getElementById('modal-root');
+  let currentUser = null, activeProviderTab = 'profile', selectedEmoji = '🎰', editingAdId = null;
+  let cachedFeed = [], lastDeals = [], pendingBanner = '', pendingAvatar = '';
+  const app = document.getElementById('app'), headerActions = document.getElementById('header-actions'), modalRoot = document.getElementById('modal-root');
 
   function setHeader(html) { headerActions.innerHTML = html; }
-  function escapeHtml(str) { return String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
+  function escapeHtml(str) { return String(str ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
   function escapeJsAttr(str) { return escapeHtml(String(str ?? '')).replace(/\\/g, '\\\\'); }
-
   function renderBannerStyle(banner) {
     if (!banner) return 'background: #cbd5e1;';
     if (banner.startsWith('data:image') || banner.startsWith('http')) return `background-image: url('${escapeHtml(banner)}'); background-size: cover; background-position: center;`;
     return `background: ${escapeHtml(banner)};`;
   }
-
   function renderAvatarHtml(avatar) {
     if (avatar) return `<img src="${escapeHtml(avatar)}" alt="Profile picture" />`;
     return `<span style="font-size:0.72rem; font-weight:700; color:#475569;">NO PIC</span>`;
   }
-
   function compressImageFile(file, maxW, maxH, quality = 0.8) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => {
         const img = new Image();
         img.onload = () => {
-          let { width, height } = img;
-          const scale = Math.min(1, maxW / width, maxH / height);
-          width = Math.max(1, Math.round(width * scale));
-          height = Math.max(1, Math.round(height * scale));
+          const scale = Math.min(1, maxW / img.width, maxH / img.height);
           const canvas = document.createElement('canvas');
-          canvas.width = width; canvas.height = height;
-          canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
           resolve(canvas.toDataURL('image/jpeg', quality));
         };
         img.onerror = () => resolve(reader.result);
@@ -887,23 +749,19 @@
       reader.readAsDataURL(file);
     });
   }
-
   async function readImageFile(input, target) {
     const file = input.files && input.files[0];
     if (!file) return;
     if (file.size > 6 * 1024 * 1024) return alert('Please pick an image smaller than 6 MB.');
-    const dataUrl = target === 'banner'
-      ? await compressImageFile(file, 1200, 400, 0.8)
-      : await compressImageFile(file, 360, 360, 0.82);
-
+    const dataUrl = target === 'banner' ? await compressImageFile(file, 1200, 400, 0.8) : await compressImageFile(file, 360, 360, 0.82);
     if (target === 'banner') {
       pendingBanner = dataUrl;
-      const preview = document.getElementById('edit-banner-preview');
-      if (preview) preview.style.cssText = `height:125px; cursor:pointer; display:flex; align-items:flex-start; justify-content:flex-end; padding:10px; ${renderBannerStyle(pendingBanner)}`;
+      const p = document.getElementById('edit-banner-preview');
+      if (p) p.style.cssText = `height:125px; cursor:pointer; display:flex; align-items:flex-start; justify-content:flex-end; padding:10px; ${renderBannerStyle(pendingBanner)}`;
     } else {
       pendingAvatar = dataUrl;
-      const preview = document.getElementById('edit-avatar-preview');
-      if (preview) preview.innerHTML = renderAvatarHtml(pendingAvatar);
+      const p = document.getElementById('edit-avatar-preview');
+      if (p) p.innerHTML = renderAvatarHtml(pendingAvatar);
     }
   }
 
@@ -941,1013 +799,132 @@
     window.location.href = siteUrl;
   }
 
-  function resetProviderVerification() {
-    providerVerifiedState = { sent: false, running: false, refCode: '', fingerprint: '' };
-  }
+  function resetProviderVerification() { providerVerifiedState = { sent: false, running: false, refCode: '', fingerprint: '' }; }
+  function closeModal() { modalRoot.innerHTML = ''; editingAdId = null; }
 
   function showAuthScreen(role = 'customer', mode = 'login', errorMsg = '', duplicateAccount = null) {
-    const isProvider = role === 'provider';
-    const isRegister = mode === 'register';
+    const isProvider = role === 'provider', isRegister = mode === 'register';
     setHeader(`<a class="btn btn-header" href="faq.html">FAQ</a>`);
-
-    const cookieNote = cookieConsent === 'declined'
-      ? `<div class="test-banner" style="background:#f8fafc; border-color:#cbd5e1; color:#334155;">Cookies declined: session/profile data will <strong>not</strong> be stored in your browser after you leave.</div>`
-      : '';
-
-    const duplicateHtml = duplicateAccount
-      ? `<div class="msg-error">
-          <strong>Account already exists:</strong> ${escapeHtml(duplicateAccount.name || duplicateAccount.email)} is already registered (${escapeHtml(duplicateAccount.role || 'account')}).
-          <div style="margin-top:8px;">
-            <button type="button" class="btn btn-secondary btn-sm" onclick="switchToExistingLogin('${escapeJsAttr(duplicateAccount.email)}','${escapeJsAttr(duplicateAccount.role || role)}')">Switch to Sign In</button>
-          </div>
-        </div>`
-      : '';
-
-    const providerVerifyHtml = (isProvider && isRegister)
-      ? `<div class="form-grid">
-          <div class="form-group">
-            <label>Companies House Number (Test)</label>
-            <input class="form-control" id="auth-company-no" type="text" value="testno.123456" oninput="invalidateProviderVerification()" required />
-          </div>
-          <div class="form-group">
-            <label>Gambling Commission Ref (Test)</label>
-            <input class="form-control" id="auth-licence-ref" type="text" value="UKGC-DEMO-001" oninput="invalidateProviderVerification()" required />
-          </div>
-        </div>
-        <div class="verify-box" id="provider-verify-box">
-          <div class="verify-track">
-            <div class="verify-node ${providerVerifiedState.running || providerVerifiedState.sent ? 'done' : 'active'}" id="v-node-nga">NGA App</div>
-            <div class="verify-pipe">
-              <div class="verify-packet ${providerVerifiedState.sent ? 'end' : (providerVerifiedState.running ? 'mid' : '')}" id="v-packet">📦</div>
-            </div>
-            <div class="verify-node ${providerVerifiedState.sent ? 'done' : (providerVerifiedState.running ? 'active' : '')}" id="v-node-ukgc">Gambling Comm.</div>
-          </div>
-          <div class="verify-status" id="v-status">
-            ${providerVerifiedState.sent
-              ? `Packet sent — Ref ${escapeHtml(providerVerifiedState.refCode)}. Account will start as Needs to be verified.`
-              : 'Send your packet to the regulator, then register (account starts as Needs to be verified).'}
-          </div>
-        </div>`
-      : '';
-
-    const submitButtonHtml = (isProvider && isRegister && !providerVerifiedState.sent)
-      ? `<button id="provider-apply-btn" class="btn btn-dark btn-block" type="button" onclick="runProviderVerification()" ${providerVerifiedState.running ? 'disabled' : ''}>${providerVerifiedState.running ? 'Sending Packet to Gambling Commission…' : 'Send Packet to Regulator'}</button>`
-      : `<button class="btn btn-primary btn-block" type="submit">${isRegister ? `Register as ${isProvider ? 'Provider (Pending)' : 'Customer'}` : `Sign In as ${isProvider ? 'Provider' : 'Customer'}`}</button>`;
-
-    app.innerHTML = `
-      <div class="auth-wrapper">
-        <div class="test-banner">
-          <strong>Prototype / Test Mode — Do Not Enter Real Details:</strong> Data entered here may be stored on a test server. Please <strong>do not</strong> enter real names, emails, passwords, or banking info—use fake test details only.
-        </div>
-        ${cookieNote}
-        <div class="card">
-          <span class="role-pill ${isProvider ? 'role-pill--provider' : 'role-pill--customer'}">${isProvider ? 'Provider Portal' : 'Customer Portal'}</span>
-          <h1 class="card-title">${isProvider ? (isRegister ? 'Register as a Provider' : 'Provider Sign In') : (isRegister ? 'Register as a Customer' : 'Customer Sign In')}</h1>
-          <p class="card-subtitle">${isProvider ? 'Submit your packet, register into pending review, and unlock feed posts once approved.' : 'Get your unique NGA Customer Number to register at licensed UK operators and self-exclude in one place.'}</p>
-
-          <div class="auth-tabs">
-            <button class="auth-tab ${!isRegister ? 'active' : ''}" onclick="resetProviderVerification(); showAuthScreen('${role}','login')">Sign In</button>
-            <button class="auth-tab ${isRegister ? 'active' : ''}" onclick="resetProviderVerification(); showAuthScreen('${role}','register')">Register</button>
-          </div>
-
-          ${duplicateHtml}
-          ${errorMsg && !duplicateAccount ? `<div class="msg-error">${escapeHtml(errorMsg)}</div>` : ''}
-
-          <form onsubmit="handleAuth(event,'${role}','${mode}')">
-            ${isRegister ? `
-              <div class="form-group">
-                <label>${isProvider ? 'Organisation Name (Test)' : 'Display Name (Test)'}</label>
-                <input class="form-control" id="auth-name" type="text" placeholder="${isProvider ? 'e.g. Penumbra Bet Ltd' : 'e.g. Alex Test'}" oninput="invalidateProviderVerification()" required />
-              </div>` : ''}
-            <div class="form-group">
-              <label>Email Address (Test only)</label>
-              <input class="form-control" id="auth-email" type="email" placeholder="test@example.com" oninput="invalidateProviderVerification()" required />
-            </div>
-            <div class="form-group">
-              <label>Password</label>
-              <input class="form-control" id="auth-password" type="password" placeholder="Enter a test password" autocomplete="off" required />
-            </div>
-            ${providerVerifyHtml}
-            ${submitButtonHtml}
-          </form>
-
-          ${!isRegister ? `<div class="forgot-row"><button type="button" class="link-btn" onclick="openForgotModal()">Forgot login details?</button></div>` : ''}
-
-          <div class="auth-footer">
-            ${isProvider
-              ? `Customer looking to bet? <button class="link-btn" onclick="resetProviderVerification(); showAuthScreen('customer','login')">Sign in as a Customer</button>`
-              : `Licensed gambling operator? <button class="link-btn" onclick="resetProviderVerification(); showAuthScreen('provider','login')">Register or sign in as a Provider</button>`}
-          </div>
-        </div>
-      </div>
-    `;
+    const cookieNote = cookieConsent === 'declined' ? `<div class="test-banner" style="background:#f8fafc; border-color:#cbd5e1; color:#334155;">Cookies declined: session/profile data will <strong>not</strong> be stored after you leave.</div>` : '';
+    const duplicateHtml = duplicateAccount ? `<div class="msg-error"><strong>Account already exists:</strong> ${escapeHtml(duplicateAccount.name || duplicateAccount.email)}. <button type="button" class="btn btn-secondary btn-sm" onclick="switchToExistingLogin('${escapeJsAttr(duplicateAccount.email)}','${escapeJsAttr(duplicateAccount.role || role)}')">Switch to Sign In</button></div>` : '';
+    const providerVerifyHtml = (isProvider && isRegister) ? `<div class="form-grid"><div class="form-group"><label>Companies House Number (Test)</label><input class="form-control" id="auth-company-no" type="text" value="testno.123456" oninput="invalidateProviderVerification()" required /></div><div class="form-group"><label>Gambling Commission Ref (Test)</label><input class="form-control" id="auth-licence-ref" type="text" value="UKGC-DEMO-001" oninput="invalidateProviderVerification()" required /></div></div><div class="verify-box"><div class="verify-track"><div class="verify-node ${providerVerifiedState.running || providerVerifiedState.sent ? 'done' : 'active'}">NGA App</div><div class="verify-pipe"><div class="verify-packet ${providerVerifiedState.sent ? 'end' : (providerVerifiedState.running ? 'mid' : '')}">📦</div></div><div class="verify-node ${providerVerifiedState.sent ? 'done' : (providerVerifiedState.running ? 'active' : '')}">Gambling Comm.</div></div><div class="verify-status">${providerVerifiedState.sent ? `Packet sent — Ref ${escapeHtml(providerVerifiedState.refCode)}.` : 'Send packet to regulator before registering.'}</div></div>` : '';
+    const submitButtonHtml = (isProvider && isRegister && !providerVerifiedState.sent) ? `<button id="provider-apply-btn" class="btn btn-dark btn-block" type="button" onclick="runProviderVerification()" ${providerVerifiedState.running ? 'disabled' : ''}>${providerVerifiedState.running ? 'Sending Packet…' : 'Send Packet to Regulator'}</button>` : `<button class="btn btn-primary btn-block" type="submit">${isRegister ? `Register as ${isProvider ? 'Provider (Pending)' : 'Customer'}` : `Sign In as ${isProvider ? 'Provider' : 'Customer'}`}</button>`;
+    app.innerHTML = `<div class="auth-wrapper"><div class="test-banner"><strong>Prototype / Test Mode:</strong> Use fake test details only.</div>${cookieNote}<div class="card"><span class="role-pill ${isProvider ? 'role-pill--provider' : 'role-pill--customer'}">${isProvider ? 'Provider Portal' : 'Customer Portal'}</span><h1 class="card-title">${isProvider ? (isRegister ? 'Register as a Provider' : 'Provider Sign In') : (isRegister ? 'Register as a Customer' : 'Customer Sign In')}</h1><p class="card-subtitle">Each casino keeps its own separate test balance.</p><div class="auth-tabs"><button class="auth-tab ${!isRegister ? 'active' : ''}" onclick="resetProviderVerification(); showAuthScreen('${role}','login')">Sign In</button><button class="auth-tab ${isRegister ? 'active' : ''}" onclick="resetProviderVerification(); showAuthScreen('${role}','register')">Register</button></div>${duplicateHtml}${errorMsg && !duplicateAccount ? `<div class="msg-error">${escapeHtml(errorMsg)}</div>` : ''}<form onsubmit="handleAuth(event,'${role}','${mode}')">${isRegister ? `<div class="form-group"><label>${isProvider ? 'Organisation Name' : 'Display Name'}</label><input class="form-control" id="auth-name" type="text" oninput="invalidateProviderVerification()" required /></div>` : ''}<div class="form-group"><label>Email Address</label><input class="form-control" id="auth-email" type="email" oninput="invalidateProviderVerification()" required /></div><div class="form-group"><label>Password</label><input class="form-control" id="auth-password" type="password" autocomplete="off" required /></div>${providerVerifyHtml}${submitButtonHtml}</form>${!isRegister ? `<div class="forgot-row"><button type="button" class="link-btn" onclick="openForgotModal()">Forgot login details?</button></div>` : ''}<div class="auth-footer">${isProvider ? `<button class="link-btn" onclick="resetProviderVerification(); showAuthScreen('customer','login')">Sign in as a Customer</button>` : `<button class="link-btn" onclick="resetProviderVerification(); showAuthScreen('provider','login')">Register or sign in as a Provider</button>`}</div></div></div>`;
   }
 
   function currentProviderFingerprint() {
-    const name = (document.getElementById('auth-name')?.value || '').trim().toLowerCase();
-    const email = (document.getElementById('auth-email')?.value || '').trim().toLowerCase();
-    const companyNo = (document.getElementById('auth-company-no')?.value || '').trim().toLowerCase();
-    const licenceRef = (document.getElementById('auth-licence-ref')?.value || '').trim().toLowerCase();
-    return `${name}|${email}|${companyNo}|${licenceRef}`;
+    return `${document.getElementById('auth-name')?.value.trim().toLowerCase()||''}|${document.getElementById('auth-email')?.value.trim().toLowerCase()||''}|${document.getElementById('auth-company-no')?.value.trim().toLowerCase()||''}|${document.getElementById('auth-licence-ref')?.value.trim().toLowerCase()||''}`;
   }
-
   function invalidateProviderVerification() {
     if (!providerVerifiedState.sent && !providerVerifiedState.running) return;
     if (providerVerifiedState.fingerprint && currentProviderFingerprint() !== providerVerifiedState.fingerprint) {
-      providerVerifiedState.sent = false;
-      providerVerifiedState.refCode = '';
-      const status = document.getElementById('v-status');
-      const packet = document.getElementById('v-packet');
-      const ukgcNode = document.getElementById('v-node-ukgc');
-      if (status) status.textContent = 'Details changed — send the packet again before registering.';
-      if (packet) packet.classList.remove('end', 'mid');
-      if (ukgcNode) ukgcNode.classList.remove('done', 'active');
+      providerVerifiedState.sent = false; providerVerifiedState.refCode = '';
       const btn = document.getElementById('provider-apply-btn');
-      if (btn) {
-        btn.outerHTML = `<button id="provider-apply-btn" class="btn btn-dark btn-block" type="button" onclick="runProviderVerification()">Send Packet to Regulator</button>`;
-      }
+      if (btn) btn.outerHTML = `<button id="provider-apply-btn" class="btn btn-dark btn-block" type="button" onclick="runProviderVerification()">Send Packet to Regulator</button>`;
     }
   }
-
   async function findExistingAccountMatch({ email, name, companyNumber }) {
     let accounts = [];
-    try {
-      const res = await api('/api/accounts', 'GET');
-      if (Array.isArray(res.accounts)) accounts = res.accounts;
-    } catch {}
-    const localAccounts = Object.values(getLocalData().accounts || {});
-    const merged = [...accounts, ...localAccounts];
-
-    const emailLow = (email || '').trim().toLowerCase();
-    const nameLow = (name || '').trim().toLowerCase();
-    const compLow = (companyNumber || '').trim().toLowerCase();
-
-    return merged.find(acc => {
-      if (!acc) return false;
-      if (emailLow && (acc.email || '').toLowerCase() === emailLow) return true;
-      if (nameLow && (acc.name || '').toLowerCase() === nameLow) return true;
-      if (compLow && compLow !== 'testno.123456' && (acc.companyNumber || '').toLowerCase() === compLow) return true;
-      return false;
-    }) || null;
+    try { const res = await api('/api/accounts', 'GET'); if (Array.isArray(res.accounts)) accounts = res.accounts; } catch {}
+    const merged = [...accounts, ...Object.values(getLocalData().accounts || {})];
+    const e = (email||'').trim().toLowerCase(), n = (name||'').trim().toLowerCase(), c = (companyNumber||'').trim().toLowerCase();
+    return merged.find(a => a && ((e && (a.email||'').toLowerCase()===e) || (n && (a.name||'').toLowerCase()===n) || (c && c!=='testno.123456' && (a.companyNumber||'').toLowerCase()===c))) || null;
   }
-
-  function switchToExistingLogin(email, role) {
-    resetProviderVerification();
-    showAuthScreen(role === 'provider' ? 'provider' : 'customer', 'login');
-    const el = document.getElementById('auth-email');
-    if (el) el.value = email;
-  }
-
+  function switchToExistingLogin(email, role) { resetProviderVerification(); showAuthScreen(role==='provider'?'provider':'customer','login'); const el = document.getElementById('auth-email'); if (el) el.value = email; }
   async function runProviderVerification() {
-    const name = (document.getElementById('auth-name')?.value || '').trim();
-    const email = (document.getElementById('auth-email')?.value || '').trim();
-    const companyNumber = (document.getElementById('auth-company-no')?.value || '').trim();
-    const licenceRef = (document.getElementById('auth-licence-ref')?.value || '').trim();
-
-    if (!name || !email || !companyNumber || !licenceRef) {
-      return showAuthScreen('provider', 'register', 'Fill in organisation name, email, Companies House number, and licence ref before sending.');
-    }
-
-    const existing = await findExistingAccountMatch({ email, name, companyNumber });
-    if (existing) return showAuthScreen('provider', 'register', '', existing);
-
-    providerVerifiedState.running = true;
-    providerVerifiedState.fingerprint = currentProviderFingerprint();
-    const btn = document.getElementById('provider-apply-btn');
-    const packet = document.getElementById('v-packet');
-    const ukgcNode = document.getElementById('v-node-ukgc');
-    const status = document.getElementById('v-status');
-
-    if (btn) { btn.disabled = true; btn.textContent = 'Sending Packet to Gambling Commission…'; }
-    if (packet) packet.classList.add('mid');
-    if (ukgcNode) ukgcNode.classList.add('active');
-    if (status) status.textContent = `Dispatching ${companyNumber} to Gambling Commission…`;
-
-    await new Promise(r => setTimeout(r, 700));
-    if (packet) packet.classList.add('end');
-    if (status) status.textContent = 'Queued for regulator review…';
-
-    await new Promise(r => setTimeout(r, 600));
-    const refCode = 'UKGC-' + Math.floor(100000 + Math.random() * 900000);
-    providerVerifiedState = { sent: true, running: false, refCode, fingerprint: currentProviderFingerprint() };
-    showAuthScreen('provider', 'register');
-    const nEl = document.getElementById('auth-name');
-    const eEl = document.getElementById('auth-email');
-    const cEl = document.getElementById('auth-company-no');
-    const lEl = document.getElementById('auth-licence-ref');
-    if (nEl) nEl.value = name;
-    if (eEl) eEl.value = email;
-    if (cEl) cEl.value = companyNumber;
-    if (lEl) lEl.value = licenceRef;
+    const name = document.getElementById('auth-name')?.value.trim()||'', email = document.getElementById('auth-email')?.value.trim()||'', companyNumber = document.getElementById('auth-company-no')?.value.trim()||'', licenceRef = document.getElementById('auth-licence-ref')?.value.trim()||'';
+    if (!name||!email||!companyNumber||!licenceRef) return showAuthScreen('provider','register','Fill all fields before sending.');
+    const existing = await findExistingAccountMatch({email,name,companyNumber});
+    if (existing) return showAuthScreen('provider','register','',existing);
+    providerVerifiedState = { sent: true, running: false, refCode: 'UKGC-'+Math.floor(100000+Math.random()*900000), fingerprint: currentProviderFingerprint() };
+    showAuthScreen('provider','register');
+    document.getElementById('auth-name').value = name; document.getElementById('auth-email').value = email; document.getElementById('auth-company-no').value = companyNumber; document.getElementById('auth-licence-ref').value = licenceRef;
   }
-
   async function openForgotModal() {
     let accounts = [];
-    try {
-      const res = await api('/api/accounts', 'GET');
-      if (Array.isArray(res.accounts)) accounts = res.accounts;
-    } catch { accounts = Object.values(getLocalData().accounts || {}); }
-
-    const listHtml = accounts.length === 0
-      ? `<p style="font-size:0.88rem; color:var(--text-muted); margin-top:10px;">No test accounts are saved yet. Register one first (using fake details).</p>`
-      : accounts.map(acc => `
-          <div class="saved-account-row">
-            <div>
-              <strong>${escapeHtml(acc.name || 'Test User')}</strong>
-              <span class="role-pill ${acc.role === 'provider' ? 'role-pill--provider' : 'role-pill--customer'}" style="margin:0 0 0 6px;">${escapeHtml(acc.role || 'customer')}</span>
-              ${acc.ngaCustomerId ? `<div style="margin-top:4px;">NGA No: <code>${escapeHtml(acc.ngaCustomerId)}</code></div>` : ''}
-              <div style="margin-top:4px;">Email: <code>${escapeHtml(acc.email)}</code></div>
-              <div style="margin-top:2px;">Password: <code>${escapeHtml(acc.password || '(not stored)')}</code></div>
-            </div>
-            ${acc.password ? `<button class="btn btn-primary btn-sm" onclick="fillAndLogin('${escapeJsAttr(acc.email)}','${escapeJsAttr(acc.password)}','${escapeJsAttr(acc.role || 'customer')}')">Fill &amp; Sign In</button>` : ''}
-          </div>
-        `).join('');
-
-    modalRoot.innerHTML = `
-      <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
-        <div class="modal-card">
-          <div class="modal-header">
-            <h2 style="font-size:1.12rem; font-weight:800;">Saved Test Login Details</h2>
-            <button class="modal-close" type="button" onclick="closeModal()">&times;</button>
-          </div>
-          <div class="test-banner" style="margin-bottom:10px;"><strong>Test Mode Only:</strong> Helper overlay for recovering fake test logins.</div>
-          ${listHtml}
-        </div>
-      </div>
-    `;
+    try { const res = await api('/api/accounts','GET'); if (Array.isArray(res.accounts)) accounts = res.accounts; } catch { accounts = Object.values(getLocalData().accounts||{}); }
+    modalRoot.innerHTML = `<div class="modal-backdrop" onclick="if(event.target===this) closeModal()"><div class="modal-card"><div class="modal-header"><h2 style="font-size:1.12rem;font-weight:800;">Saved Test Logins</h2><button class="modal-close" onclick="closeModal()">&times;</button></div>${accounts.length?accounts.map(a=>`<div class="saved-account-row"><div><strong>${escapeHtml(a.name)}</strong> <code>${escapeHtml(a.email)}</code> <code>${escapeHtml(a.password||'')}</code></div>${a.password?`<button class="btn btn-primary btn-sm" onclick="fillAndLogin('${escapeJsAttr(a.email)}','${escapeJsAttr(a.password)}','${escapeJsAttr(a.role||'customer')}')">Sign In</button>`:''}</div>`).join(''):'<p>No accounts saved.</p>'}</div></div>`;
   }
-
-  function closeModal() { modalRoot.innerHTML = ''; editingAdId = null; }
-
-  async function fillAndLogin(email, password, role) {
-    closeModal();
-    try {
-      const res = await api('/api/login', 'POST', { email, password });
-      const localAcc = getLocalData().accounts[email.toLowerCase()] || {};
-      saveSession({ ...localAcc, ...res.user });
-      if (currentUser.role === 'provider') showProviderDashboard('profile');
-      else showCustomerDashboard('bet');
-    } catch (err) { showAuthScreen(role, 'login', err.message); }
-  }
-
-  async function handleAuth(e, role, mode) {
-    e.preventDefault();
-    const email = document.getElementById('auth-email').value.trim();
-    const password = document.getElementById('auth-password').value;
-    try {
-      if (mode === 'register') {
-        const name = document.getElementById('auth-name').value.trim();
-        const companyNumber = document.getElementById('auth-company-no')?.value.trim() || '';
-        const licenceRef = document.getElementById('auth-licence-ref')?.value.trim() || '';
-
-        const existing = await findExistingAccountMatch({ email, name, companyNumber });
-        if (existing) return showAuthScreen(role, mode, '', existing);
-
-        const verificationRef = providerVerifiedState.refCode || ('UKGC-' + Math.floor(100000 + Math.random() * 900000));
-        const res = await api('/api/register', 'POST', { name, email, password, role, companyNumber, licenceRef, verificationRef });
-        resetProviderVerification();
-        saveSession({ ...res.user, companyNumber, licenceRef });
-      } else {
-        const res = await api('/api/login', 'POST', { email, password });
-        const localAcc = getLocalData().accounts[email.toLowerCase()] || {};
-        saveSession({ ...localAcc, ...res.user });
-      }
-      if (currentUser.role === 'provider') showProviderDashboard('profile');
-      else showCustomerDashboard('bet');
-    } catch (err) { showAuthScreen(role, mode, err.message); }
-  }
-
-  async function approveProviderDemo() {
-    if (!currentUser || currentUser.role !== 'provider') return;
-    const res = await api('/api/provider/verify-demo', 'POST', { email: currentUser.email });
-    saveSession({ ...currentUser, ...res.user, verificationStatus: 'verified' });
-    showProviderDashboard(activeProviderTab);
-  }
-
-  function signOut() {
-    resetProviderVerification();
-    saveSession(null);
-    showAuthScreen('customer', 'login');
-  }
-
-  function openEditProfileModal(focusWebsite = false) {
-    pendingBanner = currentUser.banner || '';
-    pendingAvatar = currentUser.avatar || '';
-    const isProvider = currentUser.role === 'provider';
-
-    modalRoot.innerHTML = `
-      <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
-        <div class="modal-card">
-          <div class="modal-header">
-            <h2 style="font-size:1.12rem; font-weight:800;">Edit Profile</h2>
-            <button class="modal-close" type="button" onclick="closeModal()">&times;</button>
-          </div>
-          <div id="profile-modal-error"></div>
-          <div class="x-profile-card" style="margin-bottom:14px;">
-            <div class="x-banner" id="edit-banner-preview" title="Click to upload banner" onclick="document.getElementById('banner-file-input').click()" style="height:125px; cursor:pointer; display:flex; align-items:flex-start; justify-content:flex-end; padding:10px; ${renderBannerStyle(pendingBanner)}">
-              <span style="background:rgba(15,41,66,0.72); color:#fff; font-size:0.74rem; font-weight:700; padding:4px 9px; border-radius:999px;">Change Banner</span>
-            </div>
-            <div class="x-profile-body" style="padding:0 14px 12px;">
-              <div class="x-avatar-row" style="margin-top:-36px; margin-bottom:4px;">
-                <div class="x-avatar" id="edit-avatar-preview" title="Click to upload profile picture" onclick="document.getElementById('avatar-file-input').click()" style="width:72px; height:72px; cursor:pointer;">${renderAvatarHtml(pendingAvatar)}</div>
-                <span style="font-size:0.78rem; color:var(--text-muted); font-weight:600;">Click banner or avatar to choose an image</span>
-              </div>
-            </div>
-          </div>
-
-          <input id="banner-file-input" type="file" accept="image/*" style="display:none;" onchange="readImageFile(this,'banner')" />
-          <input id="avatar-file-input" type="file" accept="image/*" style="display:none;" onchange="readImageFile(this,'avatar')" />
-
-          <form onsubmit="saveProfileChanges(event)">
-            <div class="form-group"><label>Display Name</label><input class="form-control" id="prof-name" value="${escapeHtml(currentUser.name)}" required /></div>
-            <div class="form-group"><label>Handle</label><input class="form-control" id="prof-handle" value="${escapeHtml(currentUser.handle || '')}" placeholder="@yourhandle" /></div>
-            <div class="form-group"><label>Bio</label><textarea class="form-control" id="prof-bio" rows="2" placeholder="Tell people about yourself...">${escapeHtml(currentUser.bio || '')}</textarea></div>
-            ${isProvider ? `<div class="form-group"><label>Website Address (optional, cosmetic)</label><input class="form-control" id="prof-website" value="${escapeHtml(currentUser.website || '')}" placeholder="e.g. www.PenumbraBet.co.uk" /></div>` : ''}
-            <button id="save-profile-btn" class="btn btn-primary btn-block" type="submit">Save Profile</button>
-          </form>
-        </div>
-      </div>
-    `;
-
-    if (focusWebsite) setTimeout(() => document.getElementById('prof-website')?.focus(), 50);
-  }
-
-  async function saveProfileChanges(e) {
-    e.preventDefault();
-    const btn = document.getElementById('save-profile-btn');
-    const errBox = document.getElementById('profile-modal-error');
-    if (errBox) errBox.innerHTML = '';
-    if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
-
-    const payload = {
-      email: currentUser.email,
-      name: document.getElementById('prof-name').value.trim(),
-      handle: document.getElementById('prof-handle').value.trim(),
-      bio: document.getElementById('prof-bio').value.trim(),
-      website: document.getElementById('prof-website') ? document.getElementById('prof-website').value.trim() : (currentUser.website || ''),
-      banner: pendingBanner, avatar: pendingAvatar, role: currentUser.role, password: currentUser.password
-    };
-
-    try {
-      const res = await api('/api/profile', 'PUT', payload);
-      saveSession({ ...currentUser, ...res.user, banner: pendingBanner, avatar: pendingAvatar });
-      closeModal();
-      if (currentUser.role === 'provider') showProviderDashboard(activeProviderTab);
-      else showCustomerDashboard('bet');
-    } catch (err) {
-      saveSession({ ...currentUser, ...payload });
-      if (errBox) errBox.innerHTML = `<div class="msg-error">Server save failed (${escapeHtml(err.message)}). Saved for this session instead.</div>`;
-      setTimeout(() => {
-        closeModal();
-        if (currentUser.role === 'provider') showProviderDashboard(activeProviderTab);
-        else showCustomerDashboard('bet');
-      }, 900);
-    } finally {
-      if (btn) { btn.disabled = false; btn.textContent = 'Save Profile'; }
-    }
-  }
-
-  function openComposeAdModal(ad = null) {
-    if (!ad && isProviderPending(currentUser)) {
-      alert('Waiting verification: your provider account must be verified before adding adverts to the feed.');
-      return;
-    }
-    editingAdId = ad ? ad.id : null;
-    selectedEmoji = ad && ad.emoji ? ad.emoji : '🎰';
-    const titleVal = ad ? ad.title : '';
-    const bgVal = ad && ad.bg ? ad.bg : '#0f2942';
-    const colorVal = ad && ad.color ? ad.color : '#ffffff';
-    const emojis = ['🎰', '⚽', '🐎', '🐕', '🎲', '💎', '🏆', '🔥'];
-
-    modalRoot.innerHTML = `
-      <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
-        <div class="modal-card">
-          <div class="modal-header">
-            <div style="display:flex; align-items:center; gap:10px;">
-              <button type="button" class="modal-close" onclick="closeModal()" aria-label="Cancel">&times;</button>
-              <h2 style="font-size:1.1rem; font-weight:800;">${editingAdId ? 'Edit Advert' : 'Create Advert Post'}</h2>
-            </div>
-          </div>
-          <div class="builder-grid">
-            <div>
-              <div class="form-group"><label>What's the offer?</label><input class="form-control" id="ad-title" type="text" value="${escapeHtml(titleVal)}" placeholder="e.g. Enhanced Odds on Saturday Football" oninput="updateAdPreview()" /></div>
-              <div class="form-group"><label>Icon</label><div class="emoji-grid">${emojis.map(e => `<button type="button" class="emoji-btn ${e===selectedEmoji?'selected':''}" onclick="selectAdEmoji('${e}',this)">${e}</button>`).join('')}</div></div>
-              <div style="display:flex; gap:18px; margin-bottom:10px;">
-                <div><label style="font-size:0.8rem; font-weight:600;">Background</label><br><input type="color" id="ad-bg" value="${escapeHtml(bgVal)}" onchange="updateAdPreview()" /></div>
-                <div><label style="font-size:0.8rem; font-weight:600;">Text Colour</label><br><input type="color" id="ad-color" value="${escapeHtml(colorVal)}" onchange="updateAdPreview()" /></div>
-              </div>
-            </div>
-            <div>
-              <label style="display:block; font-size:0.78rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-bottom:6px;">Live Preview</label>
-              <div class="tile-preview" id="ad-preview-box" style="background:${escapeHtml(bgVal)}; color:${escapeHtml(colorVal)};">
-                <div id="ad-preview-emoji" style="font-size:2rem; margin-bottom:6px;">${selectedEmoji}</div>
-                <div id="ad-preview-title">${escapeHtml(titleVal || 'Your Offer Title')}</div>
-              </div>
-            </div>
-          </div>
-          <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
-            <button type="button" class="btn btn-secondary btn-sm" onclick="closeModal()">Cancel</button>
-            <button type="button" class="btn btn-dark btn-sm" style="border-radius:999px; padding:7px 16px;" onclick="saveAdFromModal()">${editingAdId ? 'Update' : 'Post'}</button>
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
-  function openEditAdModalById(id, event) {
-    if (event) event.stopPropagation();
-    const ad = cachedFeed.find(item => item.id === id);
-    if (!ad) return;
-    openComposeAdModal(ad);
-  }
-
-  function selectAdEmoji(emoji, btn) {
-    selectedEmoji = emoji;
-    document.querySelectorAll('.emoji-btn').forEach(b => b.classList.remove('selected'));
-    btn.classList.add('selected');
-    updateAdPreview();
-  }
-
-  function updateAdPreview() {
-    const title = document.getElementById('ad-title').value.trim() || 'Your Offer Title';
-    const bg = document.getElementById('ad-bg').value;
-    const color = document.getElementById('ad-color').value;
-    const box = document.getElementById('ad-preview-box');
-    if (!box) return;
-    box.style.background = bg; box.style.color = color;
-    document.getElementById('ad-preview-emoji').textContent = selectedEmoji;
-    document.getElementById('ad-preview-title').textContent = title;
-  }
-
-  async function saveAdFromModal() {
-    const title = document.getElementById('ad-title').value.trim();
-    if (!title) return alert('Enter an offer title first.');
-    const bg = document.getElementById('ad-bg').value;
-    const color = document.getElementById('ad-color').value;
-    try {
-      if (editingAdId) {
-        await api('/api/feed/' + encodeURIComponent(editingAdId), 'PUT', { title, emoji: selectedEmoji, bg, color });
-        closeModal();
-        showProviderDashboard(activeProviderTab);
-      } else {
-        await api('/api/feed', 'POST', { provider: currentUser.name, email: currentUser.email, title, emoji: selectedEmoji, bg, color });
-        closeModal();
-        showProviderDashboard('feed');
-      }
-    } catch (err) { alert(err.message); }
-  }
+  async function fillAndLogin(email,password,role){closeModal();try{const res=await api('/api/login','POST',{email,password});saveSession({...getLocalData().accounts[email.toLowerCase()],...res.user});currentUser.role==='provider'?showProviderDashboard('profile'):showCustomerDashboard('bet');}catch(e){showAuthScreen(role,'login',e.message);}}
+  async function handleAuth(e,role,mode){e.preventDefault();const email=document.getElementById('auth-email').value.trim(),password=document.getElementById('auth-password').value;try{if(mode==='register'){const name=document.getElementById('auth-name').value.trim(),companyNumber=document.getElementById('auth-company-no')?.value.trim()||'',licenceRef=document.getElementById('auth-licence-ref')?.value.trim()||'';const existing=await findExistingAccountMatch({email,name,companyNumber});if(existing)return showAuthScreen(role,mode,'',existing);const res=await api('/api/register','POST',{name,email,password,role,companyNumber,licenceRef,verificationRef:providerVerifiedState.refCode});resetProviderVerification();saveSession({...res.user,companyNumber,licenceRef});}else{const res=await api('/api/login','POST',{email,password});saveSession({...getLocalData().accounts[email.toLowerCase()],...res.user});}currentUser.role==='provider'?showProviderDashboard('profile'):showCustomerDashboard('bet');}catch(err){showAuthScreen(role,mode,err.message);}}
+  async function approveProviderDemo(){const res=await api('/api/provider/verify-demo','POST',{email:currentUser.email});saveSession({...currentUser,...res.user,verificationStatus:'verified'});showProviderDashboard(activeProviderTab);}
+  function signOut(){resetProviderVerification();saveSession(null);showAuthScreen('customer','login');}
+  function openEditProfileModal(focusWebsite=false){pendingBanner=currentUser.banner||'';pendingAvatar=currentUser.avatar||'';const isProvider=currentUser.role==='provider';modalRoot.innerHTML=`<div class="modal-backdrop" onclick="if(event.target===this) closeModal()"><div class="modal-card"><div class="modal-header"><h2 style="font-size:1.12rem;font-weight:800;">Edit Profile</h2><button class="modal-close" onclick="closeModal()">&times;</button></div><div id="profile-modal-error"></div><div class="x-profile-card" style="margin-bottom:14px;"><div class="x-banner" id="edit-banner-preview" onclick="document.getElementById('banner-file-input').click()" style="height:125px;cursor:pointer;${renderBannerStyle(pendingBanner)}"></div><div class="x-profile-body" style="padding:0 14px 12px;"><div class="x-avatar-row" style="margin-top:-36px;"><div class="x-avatar" id="edit-avatar-preview" onclick="document.getElementById('avatar-file-input').click()" style="width:72px;height:72px;cursor:pointer;">${renderAvatarHtml(pendingAvatar)}</div></div></div></div><input id="banner-file-input" type="file" accept="image/*" style="display:none;" onchange="readImageFile(this,'banner')" /><input id="avatar-file-input" type="file" accept="image/*" style="display:none;" onchange="readImageFile(this,'avatar')" /><form onsubmit="saveProfileChanges(event)"><div class="form-group"><label>Display Name</label><input class="form-control" id="prof-name" value="${escapeHtml(currentUser.name)}" required /></div><div class="form-group"><label>Handle</label><input class="form-control" id="prof-handle" value="${escapeHtml(currentUser.handle||'')}" /></div><div class="form-group"><label>Bio</label><textarea class="form-control" id="prof-bio" rows="2">${escapeHtml(currentUser.bio||'')}</textarea></div>${isProvider?`<div class="form-group"><label>Website</label><input class="form-control" id="prof-website" value="${escapeHtml(currentUser.website||'')}" /></div>`:''}<button id="save-profile-btn" class="btn btn-primary btn-block" type="submit">Save Profile</button></form></div></div>`;if(focusWebsite)setTimeout(()=>document.getElementById('prof-website')?.focus(),50);}
+  async function saveProfileChanges(e){e.preventDefault();const payload={email:currentUser.email,name:document.getElementById('prof-name').value.trim(),handle:document.getElementById('prof-handle').value.trim(),bio:document.getElementById('prof-bio').value.trim(),website:document.getElementById('prof-website')?document.getElementById('prof-website').value.trim():(currentUser.website||''),banner:pendingBanner,avatar:pendingAvatar,role:currentUser.role,password:currentUser.password};try{const res=await api('/api/profile','PUT',payload);saveSession({...currentUser,...res.user,banner:pendingBanner,avatar:pendingAvatar});}catch{saveSession({...currentUser,...payload});}closeModal();currentUser.role==='provider'?showProviderDashboard(activeProviderTab):showCustomerDashboard('bet');}
+  function openComposeAdModal(ad=null){if(!ad&&isProviderPending(currentUser))return alert('Waiting verification.');editingAdId=ad?ad.id:null;selectedEmoji=ad?.emoji||'🎰';const emojis=['🎰','⚽','🐎','🐕','🎲','💎','🏆','🔥'];modalRoot.innerHTML=`<div class="modal-backdrop" onclick="if(event.target===this) closeModal()"><div class="modal-card"><div class="modal-header"><h2 style="font-size:1.1rem;font-weight:800;">${editingAdId?'Edit Advert':'Create Advert'}</h2><button class="modal-close" onclick="closeModal()">&times;</button></div><div class="builder-grid"><div><div class="form-group"><label>Offer</label><input class="form-control" id="ad-title" value="${escapeHtml(ad?.title||'')}" oninput="updateAdPreview()" /></div><div class="emoji-grid">${emojis.map(e=>`<button type="button" class="emoji-btn ${e===selectedEmoji?'selected':''}" onclick="selectAdEmoji('${e}',this)">${e}</button>`).join('')}</div><div style="display:flex;gap:14px;margin-top:10px;"><input type="color" id="ad-bg" value="${escapeHtml(ad?.bg||'#0f2942')}" onchange="updateAdPreview()" /><input type="color" id="ad-color" value="${escapeHtml(ad?.color||'#ffffff')}" onchange="updateAdPreview()" /></div></div><div><div class="tile-preview" id="ad-preview-box" style="background:${escapeHtml(ad?.bg||'#0f2942')};color:${escapeHtml(ad?.color||'#ffffff')};"><div id="ad-preview-emoji">${selectedEmoji}</div><div id="ad-preview-title">${escapeHtml(ad?.title||'Offer')}</div></div></div></div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;"><button class="btn btn-secondary btn-sm" onclick="closeModal()">Cancel</button><button class="btn btn-dark btn-sm" onclick="saveAdFromModal()">${editingAdId?'Update':'Post'}</button></div></div></div>`;}
+  function openEditAdModalById(id,e){if(e)e.stopPropagation();const ad=cachedFeed.find(x=>x.id===id);if(ad)openComposeAdModal(ad);}
+  function selectAdEmoji(emoji,btn){selectedEmoji=emoji;document.querySelectorAll('.emoji-btn').forEach(b=>b.classList.remove('selected'));btn.classList.add('selected');updateAdPreview();}
+  function updateAdPreview(){const b=document.getElementById('ad-preview-box');if(!b)return;b.style.background=document.getElementById('ad-bg').value;b.style.color=document.getElementById('ad-color').value;document.getElementById('ad-preview-emoji').textContent=selectedEmoji;document.getElementById('ad-preview-title').textContent=document.getElementById('ad-title').value.trim()||'Offer';}
+  async function saveAdFromModal(){const title=document.getElementById('ad-title').value.trim();if(!title)return;const bg=document.getElementById('ad-bg').value,color=document.getElementById('ad-color').value;if(editingAdId)await api('/api/feed/'+encodeURIComponent(editingAdId),'PUT',{title,emoji:selectedEmoji,bg,color});else await api('/api/feed','POST',{provider:currentUser.name,email:currentUser.email,title,emoji:selectedEmoji,bg,color});closeModal();showProviderDashboard('feed');}
 
   async function viewProviderProfile(providerName) {
-    setHeader(`
-      <a class="btn btn-header" href="faq.html">FAQ</a>
-      <button class="btn btn-header" onclick="signOut()">Sign Out</button>
-    `);
-
+    setHeader(`<a class="btn btn-header" href="faq.html">FAQ</a><button class="btn btn-header" onclick="signOut()">Sign Out</button>`);
     const { provider } = await api('/api/providers/' + encodeURIComponent(providerName));
-    const backAction = currentUser.role === 'provider' ? `showProviderDashboard('feed')` : `showCustomerDashboard('bet')`;
-    const profileSiteUrl = buildProviderSiteUrl(provider.name);
-    const pendingBadge = provider.verificationStatus === 'pending_verification'
-      ? `<span class="role-pill role-pill--pending">Needs to be verified</span>`
-      : `<span>Verified NGA Prototype Operator</span>`;
-
-    const postsHtml = (provider.posts && provider.posts.length > 0)
-      ? provider.posts.map(item => {
-          const itemSiteUrl = buildProviderSiteUrl(item.provider);
-          return `
-            <div class="feed-card" onclick='openOperatorSiteFromCard(${JSON.stringify(item.provider)}, "feed", event)'>
-              <div class="feed-header"><strong>${escapeHtml(item.provider)}</strong><span style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(item.time)}</span></div>
-              <div class="tile-preview" style="height:110px; background:${escapeHtml(item.bg)}; color:${escapeHtml(item.color)};">
-                <div style="font-size:1.6rem; margin-bottom:4px;">${escapeHtml(item.emoji)}</div><div>${escapeHtml(item.title)}</div>
-              </div>
-              <div class="feed-stats"><span>Likes: ${item.likes} &bull; Views: ${item.views}</span>${itemSiteUrl ? `<span style="color:var(--blue); font-weight:700;">Open Website &rarr;</span>` : `<span style="color:var(--text-muted);">NGA Profile Only</span>`}</div>
-            </div>
-          `;
-        }).join('')
-      : `<p style="color:var(--text-muted); font-size:0.9rem; margin-top:8px;">No adverts posted by ${escapeHtml(provider.name)} yet.</p>`;
-
-    app.innerHTML = `
-      <div style="margin-bottom:12px;"><button class="btn btn-secondary btn-sm" onclick="${backAction}">&larr; Back</button></div>
-      <div class="x-profile-card">
-        <div class="x-banner" style="${renderBannerStyle(provider.banner)}"></div>
-        <div class="x-profile-body">
-          <div class="x-avatar-row">
-            <div class="x-avatar">${renderAvatarHtml(provider.avatar)}</div>
-          </div>
-          <div class="x-name">${escapeHtml(provider.name)}</div>
-          <div class="x-handle">${escapeHtml(provider.handle)}</div>
-          <div class="x-bio">${escapeHtml(provider.bio || 'No bio added yet.')}</div>
-          <div class="x-meta">
-            ${profileSiteUrl
-              ? `<span><a href="${escapeHtml(profileSiteUrl)}" onclick='trackProviderClick(${JSON.stringify(provider.name)}, "profile_link", false)'>${escapeHtml(provider.website || provider.name)}</a></span>`
-              : provider.website ? `<span>${escapeHtml(provider.website)}</span>` : ''}
-            ${pendingBadge}
-          </div>
-        </div>
-      </div>
-      <div class="card"><h2 style="font-size:1.05rem;">Posts &amp; Offers by ${escapeHtml(provider.name)}</h2>${postsHtml}</div>
-    `;
+    const backAction = currentUser.role==='provider' ? `showProviderDashboard('feed')` : `showCustomerDashboard('bet')`;
+    const siteUrl = buildProviderSiteUrl(provider.name);
+    app.innerHTML = `<div style="margin-bottom:12px;"><button class="btn btn-secondary btn-sm" onclick="${backAction}">&larr; Back</button></div><div class="x-profile-card"><div class="x-banner" style="${renderBannerStyle(provider.banner)}"></div><div class="x-profile-body"><div class="x-avatar-row"><div class="x-avatar">${renderAvatarHtml(provider.avatar)}</div></div><div class="x-name">${escapeHtml(provider.name)}</div><div class="x-handle">${escapeHtml(provider.handle)}</div><div class="x-bio">${escapeHtml(provider.bio||'')}</div><div class="x-meta">${siteUrl?`<a href="${escapeHtml(siteUrl)}" onclick='trackProviderClick(${JSON.stringify(provider.name)},"profile_link",false)'>${escapeHtml(provider.website||provider.name)}</a>`:''}</div></div></div><div class="card">${(provider.posts||[]).map(item=>`<div class="feed-card" onclick='openOperatorSiteFromCard(${JSON.stringify(item.provider)},"feed",event)'><div class="feed-header"><strong>${escapeHtml(item.provider)}</strong><span>${escapeHtml(item.time)}</span></div><div class="tile-preview" style="height:105px;background:${escapeHtml(item.bg)};color:${escapeHtml(item.color)};"><div>${escapeHtml(item.emoji)}</div><div>${escapeHtml(item.title)}</div></div></div>`).join('')}</div>`;
   }
 
   async function showCustomerDashboard(tab = 'bet') {
-    await refreshCustomerWallet();
-
-    setHeader(`
-      <a class="btn btn-header" href="faq.html">FAQ</a>
-      <a href="https://membersonlycampaign.org.uk/self-access-self-exclude" target="_blank" rel="noopener noreferrer" class="btn btn-danger btn-sm">Self-Exclude</a>
-      <button class="btn btn-header" onclick="signOut()">Sign Out</button>
-    `);
-
-    const ngaIdHtml = currentUser.ngaCustomerId
-      ? `<div class="nga-id-row">
-          <span>NGA Customer Number:</span>
-          <span class="nga-id-code">${escapeHtml(currentUser.ngaCustomerId)}</span>
-          <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 9px; font-size:0.74rem;" onclick='copyNgaId(${JSON.stringify(currentUser.ngaCustomerId)}, this)'>Copy</button>
-          ${currentUser.selfExcluded ? `<span class="role-pill role-pill--excluded" style="margin:0;">Self-Excluded</span>` : ''}
-        </div>`
-      : '';
-
-    const profileStripHtml = `
-      <div class="x-profile-card x-profile-card--compact">
-        <div class="x-banner" style="${renderBannerStyle(currentUser.banner)}"></div>
-        <div class="x-profile-body">
-          <div class="x-avatar-row">
-            <div class="x-avatar">${renderAvatarHtml(currentUser.avatar)}</div>
-            <button class="btn btn-secondary btn-sm" onclick="openEditProfileModal()">Edit Profile</button>
-          </div>
-          <div class="x-name">${escapeHtml(currentUser.name)}</div>
-          <div class="x-handle">${escapeHtml(currentUser.handle || '@customer')}</div>
-          ${ngaIdHtml}
-          <div class="x-bio">${escapeHtml(currentUser.bio || 'Add a short bio, banner, and profile picture to personalise your NGA profile.')}</div>
-        </div>
-      </div>
-    `;
-
+    setHeader(`<a class="btn btn-header" href="faq.html">FAQ</a><a href="https://membersonlycampaign.org.uk/self-access-self-exclude" target="_blank" rel="noopener noreferrer" class="btn btn-danger btn-sm">Self-Exclude</a><button class="btn btn-header" onclick="signOut()">Sign Out</button>`);
+    const profileStripHtml = `<div class="x-profile-card x-profile-card--compact"><div class="x-banner" style="${renderBannerStyle(currentUser.banner)}"></div><div class="x-profile-body"><div class="x-avatar-row"><div class="x-avatar">${renderAvatarHtml(currentUser.avatar)}</div><button class="btn btn-secondary btn-sm" onclick="openEditProfileModal()">Edit Profile</button></div><div class="x-name">${escapeHtml(currentUser.name)}</div><div class="x-handle">${escapeHtml(currentUser.handle||'@customer')}</div>${currentUser.ngaCustomerId?`<div class="nga-id-row"><span>NGA Customer Number:</span><span class="nga-id-code">${escapeHtml(currentUser.ngaCustomerId)}</span><button type="button" class="btn btn-secondary btn-sm" onclick='copyNgaId(${JSON.stringify(currentUser.ngaCustomerId)},this)'>Copy</button></div>`:''}<div class="x-bio">${escapeHtml(currentUser.bio||'')}</div></div></div>`;
     let contentHtml = '';
-    if (tab === 'bet') contentHtml = renderCustomerBetting();
-    if (tab === 'feed') {
-      const q = currentUser.ngaCustomerId ? `?ngaCustomerId=${encodeURIComponent(currentUser.ngaCustomerId)}` : '';
-      const { feed, selfExcluded } = await api('/api/feed' + q);
-      cachedFeed = feed;
-      contentHtml = selfExcluded
-        ? `<div class="card"><div class="msg-error"><strong>Self-Exclusion Active:</strong> All provider adverts are hidden across the NGA network for <code>${escapeHtml(currentUser.ngaCustomerId)}</code>.</div></div>`
-        : renderFeedCards(feed, false);
-    }
-    if (tab === 'account') {
-      const { bets } = await api('/api/bets/' + encodeURIComponent(currentUser.email));
-      contentHtml = renderCustomerAccount(bets);
-    }
-
-    app.innerHTML = `
-      <div class="portal-bar">
-        <div><h1 class="card-title">Welcome, ${escapeHtml(currentUser.name)}</h1></div>
-        <div class="nav-tabs">
-          ${tab !== 'bet' ? `<button class="btn btn-sm btn-secondary" onclick="showCustomerDashboard('bet')">&larr; Deal Finder</button>` : ''}
-          <button class="btn btn-sm ${tab==='feed'?'btn-primary':'btn-secondary'}" onclick="showCustomerDashboard('feed')">Provider Feed</button>
-          <button class="btn btn-sm ${tab==='account'?'btn-primary':'btn-secondary'}" onclick="showCustomerDashboard('account')">My Account</button>
-        </div>
-      </div>
-      ${profileStripHtml}
-      ${contentHtml}
-    `;
-
-    if (tab === 'bet') updateCategoryUI();
+    if (tab==='bet') contentHtml = renderCustomerBetting();
+    if (tab==='feed') { const {feed}=await api('/api/feed'); cachedFeed=feed; contentHtml=renderFeedCards(feed); }
+    if (tab==='account') { const {bets}=await api('/api/bets/'+encodeURIComponent(currentUser.email)); contentHtml=renderCustomerAccount(bets); }
+    app.innerHTML = `<div class="portal-bar"><h1 class="card-title">Welcome, ${escapeHtml(currentUser.name)}</h1><div class="nav-tabs">${tab!=='bet'?`<button class="btn btn-sm btn-secondary" onclick="showCustomerDashboard('bet')">&larr; Deal Finder</button>`:''}<button class="btn btn-sm ${tab==='feed'?'btn-primary':'btn-secondary'}" onclick="showCustomerDashboard('feed')">Provider Feed</button><button class="btn btn-sm ${tab==='account'?'btn-primary':'btn-secondary'}" onclick="showCustomerDashboard('account')">My Account</button></div></div>${profileStripHtml}${contentHtml}`;
+    if (tab==='bet') updateCategoryUI();
   }
 
   function renderCustomerBetting() {
-    return `
-      <div class="card">
-        <h2 style="font-size:1.1rem; margin-bottom:14px;">Find Best Deal &amp; Place a Bet</h2>
-        <div class="form-grid">
-          <div class="form-group">
-            <label for="cat-select">Category</label>
-            <select class="form-control" id="cat-select" onchange="updateCategoryUI()">
-              <option value="track" selected>Track Bets</option>
-              <option value="sports">Sports Bets</option>
-              <option value="casino">Casino Games</option>
-              <option value="esport">eSports</option>
-              <option value="fantasy">Fantasy Arena</option>
-              <option value="pool">Pool Bets</option>
-              <option value="landarcade">Land-Based Venues</option>
-            </select>
-          </div>
-          <div class="form-group" id="subcat-group">
-            <label for="subcat-select">Discipline</label>
-            <select class="form-control" id="subcat-select" onchange="updateSubcategoryUI()">
-              <option value="horse" selected>Horse Racing</option>
-              <option value="greyhound">Greyhound Racing</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="venue-select" id="venue-label">Racecourse</label>
-            <select class="form-control" id="venue-select"></select>
-          </div>
-          <div class="form-group" id="time-group">
-            <label for="time-select" id="time-label">Race Time</label>
-            <select class="form-control" id="time-select">${raceTimes.map(t => `<option>${escapeHtml(t)}</option>`).join('')}</select>
-          </div>
-          <div class="form-group" id="access-group" style="display:none;">
-            <label for="access-select">Access Type</label>
-            <select class="form-control" id="access-select" onchange="document.getElementById('deals-area').innerHTML=''">
-              <option value="walkin" selected>Walk-In</option>
-              <option value="pin">PIN-Protected</option>
-            </select>
-          </div>
-          <div class="form-group" id="stake-group">
-            <label for="stake-input">Test Stake (£)</label>
-            <input class="form-control" id="stake-input" type="number" min="1" step="1" value="5" />
-          </div>
-        </div>
-        <button class="btn btn-primary" onclick="findBestDeals()">Find Best Deal</button>
-      </div>
-      <div id="deals-area"></div>
-    `;
+    return `<div class="card"><h2 style="font-size:1.1rem;margin-bottom:14px;">Find Best Deal &amp; Place a Bet</h2><div class="form-grid"><div class="form-group"><label for="cat-select">Category</label><select class="form-control" id="cat-select" onchange="updateCategoryUI()"><option value="track" selected>Track Bets</option><option value="sports">Sports Bets</option><option value="casino">Casino Games</option><option value="esport">eSports</option><option value="fantasy">Fantasy Arena</option><option value="pool">Pool Bets</option><option value="landarcade">Land-Based Venues</option></select></div><div class="form-group" id="subcat-group"><label for="subcat-select">Discipline</label><select class="form-control" id="subcat-select" onchange="updateSubcategoryUI()"><option value="horse" selected>Horse Racing</option><option value="greyhound">Greyhound Racing</option></select></div><div class="form-group"><label for="venue-select" id="venue-label">Racecourse</label><select class="form-control" id="venue-select"></select></div><div class="form-group" id="time-group"><label for="time-select" id="time-label">Race Time</label><select class="form-control" id="time-select">${raceTimes.map(t=>`<option>${escapeHtml(t)}</option>`).join('')}</select></div><div class="form-group" id="access-group" style="display:none;"><label for="access-select">Access Type</label><select class="form-control" id="access-select"><option value="walkin" selected>Walk-In</option><option value="pin">PIN-Protected</option></select></div><div class="form-group" id="stake-group"><label for="stake-input">Test Stake (£)</label><input class="form-control" id="stake-input" type="number" min="1" value="5" /></div></div><button class="btn btn-primary" onclick="findBestDeals()">Find Best Deal</button></div><div id="deals-area"></div>`;
   }
 
   function updateCategoryUI() {
-    const key = document.getElementById('cat-select')?.value;
-    const cat = categories[key];
-    if (!cat) return;
-
-    const subcatGroup = document.getElementById('subcat-group');
-    const timeGroup = document.getElementById('time-group');
-    const accessGroup = document.getElementById('access-group');
-    const stakeGroup = document.getElementById('stake-group');
-    const venueLabel = document.getElementById('venue-label');
-    const venueSelect = document.getElementById('venue-select');
-    const timeLabel = document.getElementById('time-label');
-
-    if (cat.subcategories) {
-      subcatGroup.style.display = '';
-      updateSubcategoryUI();
-    } else {
-      subcatGroup.style.display = 'none';
-      venueLabel.textContent = cat.venueLabel || 'Track / Venue';
-      venueSelect.innerHTML = cat.venues.map(v => `<option>${escapeHtml(v)}</option>`).join('');
-      if (cat.hasTime) {
-        timeGroup.style.display = '';
-        timeLabel.textContent = cat.timeLabel || 'Time';
-      } else {
-        timeGroup.style.display = 'none';
-      }
-    }
-
-    if (accessGroup) accessGroup.style.display = key === 'landarcade' ? '' : 'none';
-    if (stakeGroup) stakeGroup.style.display = key === 'landarcade' ? 'none' : '';
-    const dealsArea = document.getElementById('deals-area');
-    if (dealsArea) dealsArea.innerHTML = '';
+    const key=document.getElementById('cat-select')?.value,cat=categories[key];if(!cat)return;
+    const subcatGroup=document.getElementById('subcat-group'),timeGroup=document.getElementById('time-group'),accessGroup=document.getElementById('access-group'),stakeGroup=document.getElementById('stake-group'),venueSelect=document.getElementById('venue-select');
+    if(cat.subcategories){subcatGroup.style.display='';updateSubcategoryUI();}else{subcatGroup.style.display='none';document.getElementById('venue-label').textContent=cat.venueLabel||'Venue';venueSelect.innerHTML=cat.venues.map(v=>`<option>${escapeHtml(v)}</option>`).join('');timeGroup.style.display=cat.hasTime?'':'none';if(cat.hasTime)document.getElementById('time-label').textContent=cat.timeLabel||'Time';}
+    if(accessGroup)accessGroup.style.display=key==='landarcade'?'':'none';
+    if(stakeGroup)stakeGroup.style.display=key==='landarcade'?'none':'';
+    document.getElementById('deals-area').innerHTML='';
   }
 
   function updateSubcategoryUI() {
-    const key = document.getElementById('cat-select')?.value;
-    const cat = categories[key];
-    if (!cat || !cat.subcategories) return;
-    const subKey = document.getElementById('subcat-select')?.value;
-    const sub = cat.subcategories[subKey] || Object.values(cat.subcategories)[0];
-
-    document.getElementById('venue-label').textContent = sub.venueLabel || 'Track / Venue';
-    document.getElementById('venue-select').innerHTML = sub.venues.map(v => `<option>${escapeHtml(v)}</option>`).join('');
-    document.getElementById('time-group').style.display = '';
-    document.getElementById('time-label').textContent = sub.timeLabel || 'Time';
-
-    const dealsArea = document.getElementById('deals-area');
-    if (dealsArea) dealsArea.innerHTML = '';
+    const key=document.getElementById('cat-select')?.value,cat=categories[key];if(!cat?.subcategories)return;
+    const sub=cat.subcategories[document.getElementById('subcat-select')?.value]||Object.values(cat.subcategories)[0];
+    document.getElementById('venue-label').textContent=sub.venueLabel||'Venue';
+    document.getElementById('venue-select').innerHTML=sub.venues.map(v=>`<option>${escapeHtml(v)}</option>`).join('');
+    document.getElementById('time-group').style.display='';
+    document.getElementById('time-label').textContent=sub.timeLabel||'Time';
   }
 
   function findBestDeals() {
-    const catKey = document.getElementById('cat-select').value;
-    const cat = categories[catKey];
-    const hasSub = Boolean(cat.subcategories);
-    const subcatKey = hasSub ? document.getElementById('subcat-select').value : '';
-    const activeSpec = hasSub ? cat.subcategories[subcatKey] : cat;
-
-    const venue = document.getElementById('venue-select').value;
-    const showTime = hasSub ? true : Boolean(cat.hasTime);
-    const time = showTime ? document.getElementById('time-select').value : (cat.defaultTime || 'Instant Play');
-    const stake = Math.max(1, Number(document.getElementById('stake-input').value) || 5);
-    const dealsArea = document.getElementById('deals-area');
-
-    if (catKey === 'landarcade') {
-      const accessKey = document.getElementById('access-select')?.value || 'walkin';
-      const accessOpt = cat.accessTypes.find(a => a.key === accessKey) || cat.accessTypes[0];
-      dealsArea.innerHTML = `
-        <div class="card">
-          <h3 style="font-size:1rem;">Land-Based Venues (${escapeHtml(accessOpt.label)} Access)</h3>
-          <p style="font-size:0.82rem; color:var(--text-muted); margin-top:4px;">Select a venue type below to launch the <strong>${escapeHtml(accessOpt.label)}</strong> simulator.</p>
-          <div class="venue-grid">
-            ${cat.venues.map(v => `<a class="venue-card" href="${escapeHtml(accessOpt.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(v)} &rarr;</a>`).join('')}
-          </div>
-        </div>`;
-      return;
-    }
-
-    const pool = [...activeSpec.markets].sort(() => Math.random() - 0.5);
-    lastDeals = demoOperators.map((op, idx) => {
-      const m = pool[idx % pool.length];
-      return { operator: op, marketLabel: m.label, oddsLabel: m.oddsLabel, score: m.score, decimalOdds: m.decimal };
-    }).sort((a, b) => b.score - a.score);
-
-    const isCasinoOrPool = catKey === 'casino' || catKey === 'fantasy' || catKey === 'pool';
-    const catLabel = hasSub ? `${cat.label} — ${activeSpec.label}` : cat.label;
-    const excluded = Boolean(currentUser && currentUser.selfExcluded);
-
-    dealsArea.innerHTML = `
-      <div class="card">
-        <h3 style="font-size:1rem; margin-bottom:4px;">Best Licensed Deals — ${escapeHtml(venue)}${showTime ? ` (${escapeHtml(time)})` : ''}</h3>
-        ${excluded ? `<div class="msg-error" style="margin-top:8px;"><strong>Self-Excluded:</strong> Your NGA account is locked across all operators.</div>` : ''}
-        <p style="font-size:0.82rem; color:var(--text-muted);">Click an <strong>operator name</strong> to view their NGA profile, or click <strong>Place Bet &rarr;</strong> to visit their site and register with your NGA Customer Number.</p>
-        <table>
-          <thead><tr><th>Rank</th><th>Operator</th><th>Market / Offer</th><th>${isCasinoOrPool ? 'Terms' : 'UK Odds'}</th><th>Action</th></tr></thead>
-          <tbody>
-            ${lastDeals.map((d, i) => {
-              const siteUrl = buildProviderSiteUrl(d.operator, {
-                catKey, subcatKey, catLabel, venue, time,
-                marketLabel: d.marketLabel, oddsLabel: d.oddsLabel, decimalOdds: d.decimalOdds, stake
-              });
-              const actionHtml = excluded
-                ? `<span class="btn btn-secondary btn-sm disabled" aria-disabled="true">Self-Excluded</span>`
-                : siteUrl
-                  ? `<a class="btn btn-success btn-sm" href="${escapeHtml(siteUrl)}" onclick='trackProviderClick(${JSON.stringify(d.operator)}, "deals_table", ${i === 0})'>Place Bet &rarr;</a>`
-                  : `<span class="btn btn-secondary btn-sm disabled" aria-disabled="true">No Site</span>`;
-              return `
-                <tr>
-                  <td>#${i + 1}</td>
-                  <td><button class="link-btn" style="font-weight:700;" onclick='viewProviderProfile(${JSON.stringify(d.operator)})'>${escapeHtml(d.operator)}</button>${i === 0 ? '<span class="role-pill role-pill--provider" style="margin:0 0 0 6px;">Best Value</span>' : ''}</td>
-                  <td>${escapeHtml(d.marketLabel)}</td>
-                  <td><strong>${escapeHtml(d.oddsLabel)}</strong></td>
-                  <td>${actionHtml}</td>
-                </tr>`;
-            }).join('')}
-          </tbody>
-        </table>
-      </div>`;
+    const catKey=document.getElementById('cat-select').value,cat=categories[catKey],hasSub=Boolean(cat.subcategories),subcatKey=hasSub?document.getElementById('subcat-select').value:'',spec=hasSub?cat.subcategories[subcatKey]:cat;
+    const venue=document.getElementById('venue-select').value,showTime=hasSub?true:Boolean(cat.hasTime),time=showTime?document.getElementById('time-select').value:(cat.defaultTime||'Instant Play'),stake=Math.max(1,Number(document.getElementById('stake-input').value)||5),dealsArea=document.getElementById('deals-area');
+    if(catKey==='landarcade'){const acc=cat.accessTypes.find(a=>a.key===(document.getElementById('access-select')?.value||'walkin'))||cat.accessTypes[0];dealsArea.innerHTML=`<div class="card"><h3>${escapeHtml(acc.label)} Venues</h3><div class="venue-grid">${cat.venues.map(v=>`<a class="venue-card" href="${escapeHtml(acc.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(v)} &rarr;</a>`).join('')}</div></div>`;return;}
+    const pool=[...spec.markets].sort(()=>Math.random()-0.5);
+    lastDeals=demoOperators.map((op,i)=>{const m=pool[i%pool.length];return{operator:op,marketLabel:m.label,oddsLabel:m.oddsLabel,score:m.score,decimalOdds:m.decimal};}).sort((a,b)=>b.score-a.score);
+    const catLabel=hasSub?`${cat.label} — ${spec.label}`:cat.label;
+    dealsArea.innerHTML=`<div class="card"><h3>Best Deals — ${escapeHtml(venue)}</h3><table><thead><tr><th>Rank</th><th>Operator</th><th>Market</th><th>Odds</th><th>Action</th></tr></thead><tbody>${lastDeals.map((d,i)=>{const siteUrl=buildProviderSiteUrl(d.operator,{catKey,subcatKey,catLabel,venue,time,marketLabel:d.marketLabel,oddsLabel:d.oddsLabel,decimalOdds:d.decimalOdds,stake});return`<tr><td>#${i+1}</td><td><button class="link-btn" onclick='viewProviderProfile(${JSON.stringify(d.operator)})'>${escapeHtml(d.operator)}</button></td><td>${escapeHtml(d.marketLabel)}</td><td><strong>${escapeHtml(d.oddsLabel)}</strong></td><td>${siteUrl?`<a class="btn btn-success btn-sm" href="${escapeHtml(siteUrl)}" onclick='trackProviderClick(${JSON.stringify(d.operator)},"deals_table",${i===0})'>Place Bet &rarr;</a>`:''}</td></tr>`;}).join('')}</tbody></table></div>`;
   }
 
   function renderCustomerAccount(bets) {
-    const opRows = demoOperators.map(op => {
-      const bal = getOperatorBalance(currentUser, op);
-      const url = buildProviderSiteUrl(op);
-      return `
-        <tr>
-          <td><strong>${escapeHtml(op)}</strong></td>
-          <td><strong>£${bal.toFixed(2)}</strong></td>
-          <td><a class="btn btn-secondary btn-sm" href="${escapeHtml(url)}">Open Site &rarr;</a></td>
-        </tr>`;
-    }).join('');
-
-    return `
-      <div class="form-grid">
-        <div class="card">
-          <h2 style="font-size:1.05rem; margin-bottom:12px;">Account Details</h2>
-          <div id="account-msg"></div>
-          <form onsubmit="saveAccountDetails(event)">
-            <div class="form-group">
-              <label>NGA Customer Number (use this to register on each site)</label>
-              <div style="display:flex; gap:8px; align-items:center;">
-                <input class="form-control" value="${escapeHtml(currentUser.ngaCustomerId || '—')}" disabled style="font-family:ui-monospace, monospace; font-weight:700; color:var(--blue);" />
-                ${currentUser.ngaCustomerId ? `<button type="button" class="btn btn-secondary btn-sm" onclick='copyNgaId(${JSON.stringify(currentUser.ngaCustomerId)}, this)'>Copy</button>` : ''}
-              </div>
-            </div>
-            <div class="form-group"><label>Display Name</label><input class="form-control" id="acc-name" value="${escapeHtml(currentUser.name)}" required /></div>
-            <div class="form-group"><label>Email (read-only)</label><input class="form-control" value="${escapeHtml(currentUser.email)}" disabled /></div>
-            <div class="form-group"><label>New Password (optional)</label><input class="form-control" id="acc-pass" type="password" placeholder="Leave blank to keep current" /></div>
-            <button class="btn btn-primary btn-sm" type="submit">Save Changes</button>
-          </form>
-
-          <div style="margin-top:14px; padding-top:14px; border-top:1px solid var(--border);">
-            <label style="font-size:0.82rem; font-weight:700; display:block; margin-bottom:6px;">
-              Unified Self-Exclusion (Demo Toggle)
-            </label>
-            <button
-              type="button"
-              class="btn ${currentUser.selfExcluded ? 'btn-success' : 'btn-danger'} btn-sm"
-              onclick="toggleSelfExclusion(${!currentUser.selfExcluded})"
-            >
-              ${currentUser.selfExcluded ? 'Lift Demo Exclusion (Test Only)' : 'Simulate Self-Exclude NGA Account'}
-            </button>
-            ${currentUser.selfExcluded
-              ? `<div class="msg-error" style="margin-top:8px;"><strong>Excluded:</strong> Bets are blocked across all 5 operators and provider feed adverts are hidden.</div>`
-              : ''}
-          </div>
-        </div>
-        <div class="card">
-          <h2 style="font-size:1.05rem; margin-bottom:8px;">Separate Operator Site Balances</h2>
-          <p style="font-size:0.84rem; color:var(--text-secondary); margin-bottom:8px;">Each licensed operator holds its own separate wallet. Register on each site using your NGA Customer Number to deposit and bet there.</p>
-          <table>
-            <thead><tr><th>Operator</th><th>Site Balance</th><th>Action</th></tr></thead>
-            <tbody>${opRows}</tbody>
-          </table>
-        </div>
-      </div>
-      <div class="card">
-        <h2 style="font-size:1.05rem; margin-bottom:8px;">Recent Bets (${bets.length})</h2>
-        ${bets.length === 0 ? `<p style="color:var(--text-muted); font-size:0.88rem;">No bets placed yet.</p>` : `
-          <table>
-            <thead><tr><th>Venue</th><th>Operator</th><th>Stake</th><th>Odds / Terms</th><th>Result</th><th>Payout</th></tr></thead>
-            <tbody>
-              ${bets.map(b => `
-                <tr>
-                  <td>${escapeHtml(b.venue)} (${escapeHtml(b.time)})</td>
-                  <td><button class="link-btn" onclick='viewProviderProfile(${JSON.stringify(b.operator)})'>${escapeHtml(b.operator)}</button></td>
-                  <td>£${Number(b.stake).toFixed(2)}</td>
-                  <td>${escapeHtml(b.oddsLabel || b.odds)}</td>
-                  <td style="font-weight:700; color:${b.result==='Won'?'var(--emerald)':'var(--danger)'};">${escapeHtml(b.result)}</td>
-                  <td>£${Number(b.payout || 0).toFixed(2)}</td>
-                </tr>`).join('')}
-            </tbody>
-          </table>`}
-      </div>
-    `;
+    const opBals = readOperatorBalances();
+    return `<div class="form-grid"><div class="card"><h2 style="font-size:1.05rem;margin-bottom:12px;">Account Details</h2><div id="account-msg"></div><form onsubmit="saveAccountDetails(event)"><div class="form-group"><label>NGA Customer Number</label><input class="form-control" value="${escapeHtml(currentUser.ngaCustomerId||'—')}" disabled /></div><div class="form-group"><label>Display Name</label><input class="form-control" id="acc-name" value="${escapeHtml(currentUser.name)}" required /></div><div class="form-group"><label>New Password</label><input class="form-control" id="acc-pass" type="password" /></div><button class="btn btn-primary btn-sm" type="submit">Save Changes</button></form></div><div class="card"><h2 style="font-size:1.05rem;margin-bottom:12px;">NGA Hub Balance (Separate)</h2><div id="deposit-msg"></div><p style="font-size:0.86rem;color:var(--text-secondary);margin-bottom:12px;">NGA Hub balance: <strong>£${Number(currentUser.balance||0).toFixed(2)}</strong></p><div class="form-group"><label>Amount (£)</label><input class="form-control" id="deposit-amt" type="number" min="1" max="1000" value="20" /></div><button class="btn btn-success btn-sm" onclick="makeDeposit()">Add Test Funds</button></div></div><div class="card"><h2 style="font-size:1.05rem;margin-bottom:8px;">Separate Casino Balances</h2><table><thead><tr><th>Casino</th><th>Status</th><th>Balance</th></tr></thead><tbody>${opBals.map(o=>`<tr><td>${escapeHtml(o.label)}</td><td>${o.registered?'Registered':'Not registered'}</td><td><strong>£${o.balance.toFixed(2)}</strong></td></tr>`).join('')}</tbody></table></div><div class="card"><h2 style="font-size:1.05rem;margin-bottom:8px;">Recent Bets (${bets.length})</h2>${bets.length?`<table><thead><tr><th>Venue</th><th>Operator</th><th>Stake</th><th>Result</th><th>Payout</th></tr></thead><tbody>${bets.map(b=>`<tr><td>${escapeHtml(b.venue)}</td><td>${escapeHtml(b.operator)}</td><td>£${Number(b.stake).toFixed(2)}</td><td>${escapeHtml(b.result)}</td><td>£${Number(b.payout||0).toFixed(2)}</td></tr>`).join('')}</tbody></table>`:'<p style="color:var(--text-muted);">No bets recorded yet.</p>'}</div>`;
   }
 
-  async function saveAccountDetails(e) {
-    e.preventDefault();
-    const name = document.getElementById('acc-name').value.trim();
-    const newPassword = document.getElementById('acc-pass').value;
-    try {
-      const res = await api('/api/account', 'PUT', { currentEmail: currentUser.email, name, newPassword });
-      saveSession({ ...currentUser, ...res.user });
-      document.getElementById('account-msg').innerHTML = `<div class="msg-success">Account updated.</div>`;
-    } catch (err) { document.getElementById('account-msg').innerHTML = `<div class="msg-error">${escapeHtml(err.message)}</div>`; }
-  }
+  async function saveAccountDetails(e){e.preventDefault();const res=await api('/api/account','PUT',{currentEmail:currentUser.email,name:document.getElementById('acc-name').value.trim(),newPassword:document.getElementById('acc-pass').value});saveSession({...currentUser,...res.user});document.getElementById('account-msg').innerHTML=`<div class="msg-success">Account updated.</div>`;}
+  async function makeDeposit(){const res=await api('/api/deposit','POST',{email:currentUser.email,amount:Number(document.getElementById('deposit-amt').value)});saveSession({...currentUser,...res.user});showCustomerDashboard('account');}
 
-  async function makeDeposit() {
-    const amount = Number(document.getElementById('deposit-amt').value);
-    try {
-      const res = await api('/api/deposit', 'POST', { email: currentUser.email, amount });
-      saveSession({ ...currentUser, ...res.user });
-      showCustomerDashboard('account');
-    } catch (err) { document.getElementById('deposit-msg').innerHTML = `<div class="msg-error">${escapeHtml(err.message)}</div>`; }
-  }
-
-  async function showProviderDashboard(tab = 'profile') {
-    activeProviderTab = tab;
-    setHeader(`
-      <a class="btn btn-header" href="faq.html">FAQ</a>
-      <button class="btn btn-header" onclick="signOut()">Sign Out</button>
-    `);
-
-    const [{ feed }, stats] = await Promise.all([
-      api('/api/feed'),
-      api('/api/provider/stats/' + encodeURIComponent(currentUser.name))
-    ]);
-
-    cachedFeed = feed;
-    const pending = isProviderPending(currentUser);
-    const myPosts = feed.filter(f => f.provider.toLowerCase() === currentUser.name.toLowerCase());
-    const ownerSiteUrl = buildProviderSiteUrl(currentUser.name);
-
-    const pendingBannerHtml = pending
-      ? `<div class="test-banner" style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
-          <div><strong>Needs to be verified:</strong> Ref ${escapeHtml(currentUser.verificationRef || 'UKGC-PENDING')}. Posting to the feed is locked (<em>Waiting verification</em>) until approval.</div>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="approveProviderDemo()">Simulate Regulator Approval</button>
-        </div>`
-      : '';
-
-    let centerHtml = '';
-    if (tab === 'feed') {
-      centerHtml = `
-        ${pendingBannerHtml}
-        <div class="card" style="margin-bottom:0;">
-          <h1 class="card-title" style="margin-bottom:4px;">Feed</h1>
-          <p style="font-size:0.84rem; color:var(--text-muted);">Live provider advertising feed. Click any advert to inspect that operator's NGA profile.</p>
-          ${feed.map(item => `
-            <div class="feed-card" onclick='viewProviderProfile(${JSON.stringify(item.provider)})'>
-              <div class="feed-header"><strong>${escapeHtml(item.provider)}</strong><span style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(item.time)}</span></div>
-              <div class="tile-preview" style="height:105px; background:${escapeHtml(item.bg)}; color:${escapeHtml(item.color)};">
-                <div style="font-size:1.5rem; margin-bottom:4px;">${escapeHtml(item.emoji)}</div><div>${escapeHtml(item.title)}</div>
-              </div>
-              <div class="feed-stats"><span>Likes: ${item.likes} &bull; Views: ${item.views}</span><span style="color:var(--blue); font-weight:700;">View Profile &rarr;</span></div>
-            </div>`).join('')}
-        </div>`;
-    } else if (tab === 'stats') {
-      centerHtml = `
-        ${pendingBannerHtml}
-        <div class="card" style="margin-bottom:14px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-            <div>
-              <h1 class="card-title">Partner Attribution &amp; Stats</h1>
-              <p style="font-size:0.86rem; color:var(--text-muted);">Operator: <strong>${escapeHtml(currentUser.name)}</strong> &bull; Network reach: <strong>${stats.registeredCustomers}</strong> test customers</p>
-            </div>
-            <button class="btn btn-secondary btn-sm" onclick="showProviderDashboard('profile')">&larr; Back to Profile</button>
-          </div>
-        </div>
-        <div class="stats-grid">
-          <div class="stat-card"><div class="stat-label">Outbound Clicks</div><div class="stat-value">${stats.outboundClicks}</div><div class="stat-sub">NGA &rarr; your site &amp; slips</div></div>
-          <div class="stat-card"><div class="stat-label">Conversions</div><div class="stat-value">${stats.conversions}</div><div class="stat-sub">${stats.conversionRate}% click-to-slip rate</div></div>
-          <div class="stat-card"><div class="stat-label">Attributed Handle</div><div class="stat-value">£${Number(stats.attributedVolume).toFixed(2)}</div><div class="stat-sub">Test stake routed via NGA</div></div>
-          <div class="stat-card"><div class="stat-label">Est. RevShare (8%)</div><div class="stat-value">£${Number(stats.estRevShare).toFixed(2)}</div><div class="stat-sub">Simulated referral fee</div></div>
-        </div>
-        <div class="stats-grid">
-          <div class="stat-card"><div class="stat-label">Feed CTR</div><div class="stat-value">${stats.feedCtr}%</div><div class="stat-sub">${stats.totalFeedViews} views &bull; ${stats.postsCount} ads</div></div>
-          <div class="stat-card"><div class="stat-label">Best-Value Share</div><div class="stat-value">${stats.bestValueShare}%</div><div class="stat-sub">#1 ranked deal clicks</div></div>
-          <div class="stat-card"><div class="stat-label">Safer-Play Pulse</div><div class="stat-value">${stats.rgChecksPassed}%</div><div class="stat-sub">${stats.excludedBlocks} exclusion blocks</div></div>
-        </div>`;
-    } else {
-      centerHtml = `
-        ${pendingBannerHtml}
-        <div class="x-profile-card">
-          <div class="x-banner" style="${renderBannerStyle(currentUser.banner)}"></div>
-          <div class="x-profile-body">
-            <div class="x-avatar-row">
-              <div class="x-avatar">${renderAvatarHtml(currentUser.avatar)}</div>
-              <button class="btn btn-secondary btn-sm" onclick="openEditProfileModal()">Edit Profile</button>
-            </div>
-            <div class="x-name">${escapeHtml(currentUser.name)}</div>
-            <div class="x-handle">${escapeHtml(currentUser.handle || '@provider')}</div>
-            <div class="x-bio">${escapeHtml(currentUser.bio || 'No bio added yet. Click Edit Profile to set up your operator profile.')}</div>
-            <div class="x-meta">
-              ${ownerSiteUrl
-                ? `<span><a href="${escapeHtml(ownerSiteUrl)}" onclick='trackProviderClick(${JSON.stringify(currentUser.name)}, "owner_website", false)'>${escapeHtml(currentUser.website || currentUser.name)}</a></span>`
-                : currentUser.website ? `<span>${escapeHtml(currentUser.website)}</span>` : `<span><button type="button" class="link-btn" onclick="openEditProfileModal(true)">Add website</button></span>`}
-              ${pending ? `<span class="role-pill role-pill--pending" style="margin:0;">Needs to be verified</span>` : `<span>Verified NGA Provider</span>`}
-            </div>
-          </div>
-        </div>
-        <div class="card" style="margin-bottom:0;">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-            <h2 style="font-size:1.05rem;">Your Adverts (${myPosts.length})</h2>
-          </div>
-          ${myPosts.length === 0
-            ? `<p style="color:var(--text-muted); font-size:0.88rem; margin-top:10px;">${pending ? 'Waiting verification — you can publish adverts to the feed once approved.' : 'No adverts posted yet. Click <strong>Post</strong> on the left to publish one to the feed.'}</p>`
-            : myPosts.map(item => {
-                const itemSiteUrl = buildProviderSiteUrl(item.provider);
-                return `
-                  <div class="feed-card" onclick='openOperatorSiteFromCard(${JSON.stringify(item.provider)}, "owner_ad", event)'>
-                    <div class="feed-header">
-                      <strong>${escapeHtml(item.provider)}</strong>
-                      <div style="display:flex; align-items:center; gap:8px;">
-                        <span style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(item.time)}</span>
-                        <button type="button" class="btn btn-secondary btn-sm" onclick='openEditAdModalById(${JSON.stringify(item.id)}, event)'>Edit Ad</button>
-                      </div>
-                    </div>
-                    <div class="tile-preview" style="height:105px; background:${escapeHtml(item.bg)}; color:${escapeHtml(item.color)};">
-                      <div style="font-size:1.5rem; margin-bottom:4px;">${escapeHtml(item.emoji)}</div><div>${escapeHtml(item.title)}</div>
-                    </div>
-                    <div class="feed-stats"><span>Likes: ${item.likes} &bull; Views: ${item.views}</span>${itemSiteUrl ? `<span style="color:var(--blue); font-weight:700;">Open Website &rarr;</span>` : `<span style="color:var(--text-muted);">NGA Profile Only</span>`}</div>
-                  </div>
-                `;
-              }).join('')}
-        </div>`;
-    }
-
-    app.innerHTML = `
-      <div class="x-shell">
-        <aside class="x-sidebar" aria-label="Provider navigation">
-          <button type="button" class="x-nav-btn ${tab==='feed'?'active':''}" onclick="showProviderDashboard('feed')">Feed</button>
-          <button type="button" class="x-nav-btn ${tab==='profile'?'active':''}" onclick="showProviderDashboard('profile')">Profile</button>
-          <button type="button" class="btn btn-dark x-compose-btn ${pending ? 'disabled' : ''}" ${pending ? 'disabled title="Waiting verification"' : 'onclick="openComposeAdModal()"'}>${pending ? 'Waiting verification' : 'Post'}</button>
-        </aside>
-        <section>${centerHtml}</section>
-        <aside class="x-right-rail">
-          <div class="rail-card rail-card--clickable" onclick="showProviderDashboard('stats')" title="Open Partner Attribution & Stats">
-            <h3>Operator Snapshot</h3>
-            <p style="color:var(--text-secondary); margin-bottom:10px;"><strong>${escapeHtml(currentUser.name)}</strong></p>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
-              <div style="background:var(--bg-subtle); padding:8px; border-radius:8px;">
-                <div style="font-size:0.7rem; color:var(--text-muted); font-weight:700;">CLICKS</div>
-                <div style="font-weight:800;">${stats.outboundClicks}</div>
-              </div>
-              <div style="background:var(--bg-subtle); padding:8px; border-radius:8px;">
-                <div style="font-size:0.7rem; color:var(--text-muted); font-weight:700;">CONV. %</div>
-                <div style="font-weight:800;">${stats.conversionRate}%</div>
-              </div>
-            </div>
-            <span style="color:var(--blue); font-size:0.82rem; font-weight:700;">View Stats &amp; Revenue &rarr;</span>
-          </div>
-        </aside>
-      </div>
-    `;
-  }
-
-  function renderFeedCards(feed, isProvider) {
-    return `
-      <div class="card">
-        <h2 style="font-size:1.1rem;">Provider Advertising Feed</h2>
-        <p style="font-size:0.84rem; color:var(--text-muted); margin-top:2px;">${isProvider ? 'Click any advert to view that operator\'s NGA profile.' : 'Click any advert to view the operator\'s profile &amp; website.'}</p>
-        ${feed.map(item => `
-          <div class="feed-card" onclick='viewProviderProfile(${JSON.stringify(item.provider)})'>
-            <div class="feed-header"><strong>${escapeHtml(item.provider)}</strong><span style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(item.time)}</span></div>
-            <div class="tile-preview" style="height:105px; background:${escapeHtml(item.bg)}; color:${escapeHtml(item.color)};">
-              <div style="font-size:1.5rem; margin-bottom:4px;">${escapeHtml(item.emoji)}</div><div>${escapeHtml(item.title)}</div>
-            </div>
-            <div class="feed-stats"><span>Likes: ${item.likes} &bull; Views: ${item.views}</span><span style="color:var(--blue); font-weight:700;">View Profile &amp; Website &rarr;</span></div>
-          </div>`).join('')}
-      </div>`;
-  }
+  async function showProviderDashboard(tab='profile'){activeProviderTab=tab;setHeader(`<a class="btn btn-header" href="faq.html">FAQ</a><button class="btn btn-header" onclick="signOut()">Sign Out</button>`);const [{feed},stats]=await Promise.all([api('/api/feed'),api('/api/provider/stats/'+encodeURIComponent(currentUser.name))]);cachedFeed=feed;const pending=isProviderPending(currentUser);const myPosts=feed.filter(f=>f.provider.toLowerCase()===currentUser.name.toLowerCase());app.innerHTML=`<div class="x-shell"><aside class="x-sidebar"><button class="x-nav-btn ${tab==='feed'?'active':''}" onclick="showProviderDashboard('feed')">Feed</button><button class="x-nav-btn ${tab==='profile'?'active':''}" onclick="showProviderDashboard('profile')">Profile</button><button class="btn btn-dark x-compose-btn ${pending?'disabled':''}" ${pending?'disabled':'onclick="openComposeAdModal()"'}>${pending?'Waiting verification':'Post'}</button></aside><section>${tab==='feed'?renderFeedCards(feed):`<div class="card"><h2>${escapeHtml(currentUser.name)}</h2><p>Clicks: ${stats.outboundClicks} &bull; Conversions: ${stats.conversions}</p>${myPosts.map(p=>`<div class="feed-card" onclick='openEditAdModalById(${JSON.stringify(p.id)},event)'><strong>${escapeHtml(p.title)}</strong></div>`).join('')}</div>`}</section><aside class="x-right-rail"><div class="rail-card"><h3>Snapshot</h3><p>RevShare: £${Number(stats.estRevShare||0).toFixed(2)}</p></div></aside></div>`;}
+  function renderFeedCards(feed){return`<div class="card">${feed.map(item=>`<div class="feed-card" onclick='viewProviderProfile(${JSON.stringify(item.provider)})'><div class="feed-header"><strong>${escapeHtml(item.provider)}</strong><span>${escapeHtml(item.time)}</span></div><div class="tile-preview" style="height:105px;background:${escapeHtml(item.bg)};color:${escapeHtml(item.color)};"><div>${escapeHtml(item.emoji)}</div><div>${escapeHtml(item.title)}</div></div></div>`).join('')}</div>`;}
 
   memoryData = defaultLocalData();
   cookieConsent = readConsentCookie();
   if (canPersistCookies()) {
-    try {
-      const storedRaw = localStorage.getItem(STORAGE_KEY);
-      if (storedRaw) memoryData = { ...defaultLocalData(), ...JSON.parse(storedRaw) };
-    } catch {}
+    try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) memoryData = { ...defaultLocalData(), ...JSON.parse(raw) }; } catch {}
   } else {
-    try {
-      localStorage.removeItem(SESSION_KEY);
-      localStorage.removeItem(LAST_LOGIN_HINT_KEY);
-      localStorage.removeItem(STORAGE_KEY);
-    } catch {}
+    try { localStorage.removeItem(SESSION_KEY); localStorage.removeItem(LAST_LOGIN_HINT_KEY); localStorage.removeItem(STORAGE_KEY); } catch {}
   }
 
   const urlParams = new URLSearchParams(window.location.search);
@@ -1955,22 +932,15 @@
   const savedReturnUser = returningFromSite ? loadSession() : null;
 
   if (savedReturnUser && savedReturnUser.email) {
-    const localAcc = getLocalData().accounts[savedReturnUser.email.toLowerCase()] || {};
-    currentUser = { ...localAcc, ...savedReturnUser };
+    currentUser = { ...(getLocalData().accounts[savedReturnUser.email.toLowerCase()] || {}), ...savedReturnUser };
     rememberedHintMemory = { email: currentUser.email, role: currentUser.role || 'customer', name: currentUser.name || '' };
-    if (window.history && window.history.replaceState) {
-      window.history.replaceState({}, document.title, window.location.pathname);
-    }
-    if (currentUser.role === 'provider') showProviderDashboard('profile');
-    else showCustomerDashboard('bet');
+    if (window.history?.replaceState) window.history.replaceState({}, document.title, window.location.pathname);
+    currentUser.role === 'provider' ? showProviderDashboard('profile') : showCustomerDashboard('bet');
   } else {
     const lastHint = getLastLoginHint();
     currentUser = null;
     showAuthScreen(lastHint?.role === 'provider' ? 'provider' : 'customer', 'login');
-    if (lastHint?.email) {
-      const emailInput = document.getElementById('auth-email');
-      if (emailInput) emailInput.value = lastHint.email;
-    }
+    if (lastHint?.email) { const el = document.getElementById('auth-email'); if (el) el.value = lastHint.email; }
   }
   renderCookieConsentModal();
 </script>
