@@ -233,6 +233,7 @@
 <div id="modal-root"></div>
 <div id="cookie-root"></div>
 
+<script>
   function renderPigeonSvg(isLock) {
     const bodyFill = isLock ? '#b91c1c' : '#64748b';
     const wingFill = isLock ? '#7f1d1d' : '#475569';
@@ -280,7 +281,6 @@
       </div>
     `;
   }
-
   const STORAGE_KEY = 'nga_prototype_data_v1';
   const SESSION_KEY = 'nga_remembered_user_v1';
   const LAST_LOGIN_HINT_KEY = 'nga_last_login_hint_v1';
@@ -439,7 +439,6 @@
       </div>
     `;
   }
-</script>
 
   async function wipeAllData() {
     const btn = document.getElementById('confirm-wipe-btn');
