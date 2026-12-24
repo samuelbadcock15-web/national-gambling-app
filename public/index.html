@@ -255,6 +255,20 @@
     return operatorKeyFromName(name).replace(/[^a-z0-9]+/g, '-');
   }
 
+  function simpleHash(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return 'FACE-' + (h >>> 0).toString(16).toUpperCase().padStart(8, '0');
+  }
+
+  function computeClientAvatarHash(avatar) {
+    const s = String(avatar || '').trim();
+    return s ? simpleHash(s) : '';
+  }
+
   function getOperatorBalance(user, operatorName) {
     if (!user) return 0;
     const key = operatorKeyFromName(operatorName);
@@ -263,6 +277,10 @@
       user.operatorBalances = { ...DEFAULT_OPERATOR_BALANCES };
     }
     try {
+      const reg = JSON.parse(localStorage.getItem(`nga_op_reg_${slug.replace(/-/g, '_')}`) || 'null');
+      if (reg && Number.isFinite(Number(reg.balance))) {
+        return Math.max(0, Math.round(Number(reg.balance) * 100) / 100);
+      }
       const localSiteBal = localStorage.getItem(`nga_balance_${slug}`);
       if (localSiteBal !== null && Number.isFinite(Number(localSiteBal))) {
         return Math.max(0, Math.round(Number(localSiteBal) * 100) / 100);
@@ -606,24 +624,30 @@
     }
   }
 
-  function findLocalExclusionMatch(data, { email = '', ngaCustomerId = '' }) {
+  function findLocalExclusionMatch(data, { email = '', ngaCustomerId = '', avatarHash = '' }) {
     const cleanEmail = String(email || '').trim().toLowerCase();
     const cleanId = String(ngaCustomerId || '').trim().toUpperCase();
+    const cleanHash = String(avatarHash || '').trim().toUpperCase();
     return (data.exclusionRegister || []).find(entry => {
       if (!entry || !entry.active) return false;
+      if (entry.expiresAt && Date.now() >= Date.parse(entry.expiresAt)) return false;
       if (cleanEmail && String(entry.email || '').toLowerCase() === cleanEmail) return true;
       if (cleanId && String(entry.ngaCustomerId || '').toUpperCase() === cleanId) return true;
+      if (cleanHash && String(entry.avatarHash || '').toUpperCase() === cleanHash) return true;
       return false;
     }) || null;
   }
 
-  function appendLocalAuditLog(data, { action, email = '', ngaCustomerId = '', matched = false, detail = '' }) {
+  function appendLocalAuditLog(data, { action, email = '', ngaCustomerId = '', avatarHash = '', scope = 'all_channels', duration = '1_year', matched = false, detail = '' }) {
     if (!Array.isArray(data.exclusionAuditLog)) data.exclusionAuditLog = [];
     const entry = {
       id: 'ex-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
       action,
       email: email ? email.replace(/(.{2}).+(@.+)/, '$1***$2') : '',
       ngaCustomerId: ngaCustomerId || '',
+      avatarHash: avatarHash || '',
+      scope,
+      duration,
       matched: Boolean(matched),
       detail,
       createdAt: new Date().toISOString()
@@ -644,18 +668,21 @@
       const active = data.exclusionRegister.filter(e => e.active);
       return {
         count: active.length,
-        entries: active.map(e => ({ ngaCustomerId: e.ngaCustomerId, excludedAt: e.excludedAt, reason: e.reason || 'National Self-Exclusion' })),
-        log: data.exclusionAuditLog.slice(0, 25)
+        entries: active.map(e => ({ ngaCustomerId: e.ngaCustomerId, avatarHash: e.avatarHash || '', scope: e.scope || 'all_channels', duration: e.duration || '1_year', excludedAt: e.excludedAt, expiresAt: e.expiresAt || null })),
+        log: data.exclusionAuditLog.slice(0, 30)
       };
     }
     if (url === '/api/accounts' && method === 'GET') return { accounts: Object.values(data.accounts || {}) };
     if (url === '/api/register' && method === 'POST') {
       const email = body.email.trim().toLowerCase();
-      const regMatch = findLocalExclusionMatch(data, { email });
+      const avatarHash = body.role === 'customer' ? computeClientAvatarHash(body.avatar) : '';
+      if (body.role === 'customer' && !avatarHash) throw new Error('Customer registration requires a profile picture.');
+      const regMatch = findLocalExclusionMatch(data, { email, avatarHash });
       if (regMatch) {
-        appendLocalAuditLog(data, { action: 'REGISTER_BLOCKED', email, ngaCustomerId: regMatch.ngaCustomerId, matched: true, detail: 'Flagged against NGA self-exclusion register during sign-up.' });
+        const matchReason = String(regMatch.email || '').toLowerCase() === email ? 'email match' : 'face-hash match';
+        appendLocalAuditLog(data, { action: 'REGISTER_BLOCKED', email, ngaCustomerId: regMatch.ngaCustomerId, avatarHash, matched: true, detail: `Uh oh — flagged (${matchReason} against ${regMatch.ngaCustomerId}).` });
         saveLocalData(data);
-        throw new Error(`Flagged by NGA Self-Exclusion Register (${regMatch.ngaCustomerId}). Registration is blocked.`);
+        throw new Error(`Uh oh — flagged by NGA Central Routing Hub (${matchReason} on ${regMatch.ngaCustomerId}). Re-registration is blocked.`);
       }
       if (data.accounts[email]) throw new Error('A test account with that email already exists.');
       const cleanName = body.name.trim();
@@ -663,6 +690,7 @@
       const user = {
         name: cleanName, email, password: body.password, role: body.role,
         ngaCustomerId: body.role === 'customer' ? generateLocalNgaId(data.accounts) : '',
+        avatarHash,
         companyNumber: body.companyNumber || '', licenceRef: body.licenceRef || '',
         verificationStatus: body.role === 'provider' ? 'pending_verification' : 'verified',
         verificationRef: body.role === 'provider' ? (body.verificationRef || ('UKGC-' + Math.floor(100000 + Math.random() * 900000))) : '',
@@ -680,12 +708,14 @@
       const op = qs.get('operator') || '';
       const user = Object.values(data.accounts || {}).find(a => a.role === 'customer' && String(a.ngaCustomerId || '').toUpperCase() === cleanId);
       if (!user) throw new Error('NGA customer account not found.');
-      const regMatch = findLocalExclusionMatch(data, { email: user.email, ngaCustomerId: user.ngaCustomerId });
+      const hash = user.avatarHash || computeClientAvatarHash(user.avatar);
+      const regMatch = findLocalExclusionMatch(data, { email: user.email, ngaCustomerId: user.ngaCustomerId, avatarHash: hash });
       return {
-        ngaCustomerId: user.ngaCustomerId, name: user.name, email: user.email,
+        ngaCustomerId: user.ngaCustomerId, name: user.name, email: user.email, avatarHash: hash,
         balance: op ? getOperatorBalance(user, op) : Number(user.balance || 0),
         operatorBalances: user.operatorBalances || { ...DEFAULT_OPERATOR_BALANCES },
-        selfExcluded: Boolean(user.selfExcluded || regMatch), excludedAt: user.excludedAt || regMatch?.excludedAt || null
+        selfExcluded: Boolean(user.selfExcluded || regMatch), excludedAt: user.excludedAt || regMatch?.excludedAt || null,
+        exclusionScope: regMatch?.scope || user.exclusionScope || null, exclusionExpiresAt: regMatch?.expiresAt || user.exclusionExpiresAt || null
       };
     }
     if (url === '/api/self-exclude' && method === 'POST') {
@@ -694,26 +724,34 @@
       const user = (cleanEmail && data.accounts[cleanEmail]) || Object.values(data.accounts || {}).find(a => a.role === 'customer' && String(a.ngaCustomerId || '').toUpperCase() === cleanId);
       const targetEmail = user ? user.email : cleanEmail;
       const targetId = (user && user.ngaCustomerId) || cleanId;
+      const targetHash = String(body.avatarHash || user?.avatarHash || computeClientAvatarHash(user?.avatar) || '').trim().toUpperCase();
       if (!targetEmail && !targetId) throw new Error('Customer account not found.');
-      const nowIso = new Date().toISOString();
+      const nowMs = Date.now();
+      const nowIso = new Date(nowMs).toISOString();
       const active = Boolean(body.excluded);
-      const matches = Object.values(data.accounts || {}).filter(a => a.role === 'customer' && ((targetEmail && a.email === targetEmail) || (targetId && String(a.ngaCustomerId || '').toUpperCase() === targetId)));
-      matches.forEach(acc => { acc.selfExcluded = active; acc.excludedAt = active ? nowIso : null; });
-      data.exclusionRegister = data.exclusionRegister.filter(e => !((targetEmail && e.email === targetEmail) || (targetId && String(e.ngaCustomerId || '').toUpperCase() === targetId)));
-      if (active) data.exclusionRegister.unshift({ email: targetEmail, ngaCustomerId: targetId, active: true, excludedAt: nowIso, reason: body.reason || 'National Self-Exclusion Register' });
+      const duration = body.duration || '1_year';
+      const scope = body.scope || 'all_channels';
+      const daysMap = { '6_months': 183, '1_year': 365, '5_years': 1825 };
+      const expiresAt = active && daysMap[duration] ? new Date(nowMs + daysMap[duration] * 86400000).toISOString() : null;
+      const accountList = Object.values(data.accounts || {}).filter(a => a.role === 'customer');
+      const matches = accountList.filter(a => (targetEmail && a.email === targetEmail) || (targetId && String(a.ngaCustomerId || '').toUpperCase() === targetId) || (targetHash && (a.avatarHash || computeClientAvatarHash(a.avatar)) === targetHash));
+      matches.forEach(acc => { acc.selfExcluded = active; acc.excludedAt = active ? nowIso : null; acc.exclusionScope = active ? scope : null; acc.exclusionExpiresAt = expiresAt; if (targetHash) acc.avatarHash = targetHash; });
+      data.exclusionRegister = data.exclusionRegister.filter(e => !((targetEmail && e.email === targetEmail) || (targetId && String(e.ngaCustomerId || '').toUpperCase() === targetId) || (targetHash && e.avatarHash === targetHash)));
+      if (active) data.exclusionRegister.unshift({ email: targetEmail, ngaCustomerId: targetId, avatarHash: targetHash, scope, duration, active: true, excludedAt: nowIso, expiresAt });
       const audit = appendLocalAuditLog(data, {
-        action: active ? 'EXCLUDED_AND_REGISTERED' : 'EXCLUSION_LIFTED_DEMO',
-        email: targetEmail, ngaCustomerId: targetId, matched: matches.length > 0,
-        detail: active ? `Scanned ${Object.keys(data.accounts || {}).length} accounts; matched ${matches.length} and added to register.` : 'Demo exclusion lifted.'
+        action: active ? 'HUB_ROUTED_EXCLUSION' : 'EXCLUSION_LIFTED_DEMO',
+        email: targetEmail, ngaCustomerId: targetId, avatarHash: targetHash, scope, duration, matched: matches.length > 0,
+        detail: active ? `Scanned ${accountList.length} accounts; matched ${matches.length} (${targetHash || 'no face-hash'}); routed to hub.` : 'Demo exclusion lifted.'
       });
       saveLocalData(data);
-      return { user: matches[0] || user || { email: targetEmail, ngaCustomerId: targetId, selfExcluded: active, excludedAt: active ? nowIso : null }, registerCount: data.exclusionRegister.filter(e => e.active).length, matchedAccounts: matches.length, audit };
+      return { user: matches[0] || user || { email: targetEmail, ngaCustomerId: targetId, avatarHash: targetHash, selfExcluded: active, excludedAt: active ? nowIso : null, exclusionScope: scope, exclusionExpiresAt: expiresAt }, scannedAccounts: accountList.length, matchedAccounts: matches.length, registerCount: data.exclusionRegister.filter(e => e.active).length, audit };
     }
     if (url === '/api/verify-nga-id' && method === 'POST') {
       const cleanId = String(body.ngaCustomerId || '').trim().toUpperCase();
       const user = Object.values(data.accounts || {}).find(a => a.role === 'customer' && String(a.ngaCustomerId || '').toUpperCase() === cleanId);
       if (!user) throw new Error('No active NGA customer account found for that number.');
-      const regMatch = findLocalExclusionMatch(data, { email: user.email, ngaCustomerId: user.ngaCustomerId });
+      const hash = user.avatarHash || computeClientAvatarHash(user.avatar);
+      const regMatch = findLocalExclusionMatch(data, { email: user.email, ngaCustomerId: user.ngaCustomerId, avatarHash: hash });
       const isExcluded = Boolean(user.selfExcluded || regMatch);
       return { valid: !isExcluded, ngaCustomerId: user.ngaCustomerId, name: user.name, email: user.email, balance: Number(user.balance || 0), operatorBalances: user.operatorBalances || { ...DEFAULT_OPERATOR_BALANCES }, selfExcluded: isExcluded, excludedAt: user.excludedAt || regMatch?.excludedAt || null };
     }
@@ -727,11 +765,12 @@
       const user = data.accounts[body.email.trim().toLowerCase()];
       if (!user) throw new Error('No test account found for that email. Please register first.');
       if (user.password !== body.password) throw new Error('Incorrect password.');
-      const regMatch = findLocalExclusionMatch(data, { email: user.email, ngaCustomerId: user.ngaCustomerId });
+      const hash = user.avatarHash || computeClientAvatarHash(user.avatar);
+      const regMatch = findLocalExclusionMatch(data, { email: user.email, ngaCustomerId: user.ngaCustomerId, avatarHash: hash });
       if (user.selfExcluded || regMatch) {
-        appendLocalAuditLog(data, { action: 'LOGIN_FLAGGED', email: user.email, ngaCustomerId: user.ngaCustomerId, matched: true, detail: 'Sign-in matched active self-exclusion register entry.' });
+        appendLocalAuditLog(data, { action: 'LOGIN_FLAGGED', email: user.email, ngaCustomerId: user.ngaCustomerId, avatarHash: hash, matched: true, detail: 'Uh oh — sign-in matched active self-exclusion register entry.' });
         saveLocalData(data);
-        throw new Error(`Account flagged on NGA Self-Exclusion Register (${user.ngaCustomerId || 'ACTIVE'}). Access is locked.`);
+        throw new Error(`Uh oh — account flagged on NGA Self-Exclusion Register (${user.ngaCustomerId || 'ACTIVE'}). Access is locked.`);
       }
       if (user.role === 'customer' && !user.ngaCustomerId) { user.ngaCustomerId = generateLocalNgaId(data.accounts); saveLocalData(data); }
       return { user };
@@ -750,7 +789,7 @@
       if (typeof body.bio === 'string') user.bio = body.bio;
       if (typeof body.website === 'string') user.website = body.website;
       if (typeof body.banner === 'string') user.banner = body.banner;
-      if (typeof body.avatar === 'string') user.avatar = body.avatar;
+      if (typeof body.avatar === 'string') { user.avatar = body.avatar; if (user.role === 'customer' && body.avatar) user.avatarHash = computeClientAvatarHash(body.avatar); }
       data.accounts[emailKey] = user; saveLocalData(data); return { user };
     }
     if (url === '/api/deposit' && method === 'POST') {
@@ -770,14 +809,24 @@
       const name = decodeURIComponent(url.replace('/api/providers/', ''));
       const acc = Object.values(data.accounts || {}).find(a => a.role === 'provider' && a.name.toLowerCase() === name.toLowerCase());
       const slug = name.toLowerCase().replace(/[^a-z0-9]/g, '') || 'demo';
-      return { provider: { name: acc ? acc.name : name, handle: acc?.handle || '@' + slug, bio: acc?.bio || '', website: acc?.website || '', verificationStatus: acc?.verificationStatus || 'verified', verificationRef: acc?.verificationRef || '', banner: acc?.banner || '', avatar: acc?.avatar || '', emoji: '', posts: data.feed.filter(f => f.provider.toLowerCase() === name.toLowerCase()) } };
+      return {
+        provider: {
+          name: acc ? acc.name : name, handle: (acc && acc.handle) || '@' + slug,
+          bio: (acc && acc.bio) || '', website: (acc && acc.website) || '',
+          verificationStatus: (acc && acc.verificationStatus) || 'verified',
+          verificationRef: (acc && acc.verificationRef) || '', banner: (acc && acc.banner) || '',
+          avatar: (acc && acc.avatar) || '', emoji: '',
+          posts: data.feed.filter(f => f.provider.toLowerCase() === name.toLowerCase())
+        }
+      };
     }
     if (url.startsWith('/api/feed') && method === 'GET') {
       const qs = url.includes('?') ? new URLSearchParams(url.split('?')[1]) : new URLSearchParams();
       const ngaId = String(qs.get('ngaCustomerId') || '').trim().toUpperCase();
       const email = String(qs.get('email') || '').trim().toLowerCase();
       const user = (email && data.accounts[email]) || (ngaId && Object.values(data.accounts || {}).find(a => a.role === 'customer' && String(a.ngaCustomerId || '').toUpperCase() === ngaId));
-      if ((user && user.selfExcluded) || findLocalExclusionMatch(data, { email, ngaCustomerId: ngaId })) return { feed: [], selfExcluded: true };
+      const hash = user?.avatarHash || computeClientAvatarHash(user?.avatar);
+      if ((user && user.selfExcluded) || findLocalExclusionMatch(data, { email, ngaCustomerId: ngaId, avatarHash: hash })) return { feed: [], selfExcluded: true };
       return { feed: data.feed, selfExcluded: false };
     }
     if (url === '/api/feed' && method === 'POST') {
@@ -808,12 +857,13 @@
       const myBets = data.bets.filter(b => (b.operator || '').toLowerCase() === nameLower);
       const conversions = myBets.length;
       const attributedVolume = Math.round(myBets.reduce((s, b) => s + Number(b.stake || 0), 0) * 100) / 100;
+      const estRevShare = Math.round(attributedVolume * 0.08 * 100) / 100;
+      const conversionRate = outboundClicks > 0 ? Math.min(100, Math.round((conversions / outboundClicks) * 1000) / 10) : 0;
+      const feedCtr = myViews > 0 ? Math.min(100, Math.round((postClicks / myViews) * 1000) / 10) : 0;
+      const bestValueShare = myClicks.length > 0 ? Math.round((myClicks.filter(c => c.bestValue).length / myClicks.length) * 100) : 0;
       return {
-        postsCount: myPosts.length, totalFeedViews: myViews, totalFeedLikes: myLikes, outboundClicks, conversions,
-        conversionRate: outboundClicks > 0 ? Math.min(100, Math.round((conversions / outboundClicks) * 1000) / 10) : 0,
-        feedCtr: myViews > 0 ? Math.min(100, Math.round((postClicks / myViews) * 1000) / 10) : 0,
-        attributedVolume, estRevShare: Math.round(attributedVolume * 0.08 * 100) / 100,
-        bestValueShare: myClicks.length > 0 ? Math.round((myClicks.filter(c => c.bestValue).length / myClicks.length) * 100) : 0,
+        postsCount: myPosts.length, totalFeedViews: myViews, totalFeedLikes: myLikes, outboundClicks,
+        conversions, conversionRate, feedCtr, attributedVolume, estRevShare, bestValueShare,
         rgChecksPassed: 100, excludedBlocks: data.exclusionAuditLog.filter(e => e.matched).length,
         registeredCustomers: Object.values(data.accounts).filter(a => a.role === 'customer').length
       };
@@ -829,7 +879,7 @@
     } catch {}
   }
 
-  function buildAvatarTemplateDataUrl(name = 'NGA User', bg = '#0f2942', accent = '#38bdf8', badge = 'NGA') {
+  function buildAvatarTemplateDataUrl(name = 'NGA User', bg = '#0f2942', accent = '#38bdf8', badge = 'TEST ID') {
     const canvas = document.createElement('canvas');
     canvas.width = 240; canvas.height = 240;
     const ctx = canvas.getContext('2d');
@@ -839,7 +889,7 @@
     const initials = String(name || 'NU').trim().split(/\s+/).slice(0, 2).map(p => p[0] || '').join('').toUpperCase() || 'NU';
     ctx.fillStyle = '#ffffff'; ctx.font = '800 72px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(initials, 120, 114);
-    ctx.fillStyle = accent; ctx.font = '800 24px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = accent; ctx.font = '800 22px system-ui, -apple-system, sans-serif';
     ctx.fillText(badge, 120, 174);
     return canvas.toDataURL('image/png');
   }
@@ -928,41 +978,50 @@
   async function openExclusionRegistryModal() {
     let regData = { count: 0, entries: [], log: [] };
     try { regData = await api('/api/exclusions', 'GET'); } catch {}
-    const canToggle = Boolean(currentUser && currentUser.role === 'customer');
-    const isExcluded = Boolean(currentUser?.selfExcluded);
+    const isCustomer = Boolean(currentUser && currentUser.role === 'customer');
+    const defaultEmail = isCustomer ? currentUser.email : '';
+    const defaultId = isCustomer ? currentUser.ngaCustomerId : '';
+    const defaultHash = isCustomer ? (currentUser.avatarHash || computeClientAvatarHash(currentUser.avatar)) : '';
 
     modalRoot.innerHTML = `
       <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
         <div class="modal-card">
           <div class="modal-header">
-            <h2 style="font-size:1.12rem;font-weight:800;">NGA Self-Exclusion Register</h2>
+            <h2 style="font-size:1.12rem;font-weight:800;">NGA Central Routing Hub &amp; Exclusion Register</h2>
             <button class="modal-close" type="button" onclick="closeModal()">&times;</button>
           </div>
           <div class="verify-box" id="ex-scan-box">
             <div class="verify-track">
-              <div class="verify-node active" id="ex-node-acc">Accounts</div>
+              <div class="verify-node active" id="ex-node-acc">Local DB &amp; Face-Hash</div>
               <div class="verify-pipe"><div class="verify-packet" id="ex-packet">🛡️</div></div>
-              <div class="verify-node" id="ex-node-reg">Register (${Number(regData.count || 0)})</div>
+              <div class="verify-node" id="ex-node-reg">Routing Hub (${Number(regData.count || 0)})</div>
             </div>
             <div class="verify-status" id="ex-status">
               ${Number(regData.count || 0)} active self-excluded record(s) on file. Any matching sign-up or login is flagged.
             </div>
             <div class="scan-steps" id="ex-steps">
-              <div class="scan-step" id="ex-s1">1. Load target email &amp; NGA-XXXXXX identifier</div>
-              <div class="scan-step" id="ex-s2">2. Scan all registered accounts for matches</div>
-              <div class="scan-step" id="ex-s3">3. Check &amp; update central exclusionRegister</div>
-              <div class="scan-step" id="ex-s4">4. Append event to public server audit log</div>
+              <div class="scan-step" id="ex-s1">1. Read customer email, NGA-XXXXXX ID &amp; simulated face-hash</div>
+              <div class="scan-step" id="ex-s2">2. Scan internal database for matching IDs &amp; face-hashes</div>
+              <div class="scan-step" id="ex-s3">3. Route &amp; lock record in Central Exclusion Register</div>
+              <div class="scan-step" id="ex-s4">4. Append anonymised entry to public server log</div>
             </div>
           </div>
-          ${canToggle ? `
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
-              <button type="button" id="ex-run-btn" class="btn btn-danger btn-sm" onclick="runExclusionScan(true)">${isExcluded ? 'Re-Verify Exclusion Lock' : 'Scan & Self-Exclude Account'}</button>
-              ${isExcluded ? `<button type="button" class="btn btn-secondary btn-sm" onclick="runExclusionScan(false)">Lift Demo Exclusion</button>` : ''}
+          ${isCustomer ? `
+            <div class="form-grid">
+              <div class="form-group"><label>Email (populated)</label><input class="form-control" id="ex-email" value="${escapeHtml(defaultEmail)}" readonly /></div>
+              <div class="form-group"><label>NGA Customer No.</label><input class="form-control" id="ex-nga-id" value="${escapeHtml(defaultId)}" readonly /></div>
+              <div class="form-group"><label>Face-Hash Token</label><input class="form-control" id="ex-hash" value="${escapeHtml(defaultHash)}" readonly /></div>
+              <div class="form-group"><label>Duration</label><select class="form-control" id="ex-duration"><option value="6_months">6 Months</option><option value="1_year" selected>1 Year</option><option value="5_years">5 Years</option><option value="lifetime">Lifetime</option></select></div>
+              <div class="form-group"><label>Routing Scope</label><select class="form-control" id="ex-scope"><option value="all_channels" selected>All Channels (Online + Venues)</option><option value="online_only">Online Operators Only</option><option value="track_only">Track Bets Only</option><option value="casino_only">Casino Games Only</option></select></div>
             </div>
-          ` : `<p style="font-size:0.84rem;color:var(--text-secondary);margin-bottom:12px;">Sign in as a customer to add your account to the register; anyone can view the live count and log.</p>`}
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+              <button type="button" id="ex-run-btn" class="btn btn-danger btn-sm" onclick="runExclusionScan(true)">${currentUser.selfExcluded ? 'Re-Verify Hub Lock' : 'Confirm Self-Exclude &amp; Route'}</button>
+              ${currentUser.selfExcluded ? `<button type="button" class="btn btn-secondary btn-sm" onclick="runExclusionScan(false)">Lift Demo Lock</button>` : ''}
+            </div>
+          ` : `<p style="font-size:0.84rem;color:var(--text-secondary);margin-bottom:12px;">Sign in as a customer to populate your details and self-exclude; the live count and log are visible to everyone.</p>`}
           <h3 style="font-size:0.94rem;font-weight:800;margin-bottom:6px;">Public Server Registry Log</h3>
           <div class="saved-account-row" style="display:block;max-height:220px;overflow-y:auto;">
-            ${(regData.log || []).length ? regData.log.map(l => `<div style="padding:5px 0;border-bottom:1px solid var(--border);"><strong>${escapeHtml(l.action)}</strong> ${l.ngaCustomerId ? `<code>${escapeHtml(l.ngaCustomerId)}</code>` : ''} — ${escapeHtml(l.detail)}</div>`).join('') : '<span style="color:var(--text-muted);">No exclusion checks logged yet.</span>'}
+            ${(regData.log || []).length ? regData.log.map(l => `<div style="padding:5px 0;border-bottom:1px solid var(--border);"><strong>${escapeHtml(l.action)}</strong> ${l.ngaCustomerId ? `<code>${escapeHtml(l.ngaCustomerId)}</code>` : ''} ${l.avatarHash ? `<code>${escapeHtml(l.avatarHash)}</code>` : ''} — ${escapeHtml(l.detail)}</div>`).join('') : '<span style="color:var(--text-muted);">No exclusion checks logged yet.</span>'}
           </div>
         </div>
       </div>
@@ -987,26 +1046,28 @@
     if (s1) { s1.classList.remove('active'); s1.classList.add('done'); }
     if (s2) s2.classList.add('active');
     if (packet) packet.classList.add('mid');
-    if (status) status.textContent = '2/4 Scanning registered accounts against NGA self-exclusion list…';
+    if (status) status.textContent = '2/4 Scanning registered accounts & face-hashes…';
     await new Promise(r => setTimeout(r, 380));
 
     if (s2) { s2.classList.remove('active'); s2.classList.add('done'); }
     if (s3) s3.classList.add('active');
     if (packet) packet.classList.add('end');
     if (regNode) regNode.classList.add('done');
-    if (status) status.textContent = '3/4 Updating central exclusion register…';
+    if (status) status.textContent = '3/4 Routing & updating central exclusion register…';
 
     const res = await api('/api/self-exclude', 'POST', {
-      email: currentUser.email,
-      ngaCustomerId: currentUser.ngaCustomerId,
-      excluded: activate,
-      reason: 'In-App NGA Self-Exclusion'
+      email: document.getElementById('ex-email')?.value || currentUser.email,
+      ngaCustomerId: document.getElementById('ex-nga-id')?.value || currentUser.ngaCustomerId,
+      avatarHash: document.getElementById('ex-hash')?.value || currentUser.avatarHash,
+      duration: document.getElementById('ex-duration')?.value || '1_year',
+      scope: document.getElementById('ex-scope')?.value || 'all_channels',
+      excluded: activate
     });
     saveSession({ ...currentUser, ...res.user });
 
     if (s3) { s3.classList.remove('active'); s3.classList.add('done'); }
-    if (s4) { s4.classList.add('active'); }
-    if (status) status.textContent = `4/4 ${res.audit?.detail || 'Registry updated.'}`;
+    if (s4) s4.classList.add('active');
+    if (status) status.textContent = `4/4 ${res.audit?.detail || 'Hub updated.'}`;
     await new Promise(r => setTimeout(r, 450));
     if (s4) { s4.classList.remove('active'); s4.classList.add('done'); }
 
@@ -1358,6 +1419,7 @@
             <div>
               <strong>${escapeHtml(acc.name || 'Test User')}</strong>
               <span class="role-pill ${acc.role === 'provider' ? 'role-pill--provider' : 'role-pill--customer'}" style="margin:0 0 0 6px;">${escapeHtml(acc.role || 'customer')}</span>
+              ${acc.selfExcluded ? `<span class="role-pill role-pill--excluded" style="margin:0 0 0 6px;">Excluded</span>` : ''}
               ${acc.ngaCustomerId ? `<div style="margin-top:4px;">NGA No: <code>${escapeHtml(acc.ngaCustomerId)}</code></div>` : ''}
               <div style="margin-top:4px;">Email: <code>${escapeHtml(acc.email)}</code></div>
               <div style="margin-top:2px;">Password: <code>${escapeHtml(acc.password || '(not stored)')}</code></div>
@@ -1674,6 +1736,7 @@
           <span>NGA Customer Number:</span>
           <span class="nga-id-code">${escapeHtml(currentUser.ngaCustomerId)}</span>
           <button type="button" class="btn btn-secondary btn-sm" style="padding:3px 9px; font-size:0.74rem;" onclick='copyNgaId(${JSON.stringify(currentUser.ngaCustomerId)}, this)'>Copy</button>
+          ${currentUser.avatarHash ? `<code>${escapeHtml(currentUser.avatarHash)}</code>` : ''}
           ${currentUser.selfExcluded ? `<span class="role-pill role-pill--excluded" style="margin:0;">Self-Excluded</span>` : ''}
         </div>`
       : '';
