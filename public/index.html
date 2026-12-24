@@ -400,17 +400,13 @@
       }
     },
     sports: {
+      sports: {
       label: 'Sports Bets',
       venueLabel: 'Fixture / Sport',
       timeLabel: 'Kick-off',
       hasTime: true,
-      venues: ['Football (Chelsea vs Arsenal)', 'Football (Man City vs Spurs)', 'Tennis', 'Basketball', 'Rugby', 'Boxing'],
+      venues: ['Football (Chelsea vs Arsenal)', 'Tennis', 'Basketball', 'Rugby', 'Boxing'],
       markets: [
-        { label: 'Home Side to Win', oddsLabel: '11/10', score: 2.10, decimal: 2.10 },
-        { label: 'Both Teams to Score', oddsLabel: '4/5', score: 1.80, decimal: 1.80 },
-        { label: 'Draw / Tie', oddsLabel: '12/5', score: 3.40, decimal: 3.40 },
-        { label: 'Away Side -1 Handicap', oddsLabel: '6/4', score: 2.50, decimal: 2.50 }
-      ]
     },
     casino: {
       label: 'Casino Games',
@@ -466,9 +462,20 @@
     landarcade: {
       label: 'Land-Based Venues',
       venueLabel: 'Venue Type',
-      timeLabel: 'Session',
       hasTime: false,
       defaultTime: 'In-Venue',
+      accessTypes: [
+        {
+          key: 'walkin',
+          label: 'Walk-In',
+          url: 'https://pin-protected-slots-sim-customer.onrender.com'
+        },
+        {
+          key: 'pin',
+          label: 'PIN-Protected',
+          url: 'https://pin-protected-slots-sim-staff.onrender.com'
+        }
+      ],
       venues: ['Casinos', 'Arcades', 'Bingo', 'Bookmakers', 'FEC', 'Service Stations'],
       markets: []
     }
@@ -1434,6 +1441,13 @@
             <label for="time-select" id="time-label">Race Time</label>
             <select class="form-control" id="time-select">${raceTimes.map(t => `<option>${t}</option>`).join('')}</select>
           </div>
+          <div class="form-group" id="access-group" style="display:none;">
+            <label for="access-select">Access Type</label>
+            <select class="form-control" id="access-select" onchange="document.getElementById('deals-area').innerHTML=''">
+              <option value="walkin" selected>Walk-In</option>
+              <option value="pin">PIN-Protected</option>
+            </select>
+          </div>
           <div class="form-group" id="stake-group">
             <label for="stake-input">Test Stake (£)</label>
             <input class="form-control" id="stake-input" type="number" min="1" step="1" value="5" />
@@ -1452,6 +1466,7 @@
 
     const subcatGroup = document.getElementById('subcat-group');
     const timeGroup = document.getElementById('time-group');
+    const accessGroup = document.getElementById('access-group');
     const stakeGroup = document.getElementById('stake-group');
     const venueLabel = document.getElementById('venue-label');
     const venueSelect = document.getElementById('venue-select');
@@ -1470,6 +1485,10 @@
       } else {
         timeGroup.style.display = 'none';
       }
+    }
+
+    if (accessGroup) {
+      accessGroup.style.display = key === 'landarcade' ? '' : 'none';
     }
 
     if (stakeGroup) {
@@ -1513,7 +1532,16 @@
     const dealsArea = document.getElementById('deals-area');
 
     if (catKey === 'landarcade') {
-      dealsArea.innerHTML = `<div class="card"><h3 style="font-size:1rem;">Land-Based Venues (PIN-Protected Access)</h3><div class="venue-grid">${categories.landarcade.venues.map(v => `<a class="venue-card" href="https://membersonlycampaign.org.uk/pin-protected-slots" target="_blank">${v}</a>`).join('')}</div></div>`;
+      const accessKey = document.getElementById('access-select')?.value || 'walkin';
+      const accessOpt = cat.accessTypes.find(a => a.key === accessKey) || cat.accessTypes[0];
+      dealsArea.innerHTML = `
+        <div class="card">
+          <h3 style="font-size:1rem;">Land-Based Venues (${escapeHtml(accessOpt.label)} Access)</h3>
+          <p style="font-size:0.82rem; color:var(--text-muted); margin-top:4px;">Select a venue type below to launch the <strong>${escapeHtml(accessOpt.label)}</strong> simulator.</p>
+          <div class="venue-grid">
+            ${cat.venues.map(v => `<a class="venue-card" href="${accessOpt.url}" target="_blank" rel="noopener noreferrer">${escapeHtml(v)} →</a>`).join('')}
+          </div>
+        </div>`;
       return;
     }
 
