@@ -83,6 +83,8 @@
     .receipt.bad { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45); }
 
     footer { background: var(--header-bg); border-top: 1px solid var(--line); padding: 14px 16px; color: var(--muted); font-size: 0.72rem; text-align: center; }
+    .rg-badges { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font-weight: 800; color: #e2e8f0; margin-bottom: 8px; }
+    .rg-badges span { border: 1px solid var(--line); padding: 4px 8px; border-radius: 5px; }
   </style>
 </head>
 <body>
@@ -107,9 +109,14 @@
   <main class="wrap" id="app"></main>
 
   <footer>
-  <strong>Prototype Disclosure:</strong> Simulated NGA partner storefront. Browse freely; registering to place or settle bets requires a valid <code>NGA-XXXXXX</code> Customer Number.
-  <div style="margin-top:6px; opacity:0.85;">18+ DEMO • Safer Gambling Info • Multi-Operator Self-Exclusion</div>
-</footer>
+    <div class="rg-badges">
+      <span>18+ DEMO</span>
+      <span>Safer Gambling Info</span>
+      <span>Multi-Operator Self-Exclusion</span>
+      <span>NGA CUSTOMER NO. REQUIRED</span>
+    </div>
+    <strong>Prototype Disclosure:</strong> CypherStake is a simulated NGA partner storefront. Browse freely; registering to place or settle bets requires a valid <code>NGA-XXXXXX</code> Customer Number.
+  </footer>
 
   <script src="../operator-client.js"></script>
   <script>
@@ -391,4 +398,3 @@
   </script>
 </body>
 </html>
-```[cite: 8]
