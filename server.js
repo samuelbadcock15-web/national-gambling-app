@@ -9,7 +9,6 @@ const DATA_FILE = path.join(__dirname, 'data.json');
 app.use(express.json({ limit: '5mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Default seed data (5 core operators only)
 const defaultData = {
   accounts: {},
   bets: [],
@@ -144,8 +143,10 @@ function readData() {
     const parsed = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
     if (!parsed.providersMeta) parsed.providersMeta = defaultData.providersMeta;
     if (!Array.isArray(parsed.clicks)) parsed.clicks = [];
+    if (!Array.isArray(parsed.bets)) parsed.bets = [];
+    if (!Array.isArray(parsed.feed)) parsed.feed = defaultData.feed;
     return parsed;
-  } catch (err) {
+  } catch {
     return JSON.parse(JSON.stringify(defaultData));
   }
 }
@@ -169,6 +170,18 @@ function generateNgaCustomerId(data) {
     candidate = 'NGA-' + Math.floor(100000 + Math.random() * 900000);
   } while (existing.has(candidate));
   return candidate;
+}
+
+function findCustomerByIdOrEmail(data, { email, ngaCustomerId }) {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanId = String(ngaCustomerId || '').trim().toUpperCase();
+  if (cleanEmail && data.accounts[cleanEmail]) return data.accounts[cleanEmail];
+  if (cleanId) {
+    return Object.values(data.accounts || {}).find(
+      (a) => a.role === 'customer' && String(a.ngaCustomerId || '').toUpperCase() === cleanId
+    ) || null;
+  }
+  return null;
 }
 
 function buildProviderProfile(data, name) {
@@ -224,8 +237,12 @@ app.post('/api/register', (req, res) => {
     companyNumber: resolvedRole === 'provider' ? String(companyNumber || '').trim() : '',
     licenceRef: resolvedRole === 'provider' ? String(licenceRef || '').trim() : '',
     verificationStatus: resolvedRole === 'provider' ? 'pending_verification' : 'verified',
-    verificationRef: resolvedRole === 'provider' ? (String(verificationRef || '').trim() || ('UKGC-' + Math.floor(100000 + Math.random() * 900000))) : '',
+    verificationRef: resolvedRole === 'provider'
+      ? (String(verificationRef || '').trim() || ('UKGC-' + Math.floor(100000 + Math.random() * 900000)))
+      : '',
     balance: resolvedRole === 'customer' ? 25.00 : 0,
+    selfExcluded: false,
+    excludedAt: null,
     handle: slugifyHandle(cleanName),
     bio: '',
     website: '',
@@ -259,9 +276,7 @@ app.post('/api/verify-nga-id', (req, res) => {
     return res.status(400).json({ valid: false, error: 'Enter your NGA Customer Number (e.g. NGA-123456).' });
   }
   const data = readData();
-  const user = Object.values(data.accounts || {}).find(
-    (a) => a.role === 'customer' && String(a.ngaCustomerId || '').toUpperCase() === cleanId
-  );
+  const user = findCustomerByIdOrEmail(data, { ngaCustomerId: cleanId });
   if (!user) {
     return res.status(404).json({ valid: false, error: 'No active NGA customer account found for that number.' });
   }
@@ -270,8 +285,38 @@ app.post('/api/verify-nga-id', (req, res) => {
     ngaCustomerId: user.ngaCustomerId,
     name: user.name,
     email: user.email,
-    balance: user.balance
+    balance: Number(user.balance || 0),
+    selfExcluded: Boolean(user.selfExcluded),
+    excludedAt: user.excludedAt || null
   });
+});
+
+// --- WALLET & SELF-EXCLUSION (SINGLE SOURCE OF TRUTH) ---
+app.get('/api/wallet/:ngaCustomerId', (req, res) => {
+  const cleanId = String(req.params.ngaCustomerId || '').trim().toUpperCase();
+  const data = readData();
+  const user = findCustomerByIdOrEmail(data, { ngaCustomerId: cleanId });
+  if (!user) return res.status(404).json({ error: 'NGA customer account not found.' });
+  res.json({
+    ngaCustomerId: user.ngaCustomerId,
+    name: user.name,
+    email: user.email,
+    balance: Number(user.balance || 0),
+    selfExcluded: Boolean(user.selfExcluded),
+    excludedAt: user.excludedAt || null
+  });
+});
+
+app.post('/api/self-exclude', (req, res) => {
+  const { email, ngaCustomerId, excluded } = req.body || {};
+  const data = readData();
+  const user = findCustomerByIdOrEmail(data, { email, ngaCustomerId });
+  if (!user) return res.status(404).json({ error: 'Customer account not found.' });
+
+  user.selfExcluded = Boolean(excluded);
+  user.excludedAt = user.selfExcluded ? new Date().toISOString() : null;
+  writeData(data);
+  res.json({ user });
 });
 
 app.post('/api/login', (req, res) => {
@@ -285,7 +330,6 @@ app.post('/api/login', (req, res) => {
   if (user.password !== password) {
     return res.status(401).json({ error: 'Incorrect password.' });
   }
-  // Backfill NGA Customer Number for older customer accounts
   if (user.role === 'customer' && !user.ngaCustomerId) {
     user.ngaCustomerId = generateNgaCustomerId(data);
     writeData(data);
@@ -303,7 +347,8 @@ app.get('/api/accounts', (req, res) => {
     ngaCustomerId: u.ngaCustomerId || '',
     companyNumber: u.companyNumber || '',
     licenceRef: u.licenceRef || '',
-    verificationStatus: u.verificationStatus || 'verified'
+    verificationStatus: u.verificationStatus || 'verified',
+    selfExcluded: Boolean(u.selfExcluded)
   }));
   res.json({ accounts });
 });
@@ -343,6 +388,8 @@ app.put('/api/profile', (req, res) => {
       verificationStatus: resolvedRole === 'provider' ? 'pending_verification' : 'verified',
       verificationRef: '',
       balance: resolvedRole === 'provider' ? 0 : 25.00,
+      selfExcluded: false,
+      excludedAt: null,
       handle: handle || slugifyHandle(fallbackName),
       bio: '',
       website: '',
@@ -384,19 +431,28 @@ app.post('/api/deposit', (req, res) => {
 app.get('/api/bets/:email', (req, res) => {
   const data = readData();
   const email = req.params.email.toLowerCase();
-  res.json({ bets: data.bets.filter(b => b.email === email) });
+  res.json({ bets: data.bets.filter((b) => b.email === email) });
 });
 
 app.post('/api/bets', (req, res) => {
-  const { email, category, venue, time, operator, odds, oddsLabel, stake, winner, result, payout } = req.body || {};
+  const { email, ngaCustomerId, category, venue, time, operator, odds, oddsLabel, stake, winner, won } = req.body || {};
   const numStake = Number(stake);
+  const numOdds = Math.max(1.01, Math.min(100, Number(odds) || 2.0));
   const data = readData();
-  const user = data.accounts[(email || '').toLowerCase()];
+  const user = findCustomerByIdOrEmail(data, { email, ngaCustomerId });
   if (!user) return res.status(404).json({ error: 'Account not found.' });
+  if (user.selfExcluded) {
+    return res.status(403).json({ error: 'Self-excluded: this NGA account is locked across all operators.' });
+  }
   if (!numStake || numStake <= 0) return res.status(400).json({ error: 'Invalid stake amount.' });
-  if (user.balance < numStake) return res.status(400).json({ error: 'Insufficient test balance. Deposit more in My Account.' });
+  if (Number(user.balance || 0) < numStake) {
+    return res.status(400).json({ error: 'Insufficient test balance. Deposit more in My Account.' });
+  }
 
-  user.balance = Math.round((user.balance - numStake + (Number(payout) || 0)) * 100) / 100;
+  const settledWon = Boolean(won);
+  const payout = settledWon ? Math.round(numStake * numOdds * 100) / 100 : 0;
+  user.balance = Math.round((Number(user.balance || 0) - numStake + payout) * 100) / 100;
+
   const bet = {
     id: 'bet-' + Date.now(),
     email: user.email,
@@ -405,12 +461,12 @@ app.post('/api/bets', (req, res) => {
     venue,
     time,
     operator,
-    odds,
-    oddsLabel: oddsLabel || `${odds}x`,
+    odds: numOdds,
+    oddsLabel: oddsLabel || `${numOdds.toFixed(2)}x`,
     stake: numStake,
     winner,
-    result,
-    payout: Number(payout) || 0,
+    result: settledWon ? 'Won' : 'Lost',
+    payout,
     createdAt: new Date().toISOString()
   };
   data.bets.unshift(bet);
@@ -443,7 +499,14 @@ app.post('/api/provider/click', (req, res) => {
 
 app.get('/api/feed', (req, res) => {
   const data = readData();
-  res.json({ feed: data.feed });
+  const email = String(req.query.email || '').trim().toLowerCase();
+  const ngaId = String(req.query.ngaCustomerId || '').trim().toUpperCase();
+  const user = findCustomerByIdOrEmail(data, { email, ngaCustomerId: ngaId });
+
+  if (user && user.selfExcluded) {
+    return res.json({ feed: [], selfExcluded: true });
+  }
+  res.json({ feed: data.feed, selfExcluded: false });
 });
 
 app.post('/api/feed', (req, res) => {
@@ -482,7 +545,7 @@ app.post('/api/feed', (req, res) => {
 app.put('/api/feed/:id', (req, res) => {
   const { title, emoji, bg, color } = req.body || {};
   const data = readData();
-  const idx = (data.feed || []).findIndex(item => item.id === req.params.id);
+  const idx = (data.feed || []).findIndex((item) => item.id === req.params.id);
   if (idx === -1) return res.status(404).json({ error: 'Advert not found.' });
 
   const item = data.feed[idx];
@@ -501,16 +564,16 @@ app.get('/api/provider/stats/:name', (req, res) => {
   const name = decodeURIComponent(req.params.name);
   const nameLower = name.toLowerCase();
 
-  const myPosts = (data.feed || []).filter(f => (f.provider || '').toLowerCase() === nameLower);
+  const myPosts = (data.feed || []).filter((f) => (f.provider || '').toLowerCase() === nameLower);
   const myViews = myPosts.reduce((sum, p) => sum + (p.views || 0), 0);
   const myLikes = myPosts.reduce((sum, p) => sum + (p.likes || 0), 0);
   const postClicks = myPosts.reduce((sum, p) => sum + (p.clicks || 0), 0);
 
-  const myClicks = (data.clicks || []).filter(c => (c.operator || '').toLowerCase() === nameLower);
+  const myClicks = (data.clicks || []).filter((c) => (c.operator || '').toLowerCase() === nameLower);
   const outboundClicks = myClicks.length + postClicks;
-  const bestValueClicks = myClicks.filter(c => c.bestValue).length;
+  const bestValueClicks = myClicks.filter((c) => c.bestValue).length;
 
-  const myBets = (data.bets || []).filter(b => (b.operator || '').toLowerCase() === nameLower);
+  const myBets = (data.bets || []).filter((b) => (b.operator || '').toLowerCase() === nameLower);
   const conversions = myBets.length;
   const attributedVolume = Math.round(myBets.reduce((sum, b) => sum + (Number(b.stake) || 0), 0) * 100) / 100;
   const estRevShare = Math.round(attributedVolume * 0.08 * 100) / 100;
@@ -538,7 +601,7 @@ app.get('/api/provider/stats/:name', (req, res) => {
     bestValueShare,
     rgChecksPassed: 100,
     excludedBlocks: 0,
-    registeredCustomers: Object.values(data.accounts || {}).filter(a => a.role === 'customer').length
+    registeredCustomers: Object.values(data.accounts || {}).filter((a) => a.role === 'customer').length
   });
 });
 
