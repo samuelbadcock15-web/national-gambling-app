@@ -102,6 +102,8 @@
     .receipt.bad { background: var(--bad-bg); color: var(--bad); border: 1px solid #fecaca; }
 
     footer { background: var(--surface); border-top: 1px solid var(--line); padding: 14px 16px; color: var(--muted); font-size: 0.72rem; text-align: center; }
+    .rg-badges { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; font-weight: 800; color: var(--ink); margin-bottom: 8px; }
+    .rg-badges span { border: 1px solid var(--line); padding: 4px 8px; border-radius: 5px; }
   </style>
 </head>
 <body>
@@ -128,10 +130,15 @@
     <aside class="right-rail" id="right-rail"></aside>
   </div>
 
- <footer>
-  <strong>Prototype Disclosure:</strong> Simulated NGA partner storefront. Browse freely; registering to place or settle bets requires a valid <code>NGA-XXXXXX</code> Customer Number.
-  <div style="margin-top:6px; opacity:0.85;">18+ DEMO • Safer Gambling Info • Multi-Operator Self-Exclusion</div>
-</footer>
+  <footer>
+    <div class="rg-badges">
+      <span>18+ DEMO</span>
+      <span>Safer Gambling Info</span>
+      <span>Multi-Operator Self-Exclusion</span>
+      <span>NGA CUSTOMER NO. REQUIRED</span>
+    </div>
+    <strong>Prototype Disclosure:</strong> LogiStake is a simulated NGA partner storefront. Browse freely; registering to place or settle bets requires a valid <code>NGA-XXXXXX</code> Customer Number.
+  </footer>
 
   <script src="../operator-client.js"></script>
   <script>
