@@ -38,6 +38,7 @@
     .btn-red { background: var(--red); color: #fff; }
     .btn-gold { background: var(--gold); color: #141414; }
     .btn-ghost { background: rgba(255, 255, 255, 0.08); color: #fff; border: 1px solid var(--line); }
+    .btn-sm { padding: 4px 8px; font-size: 0.74rem; }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
     .shell { max-width: 1460px; margin: 0 auto; display: grid; grid-template-columns: 205px minmax(0, 1fr) 295px; min-height: calc(100vh - 54px); }
@@ -89,10 +90,11 @@
     .slip-tabs { display: grid; grid-template-columns: 1fr 1fr; background: #111; border-radius: 5px; overflow: hidden; border: 1px solid var(--line); margin-bottom: 10px; }
     .slip-tab { background: transparent; border: none; color: var(--muted); padding: 8px; font-size: 0.8rem; font-weight: 800; cursor: pointer; }
     .slip-tab.active { background: #fff; color: #141414; }
-    .slip-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 0.82rem; }
+    .slip-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 0.82rem; gap: 8px; }
+    .stake-chips { display: flex; gap: 5px; margin-top: 6px; }
     .input { width: 100%; padding: 8px 10px; border-radius: 5px; border: 1px solid #444; background: #111; color: #fff; margin-bottom: 8px; font-size: 0.83rem; }
     .reg-box { margin-top: 10px; padding: 10px; border-radius: 6px; background: #121212; border: 1px solid var(--gold); }
-    .log { margin-top: 10px; background: #111; border: 1px solid var(--line); border-radius: 5px; padding: 9px; font-family: ui-monospace, monospace; font-size: 0.74rem; color: #d4d4d4; }
+    .log { margin-top: 10px; background: #111; border: 1px solid var(--line); border-radius: 5px; padding: 9px; font-family: ui-monospace, monospace; font-size: 0.74rem; color: #d4d4d4; max-height: 96px; overflow-y: auto; }
     .receipt { margin-top: 10px; padding: 9px 10px; border-radius: 5px; font-weight: 700; font-size: 0.8rem; }
     .receipt.ok { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.45); }
     .receipt.bad { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45); }
@@ -164,6 +166,8 @@
     };
 
     const slip = CLIENT.parseSlipFromUrl();
+    const handoffVenue = slip.venue || 'Ascot';
+    const handoffTime = slip.time || 'Next Off (2 min)';
     const VALID_TABS = ['track', 'sports', 'casino', 'esport', 'fantasy', 'pool'];
     let activeTab = VALID_TABS.includes(slip.catKey) ? slip.catKey : 'track';
     let activeSim = (new URLSearchParams(location.search).get('subcat') === 'greyhound') ? 'greyhound' : 'horse';
@@ -172,7 +176,7 @@
     let regError = '';
     let receipt = null;
     let lastSettled = null;
-    let logLines = ['Browse freely — register with your NGA Customer Number and add test funds to bet.'];
+    let logLines = [`Handoff loaded: ${handoffVenue} (${handoffTime}). Register & add test funds to bet.`];
 
     const HORSE_FIELD = [
       { no: 1, name: 'Alderney King', jockey: 'R. Vance', odds: '4/6', dec: 1.67 },
@@ -199,301 +203,4 @@
       ],
       sports: [
         ['Chelsea vs Arsenal — Home', 'Price Boost', '11/10', 2.1, null],
-        ['Both Teams to Score', 'Featured Market', '4/5', 1.8, null],
-        ['Boxing Bout Winner', 'Main Event', '6/4', 2.5, null],
-        ['Rugby Handicap -4', 'Enhanced Line', '10/11', 1.91, null]
-      ],
-      casino: [
-        ['European Roulette', '97.3% RTP', 'Single-Zero', 2.0, null],
-        ['6-Deck Blackjack', '99.5% RTP', '£1–£500', 2.0, null],
-        ['Classic 3-Reel Slots', '96.5% RTP', '10 Free Spins', 2.4, null]
-      ],
-      esport: [
-        ['CS2 Pro Match Winner', 'Bo3 Boost', '4/6', 1.67, null],
-        ['Dota 2 Map 1 -1.5', 'Featured Line', '6/4', 2.5, null],
-        ['LEC Underdog Sweep', 'Price Boost', '5/2', 3.5, null]
-      ],
-      fantasy: [
-        ['£500 Guarantee Room', 'Top 10%', 'Top 10%', 2.2, null],
-        ['Head-to-Head Contest', 'Daily Lineup', '10/11', 1.91, null],
-        ['Winner-Takes-All', 'High Stakes', '3/1', 4.0, null]
-      ],
-      pool: [
-        ['Dividend Syndicate', 'Est. £1,240', 'Est. £1,240', 2.6, null],
-        ['Placepot Unit Share', 'Tote Pool', '2/1', 3.0, null],
-        ['Exacta Pool', 'Forecast', '5/1', 6.0, null]
-      ]
-    };
-    const STRIP_CARDS = {
-      track: [
-        ['14:30 Ascot', 'Alderney King', '4/6', 1.67, 'Pennine Belle', '6/4', 2.5, 'Solway Mist', '5/2', 3.5, 'horse'],
-        ['15:00 Romford', 'Trap 1 (Rails)', '4/6', 1.67, 'Trap 2', '6/4', 2.5, 'Trap 4', '2/1', 3.0, 'greyhound'],
-        ['15:30 York', 'Chiltern Crest', '4/1', 5.0, 'Moorland Lark', '1/4', 1.25, 'Thames Sovereign', '8/1', 9.0, 'horse']
-      ],
-      sports: [
-        ['19:45 UK', 'Chelsea vs Arsenal', '11/10', 2.1, 'Draw', '12/5', 3.4, 'Arsenal', '6/4', 2.5, null],
-        ['20:00 UK', 'Boxing Main Event', '4/6', 1.67, 'Draw', '16/1', 17.0, 'Challenger', '6/4', 2.5, null],
-        ['17:15 UK', 'Rugby Test Match', '10/11', 1.91, 'Tie', '14/1', 15.0, 'Visitors', '11/10', 2.1, null]
-      ],
-      casino: [
-        ['Lobby', 'European Roulette', '97.3%', 2.0, 'Blackjack', '99.5%', 2.0, 'Classic Slots', '96.5%', 2.4, null]
-      ],
-      esport: [
-        ['Bo3', 'CS2 Arena', '4/6', 1.67, 'Dota 2 Pro', '6/4', 2.5, 'LoL LEC', '5/2', 3.5, null]
-      ],
-      fantasy: [
-        ['Daily', 'Premier XI', 'Top 10%', 2.2, '6-a-Side', '10/11', 1.91, 'Euro Room', '3/1', 4.0, null]
-      ],
-      pool: [
-        ['Tote', 'Jackpot Pool', 'Est. £1,240', 2.6, 'Placepot', '2/1', 3.0, 'Exacta', '5/1', 6.0, null]
-      ]
-    };
-
-    function readReg() { try { return JSON.parse(localStorage.getItem(REG_KEY) || 'null'); } catch { return null; } }
-    function writeReg(v) { try { localStorage.setItem(REG_KEY, JSON.stringify(v)); } catch {} }
-    function setTab(t) { activeTab = t; receipt = null; render(); }
-
-    function selectMarket(label, oddsLabel, decimalOdds, simType = null) {
-      if (simType) activeSim = simType;
-      slip.catKey = activeTab;
-      slip.catLabel = document.querySelector(`.top-tab[data-tab="${activeTab}"]`).textContent;
-      slip.marketLabel = label;
-      slip.oddsLabel = oddsLabel;
-      slip.decimalOdds = Number(decimalOdds) || 2.0;
-      slipTab = 'betslip';
-      receipt = null;
-      render();
-    }
-
-    function addTestFunds(amount = 20) {
-      const reg = readReg();
-      if (!reg) { showRegGate = true; regError = 'Register with your NGA Customer Number first.'; render(); return; }
-      reg.balance = Math.round((Number(reg.balance || 0) + amount) * 100) / 100;
-      writeReg(reg);
-      receipt = null;
-      render();
-    }
-
-    function renderHeader() {
-      const reg = readReg();
-      const bal = reg ? Number(reg.balance || 0) : 0;
-      document.getElementById('hdr-actions').innerHTML = `
-        ${reg ? `<span>${CLIENT.escapeHtml(reg.ngaCustomerId)}</span>` : `<button class="btn btn-gold" onclick="showRegGate=true;slipTab='betslip';render()">Register with NGA No.</button>`}
-        <span>Bal: <strong style="color:var(--gold);">£${bal.toFixed(2)}</strong></span>
-        <button class="btn btn-ghost" onclick="CLIENT.returnToNgaApp()">← NGA Hub</button>
-      `;
-    }
-
-    function pickedIndex(field) {
-      const target = (slip.marketLabel || '').toLowerCase();
-      const i = field.findIndex(r => target.includes(String(r.no)) || target.includes(r.name.toLowerCase()));
-      return i >= 0 ? i : 0;
-    }
-
-    function renderCenter() {
-      document.querySelectorAll('.top-tab, .cat-btn').forEach(el => el.classList.toggle('active', el.dataset.tab === activeTab));
-      const field = activeSim === 'greyhound' ? DOG_FIELD : HORSE_FIELD;
-      const selIdx = pickedIndex(field);
-      const boosts = BOOSTS[activeTab] || [];
-      const strips = STRIP_CARDS[activeTab] || [];
-
-      const simHtml = activeTab === 'track' ? `
-        <section class="panel">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
-            <div>
-              <h3 style="font-size:0.98rem;">Track Runner — ${CLIENT.escapeHtml(slip.venue)}</h3>
-              <p style="font-size:0.76rem;color:var(--muted);">${CLIENT.escapeHtml(slip.time)} • Backed: <strong>#${field[selIdx].no} ${CLIENT.escapeHtml(field[selIdx].name)}</strong></p>
-            </div>
-            <div style="display:flex;gap:6px;">
-              <button class="btn ${activeSim==='horse'?'btn-gold':'btn-ghost'}" onclick="activeSim='horse';render()">🐎 Horse</button>
-              <button class="btn ${activeSim==='greyhound'?'btn-gold':'btn-ghost'}" onclick="activeSim='greyhound';render()">🐕 Greyhound</button>
-            </div>
-          </div>
-          ${field.map((r, i) => `
-            <div class="lane">
-              <div class="lane-top ${i===selIdx?'picked':''}"><span>#${r.no} ${CLIENT.escapeHtml(r.name)} (${CLIENT.escapeHtml(r.jockey)})</span><span>${r.odds}</span></div>
-              <div class="track"><div class="fill" id="fill-${i}"></div><span class="runner" id="run-${i}">${activeSim==='greyhound'?'🐕':'🐎'}</span></div>
-            </div>
-          `).join('')}
-          <div style="margin-top:10px;"><button id="run-sim-btn" class="btn btn-red" onclick="runSim()">Run Race &amp; Settle</button></div>
-          <div class="log" id="log">${logLines.map(CLIENT.escapeHtml).join('<br>')}</div>
-          <div id="receipt">${receipt ? `<div class="receipt ${receipt.won?'ok':'bad'}">${CLIENT.escapeHtml(receipt.text)}</div>` : ''}</div>
-        </section>
-      ` : `
-        <section class="panel">
-          <h3 style="font-size:0.98rem;margin-bottom:8px;">Settle Selected NGA Market</h3>
-          <button id="run-sim-btn" class="btn btn-red" onclick="runSim()">Place &amp; Settle Slip</button>
-          <div class="log" id="log">${logLines.map(CLIENT.escapeHtml).join('<br>')}</div>
-          <div id="receipt">${receipt ? `<div class="receipt ${receipt.won?'ok':'bad'}">${CLIENT.escapeHtml(receipt.text)}</div>` : ''}</div>
-        </section>
-      `;
-
-      document.getElementById('center-app').innerHTML = `
-        <section class="hero-pair">
-          <div class="hero-box">
-            <div><div class="kicker">QuantStake • NGA Partner</div><h1>BEST ODDS &amp; FAST MARKETS</h1></div>
-            <p>Browse all 6 NGA categories at £0.00. Register with your NGA Customer Number to place test bets.</p>
-            <div><button class="btn btn-gold" onclick="document.getElementById('right-rail').scrollIntoView({behavior:'smooth'})">View Betslip</button></div>
-          </div>
-          <div class="hero-box alt">
-            <div><div class="kicker">Active Category</div><h2>${CLIENT.escapeHtml(document.querySelector(`.cat-btn[data-tab="${activeTab}"] span`).textContent)}</h2></div>
-            <p>Click any price boost or market cell below to update your right-rail betslip.</p>
-            <div><button class="btn btn-red" onclick="showRegGate=true;slipTab='betslip';render()">Verify NGA No.</button></div>
-          </div>
-        </section>
-
-        <div class="sec-head"><h2 class="sec-title">Featured Boosts</h2></div>
-        <section class="boost-grid">
-          ${boosts.map(([title, sub, odds, dec, sim]) => `
-            <article class="boost-card ${slip.marketLabel===title?'selected':''}" onclick='selectMarket(${JSON.stringify(title)},${JSON.stringify(odds)},${dec},${sim ? JSON.stringify(sim) : 'null'})'>
-              <div><div class="boost-title">${CLIENT.escapeHtml(title)}</div><div class="boost-sub">${CLIENT.escapeHtml(sub)}</div></div>
-              <div class="boost-odds"><span class="boost-sub">Add to Slip</span><span class="odds-tag">${CLIENT.escapeHtml(odds)}</span></div>
-            </article>
-          `).join('')}
-        </section>
-
-        <div class="sec-head"><h2 class="sec-title">Featured Markets</h2></div>
-        <section class="matches-strip">
-          ${strips.map(([meta, t1, o1, d1, t2, o2, d2, t3, o3, d3, sim]) => `
-            <article class="match-card">
-              <div class="match-meta"><span>${CLIENT.escapeHtml(meta)}</span><span>NGA</span></div>
-              <div class="match-teams">${CLIENT.escapeHtml(t1)}<br>${CLIENT.escapeHtml(t3)}</div>
-              <div class="price-row">
-                <button class="price-btn ${slip.marketLabel===t1?'selected':''}" onclick='selectMarket(${JSON.stringify(t1)},${JSON.stringify(o1)},${d1},${sim ? JSON.stringify(sim) : 'null'})'>${CLIENT.escapeHtml(o1)}</button>
-                <button class="price-btn ${slip.marketLabel===t2?'selected':''}" onclick='selectMarket(${JSON.stringify(t2)},${JSON.stringify(o2)},${d2},${sim ? JSON.stringify(sim) : 'null'})'>${CLIENT.escapeHtml(o2)}</button>
-                <button class="price-btn ${slip.marketLabel===t3?'selected':''}" onclick='selectMarket(${JSON.stringify(t3)},${JSON.stringify(o3)},${d3},${sim ? JSON.stringify(sim) : 'null'})'>${CLIENT.escapeHtml(o3)}</button>
-              </div>
-            </article>
-          `).join('')}
-        </section>
-
-        ${simHtml}
-      `;
-    }
-
-    function renderRightRail() {
-      const reg = readReg();
-      const session = CLIENT.readSession();
-      const estReturn = (Math.max(1, slip.stake) * Math.max(1.01, slip.decimalOdds)).toFixed(2);
-
-      const gateHtml = showRegGate ? `
-        <form class="reg-box" onsubmit="onRegister(event)">
-          <div class="kicker">Register with QuantStake</div>
-          <p style="font-size:0.74rem;color:var(--muted);margin:4px 0 8px;">Starts at £0.00. Requires valid NGA Customer Number.</p>
-          <input id="reg-nga-id" class="input" placeholder="NGA-XXXXXX" value="${CLIENT.escapeHtml(session?.ngaCustomerId || reg?.ngaCustomerId || '')}" required />
-          <input id="reg-email" class="input" type="email" placeholder="Email address" value="${CLIENT.escapeHtml(session?.email || reg?.email || '')}" required />
-          <button class="btn btn-gold" style="width:100%;" type="submit">Verify &amp; Register</button>
-          ${regError ? `<div class="receipt bad">${CLIENT.escapeHtml(regError)}</div>` : ''}
-        </form>
-      ` : '';
-
-      const bodyHtml = slipTab === 'betslip' ? `
-        <div class="slip-row"><span>Category</span><strong>${CLIENT.escapeHtml(slip.catLabel)}</strong></div>
-        <div class="slip-row"><span>Selection</span><strong>${CLIENT.escapeHtml(slip.marketLabel)}</strong></div>
-        <div class="slip-row"><span>Odds</span><strong>${CLIENT.escapeHtml(slip.oddsLabel)}</strong></div>
-        <div class="slip-row"><span>Stake</span><strong>£${Number(slip.stake).toFixed(2)}</strong></div>
-        <div class="slip-row"><span>Est. Return</span><strong style="color:var(--gold);">£${estReturn}</strong></div>
-        <div class="slip-row"><span>NGA ID</span><strong>${reg ? CLIENT.escapeHtml(reg.ngaCustomerId) : 'Not registered'}</strong></div>
-        ${reg
-          ? `<button class="btn btn-ghost" style="width:100%;margin-top:10px;" onclick="addTestFunds(20)">+ Add £20 Test Funds</button>`
-          : `<button class="btn btn-red" style="width:100%;margin-top:10px;" onclick="showRegGate=true;render()">Register with NGA No.</button>`}
-        ${gateHtml}
-      ` : (lastSettled
-        ? `<div class="receipt ${lastSettled.won?'ok':'bad'}">${CLIENT.escapeHtml(lastSettled.text)}</div>`
-        : `<p style="font-size:0.82rem;color:var(--muted);">No settled QuantStake slips yet.</p>`);
-
-      document.getElementById('right-rail').innerHTML = `
-        <div class="panel">
-          <div class="slip-tabs">
-            <button class="slip-tab ${slipTab==='betslip'?'active':''}" onclick="slipTab='betslip';render()">Betslip</button>
-            <button class="slip-tab ${slipTab==='mybets'?'active':''}" onclick="slipTab='mybets';render()">My Bets</button>
-          </div>
-          ${bodyHtml}
-        </div>
-      `;
-    }
-
-    function render() {
-      renderHeader();
-      renderCenter();
-      renderRightRail();
-    }
-
-    async function onRegister(e) {
-      e.preventDefault();
-      regError = '';
-      try {
-        const ngaCustomerId = document.getElementById('reg-nga-id').value.trim().toUpperCase();
-        const email = document.getElementById('reg-email').value.trim().toLowerCase();
-        const verified = await CLIENT.verifyNgaId(ngaCustomerId);
-        const existing = CLIENT.readSession() || {};
-        CLIENT.writeSession({
-          ...existing,
-          email: verified.email || email,
-          name: verified.name || existing.name || email,
-          ngaCustomerId: verified.ngaCustomerId || ngaCustomerId
-        });
-        writeReg({ ngaCustomerId: verified.ngaCustomerId || ngaCustomerId, email, balance: 0, registeredAt: new Date().toISOString() });
-        showRegGate = false;
-        render();
-      } catch (err) {
-        regError = err.message;
-        render();
-      }
-    }
-
-    async function runSim() {
-      const reg = readReg();
-      const session = CLIENT.readSession();
-      if (!reg || !session?.email) {
-        showRegGate = true;
-        slipTab = 'betslip';
-        regError = 'Register with your NGA Customer Number to place a bet.';
-        render();
-        return;
-      }
-      const stake = Math.max(1, Number(slip.stake) || 5);
-      const currentBal = Number(reg.balance || 0);
-      if (currentBal < stake) {
-        receipt = { won: false, text: `Insufficient QuantStake balance (£${currentBal.toFixed(2)}). Add test funds first.` };
-        render();
-        return;
-      }
-
-      const btn = document.getElementById('run-sim-btn');
-      if (btn) btn.disabled = true;
-      receipt = null;
-      let winnerLabel = slip.marketLabel;
-
-      if (activeTab === 'track') {
-        const field = activeSim === 'greyhound' ? DOG_FIELD : HORSE_FIELD;
-        const selIdx = pickedIndex(field);
-        const rivalIdx = (selIdx + 1 + Math.floor(Math.random() * (field.length - 1))) % field.length;
-        const won = Math.random() < Math.min(0.7, Math.max(0.18, 0.85 / (slip.decimalOdds || 2)));
-        const pos = field.map(() => 6);
-        logLines = [`Off at ${slip.venue} (${slip.time})!`];
-        for (let t = 1; t <= 22; t++) {
-          for (let i = 0; i < field.length; i++) {
-            pos[i] = Math.min(100, pos[i] + Math.max(0.5, 2.8 + Math.random() * 4.5 + (i === selIdx ? (won ? 1.2 : -0.4) : (i === rivalIdx && !won ? 1.3 : 0))));
-            document.getElementById('fill-' + i).style.width = pos[i] + '%';
-            document.getElementById('run-' + i).style.left = pos[i] + '%';
-          }
-          await new Promise(r => setTimeout(r, 80));
-        }
-        winnerLabel = won ? field[selIdx].name : field[rivalIdx].name;
-      }
-
-      const won = Math.random() < Math.min(0.7, Math.max(0.2, 0.85 / (slip.decimalOdds || 2)));
-      const payout = won ? Math.round(stake * (Number(slip.decimalOdds) || 2) * 100) / 100 : 0;
-      try { await CLIENT.settleBet({ operator: OPERATOR, slip, won, winnerLabel }); } catch {}
-      reg.balance = Math.round((currentBal - stake + payout) * 100) / 100;
-      writeReg(reg);
-      receipt = { won, text: `${won ? 'Won' : 'Lost'} (${reg.ngaCustomerId}) • Payout: £${payout.toFixed(2)} • Bal: £${reg.balance.toFixed(2)}` };
-      lastSettled = receipt;
-      render();
-    }
-
-    render();
-  </script>
-</body>
-</html>
+        ['Both Teams to
