@@ -5,6 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>National Gambling App (NGA)</title>
   <style>
+    /* Inside <style> */
+    .pigeon-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+    .pigeon-bird { background: #ffffff; border: 1px solid var(--border); border-radius: 8px; padding: 8px; text-align: center; font-size: 0.74rem; font-weight: 700; }
+    .pigeon-bird.lock { border-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
+    .pigeon-svg { width: 42px; height: 34px; display: block; margin: 0 auto 4px; overflow: visible; }
+    .pigeon-bird.lock .pigeon-svg { animation: pigeonBob 0.9s ease-in-out infinite; }
+    .pigeon-eye-wink { transform-box: fill-box; transform-origin: center; }
+    .pigeon-bird.lock .pigeon-eye-wink { animation: pigeonWink 2.2s ease-in-out infinite; }
+    @keyframes pigeonBob {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-2px) rotate(3deg); }
+    }
+    @keyframes pigeonWink {
+      0%, 72%, 100% { transform: scaleY(1); }
+      78%, 88% { transform: scaleY(0.12); }
+    }
     :root {
       --bg-page: #f4f6f9;
       --bg-surface: #ffffff;
@@ -218,6 +234,54 @@
 <div id="cookie-root"></div>
 
 <script>
+  /* Inside <script>, right above renderConsensusBox */
+  function renderPigeonSvg(isLock) {
+    const bodyFill = isLock ? '#b91c1c' : '#64748b';
+    const wingFill = isLock ? '#7f1d1d' : '#475569';
+    return `
+      <svg class="pigeon-svg" viewBox="0 0 48 38" aria-hidden="true">
+        <ellipse cx="22" cy="23" rx="12" ry="8" fill="${bodyFill}" />
+        <circle cx="32" cy="14" r="6.5" fill="${bodyFill}" />
+        <polygon points="38,13 45,15 38,17" fill="#f59e0b" />
+        <path d="M14 21 Q22 15 29 24 Q21 29 14 21 Z" fill="${wingFill}" />
+        <circle cx="31" cy="12.5" r="1.4" fill="#ffffff" />
+        <circle class="pigeon-eye-wink" cx="34.2" cy="12.5" r="1.5" fill="#ffffff" />
+      </svg>
+    `;
+  }
+
+  function renderConsensusBox(consensus, matchedAvatar = '', matchSignals = []) {
+    if (!consensus && !matchedAvatar && (!matchSignals || !matchSignals.length)) return '';
+    const signalsText = Array.isArray(matchSignals) && matchSignals.length
+      ? matchSignals.join(' • ')
+      : (Array.isArray(consensus?.signals) && consensus.signals.length ? consensus.signals.join(' • ') : 'Matched against active NGA self-exclusion register');
+    return `
+      <div class="verify-box" style="margin-top:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:0.78rem;font-weight:800;">
+          <span>ORCON 3-Bird Vote: ${escapeHtml(consensus?.majorityVerdict || 'BLOCK')}</span>
+          <span>Brain Seeds: ${Number(consensus?.seeds || 0)} ${consensus?.brainAwardedSeed ? '(+1 seed)' : ''}</span>
+        </div>
+        <div class="verify-status" style="color:var(--danger);margin-top:6px;">How we matched: ${escapeHtml(signalsText)}</div>
+        ${matchedAvatar ? `<div style="display:flex;align-items:center;gap:10px;margin-top:8px;"><img src="${escapeHtml(matchedAvatar)}" alt="Matched reference" style="width:48px;height:48px;border-radius:50%;object-fit:cover;border:2px solid var(--danger);" /><span style="font-size:0.78rem;color:var(--danger);font-weight:700;">Matched uploaded photo on excluded record</span></div>` : ''}
+        ${Array.isArray(consensus?.votes) ? `
+          <div class="pigeon-row">
+            ${consensus.votes.map(v => {
+              const isLock = v.vote === 'BLOCK';
+              const shortLabel = v.bird.replace(/^Bird \d+\s*•\s*/, '');
+              return `
+                <div class="pigeon-bird ${isLock ? 'lock' : ''}">
+                  ${renderPigeonSvg(isLock)}
+                  <div>${escapeHtml(shortLabel)}</div>
+                  <strong>${escapeHtml(v.vote)}</strong>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        ` : ''}
+        ${consensus?.dissenters?.length ? `<div class="verify-status">Minority dissent (no seed): ${escapeHtml(consensus.dissenters.join(', '))}</div>` : ''}
+      </div>
+    `;
+  }
   const STORAGE_KEY = 'nga_prototype_data_v1';
   const SESSION_KEY = 'nga_remembered_user_v1';
   const LAST_LOGIN_HINT_KEY = 'nga_last_login_hint_v1';
