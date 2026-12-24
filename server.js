@@ -31,6 +31,12 @@ const defaultData = {
   clicks: [],
   exclusionRegister: [],
   exclusionAuditLog: [],
+  pigeonBrain: {
+    seeds: 0,
+    majorityWins: 0,
+    minorityMisses: 0,
+    lastVote: null
+  },
   providersMeta: {
     'Penumbra Bet': { name: 'Penumbra Bet', handle: '@penumbrabet', bio: 'UK-licensed racing & sports betting prototype operator.', website: 'www.PenumbraBet.co.uk', banner: '', avatar: '', accent: '#1d4ed8', emoji: '' },
     'PortmanBet': { name: 'PortmanBet', handle: '@portmanbet', bio: 'Competitive fractional odds across horse racing, greyhounds, and football.', website: 'www.portmanbet.co.uk', banner: '', avatar: '', accent: '#7c3aed', emoji: '' },
@@ -60,6 +66,7 @@ function readData() {
     if (!Array.isArray(parsed.exclusionRegister)) parsed.exclusionRegister = [];
     if (!Array.isArray(parsed.exclusionAuditLog)) parsed.exclusionAuditLog = [];
     if (!parsed.accounts) parsed.accounts = {};
+    ensurePigeonBrain(parsed);
     return parsed;
   } catch {
     return JSON.parse(JSON.stringify(defaultData));
@@ -70,6 +77,13 @@ function writeData(data) {
   const tmpFile = `${DATA_FILE}.${process.pid}.tmp`;
   fs.writeFileSync(tmpFile, JSON.stringify(data, null, 2));
   fs.renameSync(tmpFile, DATA_FILE);
+}
+
+function ensurePigeonBrain(data) {
+  if (!data.pigeonBrain || typeof data.pigeonBrain !== 'object') {
+    data.pigeonBrain = { seeds: 0, majorityWins: 0, minorityMisses: 0, lastVote: null };
+  }
+  return data.pigeonBrain;
 }
 
 function computeAvatarHash(avatarDataUrl) {
@@ -109,6 +123,52 @@ function findExclusionMatch(data, { email = '', ngaCustomerId = '', avatarHash =
     if (cleanHash && String(entry.avatarHash || '').toUpperCase() === cleanHash) return true;
     return false;
   }) || null;
+}
+
+function runProjectPigeonConsensus(data, { email = '', ngaCustomerId = '', avatarHash = '' }) {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanId = String(ngaCustomerId || '').trim().toUpperCase();
+  const cleanHash = String(avatarHash || '').trim().toUpperCase();
+  const activeEntries = (data.exclusionRegister || []).filter(e => e.active && !isEntryExpired(e));
+
+  const votes = [
+    {
+      bird: 'Bird 1 • Email Radar',
+      vote: activeEntries.some(e => cleanEmail && String(e.email || '').toLowerCase() === cleanEmail) ? 'BLOCK' : 'CLEAR'
+    },
+    {
+      bird: 'Bird 2 • NGA Token',
+      vote: activeEntries.some(e => cleanId && String(e.ngaCustomerId || '').toUpperCase() === cleanId) ? 'BLOCK' : 'CLEAR'
+    },
+    {
+      bird: 'Bird 3 • Face-Hash',
+      vote: activeEntries.some(e => cleanHash && String(e.avatarHash || '').toUpperCase() === cleanHash) ? 'BLOCK' : 'CLEAR'
+    }
+  ];
+
+  const blockCount = votes.filter(v => v.vote === 'BLOCK').length;
+  const majorityVerdict = blockCount >= 2 ? 'BLOCK' : 'CLEAR';
+  const brain = ensurePigeonBrain(data);
+
+  // Award the AI brain a seed whenever the majority confirms a block
+  const brainAligned = majorityVerdict === 'BLOCK';
+  if (brainAligned) {
+    brain.seeds += 1;
+    brain.majorityWins += 1;
+  } else {
+    brain.minorityMisses += 1;
+  }
+
+  const dissenters = votes.filter(v => v.vote !== majorityVerdict).map(v => v.bird);
+  const summary = {
+    majorityVerdict,
+    votes,
+    dissenters,
+    brainAwardedSeed: brainAligned,
+    seeds: brain.seeds
+  };
+  brain.lastVote = summary;
+  return summary;
 }
 
 function appendAuditLog(data, { action, email = '', ngaCustomerId = '', avatarHash = '', scope = 'all_channels', duration = '1_year', matched = false, detail = '' }) {
@@ -196,7 +256,8 @@ app.get('/api/exclusions', (req, res) => {
       excludedAt: e.excludedAt,
       expiresAt: e.expiresAt || null
     })),
-    log: (data.exclusionAuditLog || []).slice(0, 30)
+    log: (data.exclusionAuditLog || []).slice(0, 30),
+    pigeonBrain: ensurePigeonBrain(data)
   });
 });
 
@@ -216,6 +277,11 @@ app.post('/api/register', (req, res) => {
   if (regMatch) {
     const matchReason =
       String(regMatch.email || '').toLowerCase() === cleanEmail ? 'email match' : 'face-hash match';
+    const consensus = runProjectPigeonConsensus(data, {
+      email: cleanEmail,
+      ngaCustomerId: regMatch.ngaCustomerId,
+      avatarHash
+    });
     const audit = appendAuditLog(data, {
       action: 'REGISTER_BLOCKED',
       email: cleanEmail,
@@ -224,12 +290,13 @@ app.post('/api/register', (req, res) => {
       scope: regMatch.scope || 'all_channels',
       duration: regMatch.duration || '1_year',
       matched: true,
-      detail: `Uh oh — central routing hub flagged re-registration (${matchReason} against ${regMatch.ngaCustomerId}).`
+      detail: `Uh oh — ORCON ${consensus.majorityVerdict} (${matchReason} vs ${regMatch.ngaCustomerId}); brain seeds: ${consensus.seeds}.`
     });
     writeData(data);
     return res.status(403).json({
       error: `Uh oh — flagged by NGA Central Routing Hub (${matchReason} on ${regMatch.ngaCustomerId}). Re-registration is blocked.`,
       selfExcluded: true,
+      consensus,
       audit
     });
   }
@@ -398,6 +465,7 @@ app.post('/api/self-exclude', (req, res) => {
     scannedAccounts: accountList.length,
     matchedAccounts: matches.length,
     registerCount: data.exclusionRegister.filter(e => e.active).length,
+    pigeonBrain: ensurePigeonBrain(data),
     audit
   });
 });
@@ -414,6 +482,11 @@ app.post('/api/login', (req, res) => {
   const regMatch = findExclusionMatch(data, { email: user.email, ngaCustomerId: user.ngaCustomerId, avatarHash });
   if (user.selfExcluded || regMatch) {
     user.selfExcluded = true;
+    const consensus = runProjectPigeonConsensus(data, {
+      email: user.email,
+      ngaCustomerId: user.ngaCustomerId,
+      avatarHash
+    });
     const audit = appendAuditLog(data, {
       action: 'LOGIN_FLAGGED',
       email: user.email,
@@ -422,12 +495,13 @@ app.post('/api/login', (req, res) => {
       scope: regMatch?.scope || user.exclusionScope || 'all_channels',
       duration: regMatch?.duration || user.exclusionDuration || '1_year',
       matched: true,
-      detail: 'Uh oh — sign-in matched active Central Routing Hub self-exclusion entry.'
+      detail: `Uh oh — ORCON ${consensus.majorityVerdict} on sign-in; brain seeds: ${consensus.seeds}.`
     });
     writeData(data);
     return res.status(403).json({
       error: `Uh oh — account flagged on NGA Self-Exclusion Register (${user.ngaCustomerId || 'ACTIVE'}). Access is locked.`,
       selfExcluded: true,
+      consensus,
       audit
     });
   }
