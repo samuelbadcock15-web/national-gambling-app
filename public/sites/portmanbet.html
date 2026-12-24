@@ -279,7 +279,7 @@
           </div>
           ${field.map((r, i) => `
             <div class="lane">
-              <div class="lane-top ${i===selIdx?'picked':''}"><span>#${r.no}${CLIENT.escapeHtml(r.name)} (${CLIENT.escapeHtml(r.jockey)})</span><span>${r.odds}</span></div>
+              <div class="lane-top ${i===selIdx?'picked':''}"><span>#${r.no} ${CLIENT.escapeHtml(r.name)} (${CLIENT.escapeHtml(r.jockey)})</span><span>${r.odds}</span></div>
               <div class="track"><div class="fill" id="fill-${i}"></div><span class="runner" id="run-${i}">${activeSim==='greyhound'?'🐕':'🐎'}</span></div>
             </div>
           `).join('')}
