@@ -35,6 +35,7 @@
     .btn-accent { background: var(--accent); color: var(--accent-ink); }
     .btn-ghost { background: rgba(255, 255, 255, 0.1); color: #fff; border: 1px solid var(--line); }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-sm { padding: 5px 9px; font-size: 0.76rem; }
 
     .wrap { max-width: 1240px; margin: 20px auto 48px; padding: 0 18px; }
     .hero-banner { display: grid; grid-template-columns: 1.05fr 1.35fr; background: linear-gradient(110deg, var(--bg) 0%, var(--surface) 58%, var(--hero-end) 100%); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin-bottom: 22px; }
@@ -68,6 +69,7 @@
     .tv-stage { position: relative; width: 100%; height: 390px; background: #050d1a; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-top: 10px; }
     #tv-mount { width: 100%; height: 100%; }
     .tv-hud { position: absolute; inset: 12px 12px auto; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; pointer-events: none; z-index: 4; }
+    .hud-group { display: flex; gap: 6px; flex-wrap: wrap; }
     .hud-chip { background: rgba(4, 11, 22, 0.85); border: 1px solid rgba(245, 184, 0, 0.5); padding: 5px 10px; border-radius: 6px; font-size: 0.76rem; font-weight: 800; }
     .hud-chip strong { color: var(--accent); }
     .tv-ticker { position: absolute; left: 12px; bottom: 12px; background: rgba(4, 11, 22, 0.9); border-left: 4px solid var(--accent); padding: 7px 12px; border-radius: 4px; font-size: 0.82rem; font-weight: 700; z-index: 4; max-width: calc(100% - 24px); }
@@ -76,10 +78,18 @@
     .photo-board { display: grid; grid-template-columns: repeat(3, minmax(105px, 1fr)); gap: 8px; width: min(460px, 92%); }
     .photo-slot { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(245, 184, 0, 0.45); border-radius: 8px; padding: 9px; font-size: 0.8rem; }
 
-    .cam-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .cam-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; align-items: center; justify-content: space-between; }
+    .runner-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 12px; }
+    @media (max-width: 600px) { .runner-grid { grid-template-columns: 1fr; } }
+    .runner-card { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 11px; border-radius: 8px; background: rgba(4, 11, 22, 0.52); border: 1px solid var(--line); cursor: pointer; font-size: 0.82rem; transition: 0.12s ease; }
+    .runner-card:hover { border-color: rgba(245, 184, 0, 0.55); }
+    .runner-card.selected { border-color: var(--accent); background: rgba(245, 184, 0, 0.12); }
+    .silk-dot { width: 22px; height: 22px; border-radius: 5px; color: #071324; font-weight: 900; font-size: 0.74rem; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
     .market-list { display: grid; gap: 8px; margin-top: 10px; }
     .market-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; background: rgba(4, 11, 22, 0.5); border: 1px solid var(--line); font-size: 0.86rem; }
-    .slip-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08); font-size: 0.86rem; }
+    .slip-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08); font-size: 0.86rem; gap: 8px; }
+    .stake-chips { display: flex; gap: 6px; margin-top: 6px; }
     .log { margin-top: 12px; background: #040b16; border: 1px solid var(--line); border-radius: 8px; padding: 10px; font-family: ui-monospace, monospace; font-size: 0.78rem; color: #cbd5e1; max-height: 96px; overflow-y: auto; }
     .receipt { margin-top: 12px; padding: 11px 12px; border-radius: 8px; font-weight: 700; font-size: 0.86rem; }
     .receipt.ok { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.45); }
@@ -134,7 +144,7 @@
       readSession: () => null,
       writeSession: () => {},
       parseSlipFromUrl: () => ({
-        catKey: 'track', catLabel: 'Track Bets', venue: 'Romford', time: 'Next Off (2 min)',
+        catKey: 'track', catLabel: 'Track Bets', venue: 'Ascot', time: 'Next Off (2 min)',
         marketLabel: 'No.1 Favourite', oddsLabel: '4/6', decimalOdds: 1.67, stake: 5
       }),
       verifyNgaId: async (id) => ({ valid: true, ngaCustomerId: id }),
@@ -143,34 +153,60 @@
       escapeHtml: (s) => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]))
     };
 
+    const VENUE_PRESETS = {
+      horse: {
+        Ascot: { time: '14:15', dist: '6f', going: 'Good to Firm', sky: 0x0b2442, turf: 0x1d7a42, ground: 0x14532d },
+        Cheltenham: { time: '14:30', dist: '2m', going: 'Good to Soft', sky: 0x102a3d, turf: 0x1f6e3d, ground: 0x144526 },
+        Newmarket: { time: '14:45', dist: '7f', going: 'Good', sky: 0x0d2b4e, turf: 0x228447, ground: 0x16592f },
+        Aintree: { time: '15:00', dist: '2m 4f', going: 'Soft', sky: 0x162436, turf: 0x1a5e36, ground: 0x103b22 },
+        York: { time: '15:15', dist: '1m 2f', going: 'Firm', sky: 0x0a2540, turf: 0x258a4c, ground: 0x175c32 },
+        Epsom: { time: '15:30', dist: '1m', going: 'Good', sky: 0x0f2744, turf: 0x1d7540, ground: 0x124c28 }
+      },
+      greyhound: {
+        Romford: { time: 'Next Off (2 min)', dist: '400m', going: 'Fast', sky: 0x0a1426, turf: 0x475569, ground: 0x1e293b },
+        Monmore: { time: '14:20', dist: '480m', going: 'Standard', sky: 0x0d172a, turf: 0x52525b, ground: 0x1f2937 },
+        Crayford: { time: '14:40', dist: '380m', going: 'Fast', sky: 0x091322, turf: 0x3f4e63, ground: 0x182230 },
+        Towcester: { time: '15:00', dist: '500m', going: 'Good', sky: 0x0b1a2f, turf: 0x4b5563, ground: 0x1e293b },
+        Newcastle: { time: '15:20', dist: '480m', going: 'Fast', sky: 0x07101f, turf: 0x475569, ground: 0x172030 },
+        Sheffield: { time: '15:40', dist: '500m', going: 'Standard', sky: 0x0a1526, turf: 0x4b5563, ground: 0x1b2433 }
+      }
+    };
+
+    const HORSE_VENUES = Object.keys(VENUE_PRESETS.horse);
+    const DOG_VENUES = Object.keys(VENUE_PRESETS.greyhound);
+
     const slip = CLIENT.parseSlipFromUrl();
     const VALID_TABS = ['track', 'sports', 'casino', 'esport', 'fantasy', 'pool'];
     let activeTab = VALID_TABS.includes(slip.catKey) ? slip.catKey : 'track';
-    let activeSim = (new URLSearchParams(location.search).get('subcat') === 'greyhound') ? 'greyhound' : 'horse';
+    let activeSim = (new URLSearchParams(location.search).get('subcat') === 'greyhound' || DOG_VENUES.includes(slip.venue)) ? 'greyhound' : 'horse';
+    if (!VENUE_PRESETS[activeSim][slip.venue]) {
+      slip.venue = activeSim === 'greyhound' ? DOG_VENUES[0] : HORSE_VENUES[0];
+    }
+
     let cameraOverride = 'auto';
     let showRegGate = false;
     let regError = '';
     let receipt = null;
     let isRacing = false;
     let stage3d = null;
-    let latestTicker = 'Register with your NGA Customer Number & deposit test funds to start.';
+    let latestTicker = 'Browse freely — pick any venue, runner, and stake.';
     let logLines = ['Browse freely — 3D race start is locked until registered & funded.'];
 
     const HORSE_FIELD = [
-      { no: 1, name: 'Alderney King', jockey: 'R. Vance', odds: '4/6', silk: 0xf5b800, coat: 0x4b2e1e },
-      { no: 2, name: 'Pennine Belle', jockey: 'C. Walsh', odds: '6/4', silk: 0x16a34a, coat: 0x7c4a27 },
-      { no: 3, name: 'Solway Mist', jockey: 'T. Patel', odds: '5/2', silk: 0x38bdf8, coat: 0x334155 },
-      { no: 4, name: 'Chiltern Crest', jockey: 'H. Reid', odds: '4/1', silk: 0xa855f7, coat: 0x6b3e26 },
-      { no: 5, name: 'Moorland Lark', jockey: 'D. Byrne', odds: '1/4', silk: 0xf97316, coat: 0x8b5a2b },
-      { no: 6, name: 'Thames Sovereign', jockey: 'L. Shaw', odds: '8/1', silk: 0xef4444, coat: 0x3b2314 }
+      { no: 1, name: 'Alderney King', jockey: 'R. Vance', odds: '4/6', dec: 1.67, silk: '#f5b800', coat: 0x4b2e1e },
+      { no: 2, name: 'Pennine Belle', jockey: 'C. Walsh', odds: '6/4', dec: 2.50, silk: '#16a34a', coat: 0x7c4a27 },
+      { no: 3, name: 'Solway Mist', jockey: 'T. Patel', odds: '5/2', dec: 3.50, silk: '#38bdf8', coat: 0x334155 },
+      { no: 4, name: 'Chiltern Crest', jockey: 'H. Reid', odds: '4/1', dec: 5.00, silk: '#a855f7', coat: 0x6b3e26 },
+      { no: 5, name: 'Moorland Lark', jockey: 'D. Byrne', odds: '1/4', dec: 1.25, silk: '#f97316', coat: 0x8b5a2b },
+      { no: 6, name: 'Thames Sovereign', jockey: 'L. Shaw', odds: '8/1', dec: 9.00, silk: '#ef4444', coat: 0x3b2314 }
     ];
     const DOG_FIELD = [
-      { no: 1, name: 'Trap 1 (Rails)', jockey: 'M. Kent', odds: '4/6', silk: 0xf5b800, coat: 0x94a3b8 },
-      { no: 2, name: 'Trap 2', jockey: 'S. Clarke', odds: '6/4', silk: 0x16a34a, coat: 0x475569 },
-      { no: 3, name: 'Trap 3', jockey: 'P. Novak', odds: '1/5', silk: 0x38bdf8, coat: 0x1e293b },
-      { no: 4, name: 'Trap 4', jockey: 'J. Osei', odds: '2/1', silk: 0xa855f7, coat: 0x64748b },
-      { no: 5, name: 'Trap 5', jockey: 'A. Brooks', odds: '9/2', silk: 0xf97316, coat: 0x334155 },
-      { no: 6, name: 'Trap 6 (Wide)', jockey: 'E. Hall', odds: '7/2', silk: 0xef4444, coat: 0x0f172a }
+      { no: 1, name: 'Trap 1 (Rails)', jockey: 'M. Kent', odds: '4/6', dec: 1.67, silk: '#f5b800', coat: 0x94a3b8 },
+      { no: 2, name: 'Trap 2', jockey: 'S. Clarke', odds: '6/4', dec: 2.50, silk: '#16a34a', coat: 0x475569 },
+      { no: 3, name: 'Trap 3', jockey: 'P. Novak', odds: '1/5', dec: 1.20, silk: '#38bdf8', coat: 0x1e293b },
+      { no: 4, name: 'Trap 4', jockey: 'J. Osei', odds: '2/1', dec: 3.00, silk: '#a855f7', coat: 0x64748b },
+      { no: 5, name: 'Trap 5', jockey: 'A. Brooks', odds: '9/2', dec: 5.50, silk: '#f97316', coat: 0x334155 },
+      { no: 6, name: 'Trap 6 (Wide)', jockey: 'E. Hall', odds: '7/2', dec: 4.50, silk: '#ef4444', coat: 0x0f172a }
     ];
     const TAB_MARKETS = {
       sports: [
@@ -219,6 +255,51 @@
     }
 
     function setTab(t) { activeTab = t; receipt = null; stage3d = null; render(); }
+
+    function setVenue(v) {
+      slip.venue = v;
+      const preset = VENUE_PRESETS[activeSim][v];
+      if (preset) slip.time = preset.time;
+      receipt = null;
+      stage3d = null;
+      render();
+    }
+
+    function setSimType(type) {
+      activeSim = type;
+      const list = type === 'greyhound' ? DOG_VENUES : HORSE_VENUES;
+      if (!list.includes(slip.venue)) {
+        slip.venue = list[0];
+        slip.time = VENUE_PRESETS[type][slip.venue].time;
+      }
+      const field = type === 'greyhound' ? DOG_FIELD : HORSE_FIELD;
+      slip.marketLabel = field[0].name;
+      slip.oddsLabel = field[0].odds;
+      slip.decimalOdds = field[0].dec;
+      receipt = null;
+      stage3d = null;
+      render();
+    }
+
+    function pickRunner(idx) {
+      const field = activeSim === 'greyhound' ? DOG_FIELD : HORSE_FIELD;
+      const r = field[idx];
+      if (!r) return;
+      slip.catKey = 'track';
+      slip.catLabel = 'Track Bets';
+      slip.marketLabel = r.name;
+      slip.oddsLabel = r.odds;
+      slip.decimalOdds = r.dec;
+      receipt = null;
+      render();
+    }
+
+    function setStake(val) {
+      const n = Math.max(1, Math.min(1000, Number(val) || 1));
+      slip.stake = n;
+      render();
+    }
+
     function pickMarket(label, oddsLabel, decimalOdds) {
       slip.catKey = activeTab;
       slip.catLabel = document.querySelector(`.nav-link[data-tab="${activeTab}"]`).textContent;
@@ -276,7 +357,7 @@
       return { group, legs };
     }
 
-    function initStage3D(field, isDog) {
+    function initStage3D(field, isDog, preset) {
       const mount = document.getElementById('tv-mount');
       if (!mount || !window.THREE) return null;
       const w = mount.clientWidth || 760;
@@ -289,27 +370,26 @@
       mount.appendChild(renderer.domElement);
 
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x0b2442);
-      scene.fog = new THREE.FogExp2(0x0b2442, 0.003);
+      scene.background = new THREE.Color(preset.sky);
+      scene.fog = new THREE.FogExp2(preset.sky, 0.003);
 
       const camera = new THREE.PerspectiveCamera(46, w / h, 0.5, 500);
-      scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x14532d, 1.15));
+      scene.add(new THREE.HemisphereLight(0xe0f2fe, preset.ground, 1.15));
       const sun = new THREE.DirectionalLight(0xfffbeb, 1.6);
       sun.position.set(85, 110, 55);
       scene.add(sun);
 
-      const ground = new THREE.Mesh(new THREE.PlaneGeometry(520, 520), new THREE.MeshStandardMaterial({ color: isDog ? 0x1e293b : 0x14532d, roughness: 0.94 }));
+      const ground = new THREE.Mesh(new THREE.PlaneGeometry(520, 520), new THREE.MeshStandardMaterial({ color: preset.ground, roughness: 0.94 }));
       ground.rotation.x = -Math.PI / 2;
       scene.add(ground);
 
       const rx = 102, rz = 60;
-      const ring = new THREE.Mesh(new THREE.RingGeometry(rz - 18, rz + 18, 120), new THREE.MeshStandardMaterial({ color: isDog ? 0x334155 : 0x1d7a42, side: THREE.DoubleSide }));
+      const ring = new THREE.Mesh(new THREE.RingGeometry(rz - 18, rz + 18, 120), new THREE.MeshStandardMaterial({ color: preset.turf, side: THREE.DoubleSide }));
       ring.rotation.x = -Math.PI / 2;
       ring.scale.set(rx / rz, 1, 1);
       ring.position.y = 0.08;
       scene.add(ring);
 
-      // Start/Finish arch: twin pillars + overhead crossbar perpendicular to track tangent
       const pillarMat = new THREE.MeshStandardMaterial({ color: 0xf5b800 });
       const pInner = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 16, 10), pillarMat);
       pInner.position.set(rx, 8, rz - 18);
@@ -379,6 +459,8 @@
       const stake = Math.max(1, Number(slip.stake) || 5);
       const readyToRace = canRace(reg, session);
       const field = activeSim === 'greyhound' ? DOG_FIELD : HORSE_FIELD;
+      const venues = activeSim === 'greyhound' ? DOG_VENUES : HORSE_VENUES;
+      const preset = VENUE_PRESETS[activeSim][slip.venue] || Object.values(VENUE_PRESETS[activeSim])[0];
       const selIdx = pickedIndex(field);
       const estReturn = (stake * Math.max(1.01, slip.decimalOdds)).toFixed(2);
       const activeTabLabel = document.querySelector(`.nav-link[data-tab="${activeTab}"]`).textContent;
@@ -392,23 +474,32 @@
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
             <div>
               <h2 style="font-size:1.15rem;">Track Runner — ${CLIENT.escapeHtml(slip.venue)}</h2>
-              <p style="color:var(--muted);font-size:0.82rem;">${CLIENT.escapeHtml(slip.time)} • Backed: <strong>#${field[selIdx].no} ${CLIENT.escapeHtml(field[selIdx].name)}</strong></p>
+              <p style="color:var(--muted);font-size:0.82rem;">${CLIENT.escapeHtml(preset.time)} • ${CLIENT.escapeHtml(preset.dist)} (${CLIENT.escapeHtml(preset.going)}) • Backed: <strong>#${field[selIdx].no} ${CLIENT.escapeHtml(field[selIdx].name)}</strong></p>
             </div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button class="btn ${activeSim==='horse'?'btn-accent':'btn-ghost'}" onclick="activeSim='horse';stage3d=null;render()">🐎 Horse</button>
-              <button class="btn ${activeSim==='greyhound'?'btn-accent':'btn-ghost'}" onclick="activeSim='greyhound';stage3d=null;render()">🐕 Greyhound</button>
-              <button id="run-sim-btn" class="btn btn-accent" ${readyToRace && !isRacing ? '' : 'disabled'} onclick="runBroadcastRace()">Run Race &amp; Settle Slip</button>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <select class="input" style="width:auto;margin-bottom:0;padding:7px 10px;" onchange="setVenue(this.value)">
+                ${venues.map(v => `<option value="${CLIENT.escapeHtml(v)}" ${slip.venue === v ? 'selected' : ''}>${CLIENT.escapeHtml(v)}</option>`).join('')}
+              </select>
+              <button class="btn ${activeSim==='horse'?'btn-accent':'btn-ghost'}" onclick="setSimType('horse')">Horse</button>
+              <button class="btn ${activeSim==='greyhound'?'btn-accent':'btn-ghost'}" onclick="setSimType('greyhound')">Greyhound</button>
+              <button id="run-sim-btn" class="btn btn-accent" ${readyToRace && !isRacing ? '' : 'disabled'} onclick="runBroadcastRace()">Run Race &amp; Settle</button>
             </div>
           </div>
           <div class="cam-row">
-            <button class="btn ${cameraOverride==='auto'?'btn-accent':'btn-ghost'}" onclick="cameraOverride='auto'">Auto</button>
-            <button class="btn ${cameraOverride==='gate'?'btn-accent':'btn-ghost'}" onclick="cameraOverride='gate'">Stalls</button>
-            <button class="btn ${cameraOverride==='aerial'?'btn-accent':'btn-ghost'}" onclick="cameraOverride='aerial'">Aerial</button>
-            <button class="btn ${cameraOverride==='headon'?'btn-accent':'btn-ghost'}" onclick="cameraOverride='headon'">Wire</button>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-sm ${cameraOverride==='auto'?'btn-accent':'btn-ghost'}" onclick="cameraOverride='auto'">Auto</button>
+              <button class="btn btn-sm ${cameraOverride==='gate'?'btn-accent':'btn-ghost'}" onclick="cameraOverride='gate'">Stalls</button>
+              <button class="btn btn-sm ${cameraOverride==='aerial'?'btn-accent':'btn-ghost'}" onclick="cameraOverride='aerial'">Aerial</button>
+              <button class="btn btn-sm ${cameraOverride==='headon'?'btn-accent':'btn-ghost'}" onclick="cameraOverride='headon'">Wire</button>
+            </div>
+            <span style="font-size:0.75rem;color:var(--muted);">Click a runner below to change your pick</span>
           </div>
           <div class="tv-stage">
             <div class="tv-hud">
-              <div class="hud-chip" id="hud-cam">CAM: <strong>DIRECTOR AUTO</strong></div>
+              <div class="hud-group">
+                <div class="hud-chip" id="hud-cam">CAM: <strong>DIRECTOR AUTO</strong></div>
+                <div class="hud-chip" id="hud-dist">DIST: <strong>${CLIENT.escapeHtml(preset.dist)}</strong></div>
+              </div>
               <div class="hud-chip" id="hud-order">Backed #${field[selIdx].no} • ${CLIENT.escapeHtml(field[selIdx].odds)}</div>
             </div>
             <div id="tv-mount"></div>
@@ -423,6 +514,20 @@
               </div>
             ` : ''}
             <div class="photo-overlay" id="photo-overlay"></div>
+          </div>
+          <div class="runner-grid">
+            ${field.map((r, i) => `
+              <div class="runner-card ${i === selIdx ? 'selected' : ''}" onclick="pickRunner(${i})">
+                <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                  <span class="silk-dot" style="background:${r.silk};">${r.no}</span>
+                  <div style="min-width:0;">
+                    <div style="font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${CLIENT.escapeHtml(r.name)}</div>
+                    <div style="font-size:0.72rem;color:var(--muted);">${CLIENT.escapeHtml(r.jockey)}</div>
+                  </div>
+                </div>
+                <strong style="color:var(--accent);">${CLIENT.escapeHtml(r.odds)}</strong>
+              </div>
+            `).join('')}
           </div>`
         : `
           <h2 style="font-size:1.15rem;margin-bottom:6px;">${CLIENT.escapeHtml(activeTabLabel)} Markets</h2>
@@ -479,10 +584,16 @@
           <aside class="panel">
             <h2 style="font-size:1.08rem;margin-bottom:10px;">NGA Bet Slip</h2>
             <div class="slip-row"><span>Category</span><strong>${CLIENT.escapeHtml(slip.catLabel)}</strong></div>
-            <div class="slip-row"><span>Venue / Market</span><strong>${CLIENT.escapeHtml(slip.venue)}</strong></div>
+            <div class="slip-row"><span>Venue</span><strong>${CLIENT.escapeHtml(slip.venue)}</strong></div>
             <div class="slip-row"><span>Selection</span><strong>${CLIENT.escapeHtml(slip.marketLabel)}</strong></div>
             <div class="slip-row"><span>Odds</span><strong>${CLIENT.escapeHtml(slip.oddsLabel)} (${slip.decimalOdds.toFixed(2)}x)</strong></div>
-            <div class="slip-row"><span>Stake</span><strong>£${stake.toFixed(2)}</strong></div>
+            <div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.08);">
+              <label style="font-size:0.8rem;color:var(--muted);display:block;margin-bottom:5px;">Test Stake (£)</label>
+              <input class="input" style="margin-bottom:0;" type="number" min="1" max="1000" step="1" value="${stake}" onchange="setStake(this.value)" />
+              <div class="stake-chips">
+                ${[2, 5, 10, 20].map(a => `<button type="button" class="btn btn-sm ${stake===a?'btn-accent':'btn-ghost'}" onclick="setStake(${a})">£${a}</button>`).join('')}
+              </div>
+            </div>
             <div class="slip-row"><span>Est. Return</span><strong style="color:var(--accent);">£${estReturn}</strong></div>
             <div class="slip-row"><span>Penumbra Balance</span><strong>£${Number(reg ? reg.balance || 0 : 0).toFixed(2)}</strong></div>
             <div class="slip-row"><span>NGA Status</span><strong>${reg ? CLIENT.escapeHtml(reg.ngaCustomerId) : 'Not registered'}</strong></div>
@@ -492,7 +603,7 @@
         </section>`;
 
       if (activeTab === 'track') {
-        stage3d = initStage3D(field, activeSim === 'greyhound');
+        stage3d = initStage3D(field, activeSim === 'greyhound', preset);
       }
     }
 
@@ -513,7 +624,9 @@
     async function runBroadcastRace() {
       const reg = readReg(), session = CLIENT.readSession();
       if (!canRace(reg, session)) { showRegGate = !reg; render(); return; }
-      if (!stage3d) stage3d = initStage3D(activeSim === 'greyhound' ? DOG_FIELD : HORSE_FIELD, activeSim === 'greyhound');
+      const field = activeSim === 'greyhound' ? DOG_FIELD : HORSE_FIELD;
+      const preset = VENUE_PRESETS[activeSim][slip.venue] || Object.values(VENUE_PRESETS[activeSim])[0];
+      if (!stage3d) stage3d = initStage3D(field, activeSim === 'greyhound', preset);
       if (!stage3d) return;
 
       isRacing = true;
@@ -521,7 +634,6 @@
       if (btn) btn.disabled = true;
       receipt = null;
 
-      const field = activeSim === 'greyhound' ? DOG_FIELD : HORSE_FIELD;
       const selIdx = pickedIndex(field);
       const stake = Math.max(1, Number(slip.stake) || 5);
       const currentBal = Number(reg.balance || 0);
@@ -530,7 +642,7 @@
 
       const { renderer, scene, camera, state, updateTransforms, updateCamera } = stage3d;
       state.progress = field.map((_, i) => -0.02 - i * 0.004);
-      latestTicker = `Gates open at ${slip.venue} — AND THEY'RE OFF!`;
+      latestTicker = `Gates open at ${slip.venue} (${preset.dist}) — AND THEY'RE OFF!`;
       logLines = [latestTicker];
       document.getElementById('tv-ticker').textContent = latestTicker;
 
@@ -548,6 +660,11 @@
             if (state.progress[i] > state.progress[leaderIdx]) leaderIdx = i;
             if (state.progress[i] >= 1 && winnerIdx === -1) winnerIdx = i;
           });
+          const order = field.map((r, i) => ({ r, p: state.progress[i] })).sort((a, b) => b.p - a.p);
+          const hudOrder = document.getElementById('hud-order');
+          if (hudOrder) hudOrder.textContent = `1st #${order[0].r.no} • 2nd #${order[1].r.no} • 3rd #${order[2].r.no}`;
+          const hudDist = document.getElementById('hud-dist');
+          if (hudDist) hudDist.innerHTML = `REM: <strong>${Math.max(0, Math.round((1 - order[0].p) * 100))}%</strong>`;
           updateTransforms();
           updateCamera(leaderIdx);
           renderer.render(scene, camera);
@@ -561,7 +678,7 @@
       const winRunner = ranked[0];
       const overlay = document.getElementById('photo-overlay');
       if (overlay) {
-        overlay.innerHTML = `<div class="hero-kicker">PHOTO FINISH</div><div style="font-size:1.35rem;font-weight:900;">#${winRunner.no} ${CLIENT.escapeHtml(winRunner.name)}</div><div class="photo-board">${ranked.slice(0,3).map((r, idx) => `<div class="photo-slot"><strong>${idx+1}${idx===0?'st':idx===1?'nd':'rd'}</strong><div>#${r.no} ${CLIENT.escapeHtml(r.name)}</div></div>`).join('')}</div>`;
+        overlay.innerHTML = `<div class="hero-kicker">PHOTO FINISH • ${CLIENT.escapeHtml(slip.venue)}</div><div style="font-size:1.35rem;font-weight:900;">#${winRunner.no} ${CLIENT.escapeHtml(winRunner.name)}</div><div class="photo-board">${ranked.slice(0,3).map((r, idx) => `<div class="photo-slot"><strong>${idx+1}${idx===0?'st':idx===1?'nd':'rd'}</strong><div>#${r.no} ${CLIENT.escapeHtml(r.name)}</div></div>`).join('')}</div>`;
         overlay.style.display = 'flex';
       }
 
