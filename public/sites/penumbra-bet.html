@@ -62,6 +62,18 @@
     .promo-body h3 { font-size: 0.96rem; }
     .promo-body p { font-size: 0.8rem; color: var(--muted); }
 
+    .offers-banner-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 12px; }
+    @media (max-width: 820px) { .offers-banner-grid { grid-template-columns: 1fr; } }
+    .offer-creative { position: relative; border-radius: 12px; padding: 18px; border: 1px solid rgba(255,255,255,0.2); overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; min-height: 178px; box-shadow: 0 12px 26px rgba(0,0,0,0.28); }
+    .offer-creative.featured { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(245,184,0,0.35), 0 14px 30px rgba(0,0,0,0.35); }
+    .offer-creative::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 90% 15%, rgba(255,255,255,0.22), transparent 45%), linear-gradient(180deg, rgba(4,11,22,0.22) 0%, rgba(4,11,22,0.78) 100%); pointer-events: none; }
+    .offer-top, .offer-body, .offer-foot { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .offer-badge { background: var(--accent); color: var(--accent-ink); font-size: 0.68rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 8px; border-radius: 4px; }
+    .offer-pill { background: rgba(4,11,22,0.82); color: #fde047; border: 1px solid rgba(253,224,71,0.45); font-size: 0.76rem; font-weight: 900; padding: 3px 9px; border-radius: 999px; }
+    .offer-title { font-size: 1.24rem; font-weight: 900; line-height: 1.18; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+    .offer-meta { font-size: 0.78rem; color: #e2e8f0; }
+    .offer-terms { font-size: 0.7rem; color: #cbd5e1; }
+
     .work-grid { display: grid; grid-template-columns: 1.45fr 0.68fr; gap: 18px; align-items: start; }
     @media (max-width: 960px) { .work-grid { grid-template-columns: 1fr; } }
     .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
@@ -138,6 +150,7 @@
         <button class="nav-link" data-tab="esport" onclick="setTab('esport')">eSports</button>
         <button class="nav-link" data-tab="fantasy" onclick="setTab('fantasy')">Fantasy Arena</button>
         <button class="nav-link" data-tab="pool" onclick="setTab('pool')">Pool Bets</button>
+        <button class="nav-link" data-tab="offers" onclick="setTab('offers')">Offers</button>
       </nav>
       <div class="hdr-actions" id="hdr-actions"></div>
     </div>
@@ -203,18 +216,33 @@
     const DOG_VENUES = Object.keys(VENUE_PRESETS.greyhound);
 
     const slip = CLIENT.parseSlipFromUrl();
+    const params = new URLSearchParams(location.search);
+    const handoffOffer = {
+      id: params.get('offerId') || '',
+      badge: params.get('offerBadge') || 'FEATURED OFFER',
+      cta: params.get('offerCta') || 'Claim Offer',
+      title: params.get('offerTitle') || 'GET £30 IN FREE BETS WHEN YOU DEPOSIT £10+ & BET £10',
+      terms: params.get('offerTerms') || '18+ Demo • Min £10 deposit & stake • NGA No. required',
+      odds: slip.oddsLabel || '4/6',
+      dec: Number(slip.decimalOdds) || 1.67,
+      cat: slip.catKey || 'track',
+      subcat: params.get('subcat') || 'horse',
+      venue: slip.venue || 'Ascot',
+      market: slip.marketLabel || 'No.1 Favourite'
+    };
     const handoffVenue = slip.venue || 'Ascot';
     const handoffTime = slip.time || 'Next Off (2 min)';
-    const params = new URLSearchParams(location.search);
     const handoffSubcat = params.get('subcat') || '';
 
-    const VALID_TABS = ['track', 'sports', 'casino', 'esport', 'fantasy', 'pool'];
-    let activeTab = VALID_TABS.includes(slip.catKey) ? slip.catKey : 'track';
+    const VALID_TABS = ['track', 'sports', 'casino', 'esport', 'fantasy', 'pool', 'offers'];
+    let activeTab = params.get('tab') === 'offers' ? 'offers' : (VALID_TABS.includes(slip.catKey) ? slip.catKey : 'track');
     let activeSim = (handoffSubcat === 'greyhound' || DOG_VENUES.includes(handoffVenue)) ? 'greyhound' : 'horse';
     let trackVenue = VENUE_PRESETS[activeSim][handoffVenue]
       ? handoffVenue
       : (activeSim === 'greyhound' ? DOG_VENUES[0] : HORSE_VENUES[0]);
 
+    let feedOffers = [];
+    let offersLoading = false;
     let cameraOverride = 'auto';
     let sportsCam = 'broadcast';
     let esportCam = 'arena';
@@ -290,6 +318,75 @@
       fantasy: [['£500 Guarantee — Top 10%', 'Top 10%', 2.2], ['Head-to-Head Room', '10/11', 1.91], ['Winner-Takes-All Lobby', '3/1', 4.0]],
       pool: [['Est. £1,240 Dividend Pool', 'Est. £1,240', 2.6], ['Placepot Unit Share', '2/1', 3.0], ['Exacta Syndicate', '5/1', 6.0]]
     };
+
+    function getFallbackOffers() {
+      const list = [];
+      if (handoffOffer.title) list.push({ ...handoffOffer, provider: OPERATOR, time: 'Handoff', bg: 'linear-gradient(125deg,#071324 0%,#1d4ed8 58%,#0f4c3a 100%)' });
+      list.push({
+        id: 'offer-penumbra-1', provider: OPERATOR, time: '1h ago',
+        badge: 'BEST ODDS', cta: 'Claim Free Bets', odds: '4/6', dec: 1.67,
+        cat: 'track', subcat: 'horse', venue: 'Ascot', market: 'No.1 Favourite',
+        terms: '18+ Demo • Min £10 deposit & stake • NGA No. required',
+        title: 'GET £30 FREE BETS — Best-Odds UK Racing',
+        bg: 'linear-gradient(125deg,#071324 0%,#1d4ed8 58%,#0f4c3a 100%)'
+      });
+      return list;
+    }
+
+    async function loadOperatorOffers() {
+      offersLoading = true;
+      try {
+        const res = await fetch(`/api/offers?operator=${encodeURIComponent(OPERATOR)}`);
+        if (res.ok) {
+          const json = await res.json();
+          if (Array.isArray(json.offers) && json.offers.length) {
+            feedOffers = json.offers;
+            offersLoading = false;
+            if (activeTab === 'offers') render();
+            return;
+          }
+        }
+      } catch {}
+      try {
+        const raw = JSON.parse(localStorage.getItem(HUB_STORAGE_KEY) || 'null');
+        const localOpAds = (raw?.feed || []).filter(f => String(f.provider || '').toLowerCase() === OPERATOR.toLowerCase());
+        feedOffers = localOpAds.length ? localOpAds : getFallbackOffers();
+      } catch {
+        feedOffers = getFallbackOffers();
+      }
+      offersLoading = false;
+      if (activeTab === 'offers') render();
+    }
+
+    function applyOfferToSlip(offer) {
+      const targetCat = VALID_TABS.includes(offer.cat) && offer.cat !== 'offers' ? offer.cat : 'track';
+      slip.catKey = targetCat;
+      slip.catLabel = document.querySelector(`.nav-link[data-tab="${targetCat}"]`)?.textContent || 'Track Bets';
+      if (offer.venue) {
+        slip.venue = offer.venue;
+        if (targetCat === 'track') {
+          if (offer.subcat === 'greyhound' || DOG_VENUES.includes(offer.venue)) {
+            activeSim = 'greyhound';
+            trackVenue = VENUE_PRESETS.greyhound[offer.venue] ? offer.venue : DOG_VENUES[0];
+          } else {
+            activeSim = 'horse';
+            trackVenue = VENUE_PRESETS.horse[offer.venue] ? offer.venue : HORSE_VENUES[0];
+          }
+        }
+      }
+      slip.marketLabel = offer.market || offer.title || 'Featured Offer';
+      slip.oddsLabel = offer.odds || '2.00x';
+      slip.decimalOdds = Number(offer.dec) || 2.0;
+      latestTicker = `Offer loaded: ${offer.title}`;
+      logLines.push(`Loaded feed offer: ${offer.title}`);
+      activeTab = targetCat;
+      receipt = null;
+      stage3d = null;
+      sportsStage = null;
+      esportStage = null;
+      render();
+      document.getElementById('work-panel')?.scrollIntoView({ behavior: 'smooth' });
+    }
 
     function readReg() { try { return JSON.parse(localStorage.getItem(REG_KEY) || 'null'); } catch { return null; } }
     function writeReg(v) { try { localStorage.setItem(REG_KEY, JSON.stringify(v)); } catch {} }
@@ -372,16 +469,8 @@
       });
     }
 
-    function openRegGate() {
-      regError = '';
-      showRegGate = true;
-      renderRegModal();
-    }
-
-    function closeRegGate() {
-      showRegGate = false;
-      renderRegModal();
-    }
+    function openRegGate() { regError = ''; showRegGate = true; renderRegModal(); }
+    function closeRegGate() { showRegGate = false; renderRegModal(); }
 
     function canRace(reg, session) {
       if (exclusionLock) return false;
@@ -399,7 +488,15 @@
       render();
     }
 
-    function setTab(t) { activeTab = t; receipt = null; stage3d = null; sportsStage = null; esportStage = null; render(); }
+    function setTab(t) {
+      activeTab = t;
+      receipt = null;
+      stage3d = null;
+      sportsStage = null;
+      esportStage = null;
+      render();
+      if (t === 'offers' && !feedOffers.length) loadOperatorOffers();
+    }
     function setVenue(v) { trackVenue = v; slip.venue = v; const p = VENUE_PRESETS[activeSim][v]; if (p) slip.time = p.time; receipt = null; stage3d = null; render(); }
     function setSimType(type) { activeSim = type; const list = type === 'greyhound' ? DOG_VENUES : HORSE_VENUES; if (!list.includes(trackVenue)) trackVenue = list[0]; slip.venue = trackVenue; slip.time = VENUE_PRESETS[type][trackVenue].time; const field = type === 'greyhound' ? DOG_FIELD : HORSE_FIELD; slip.marketLabel = field[0].name; slip.oddsLabel = field[0].odds; slip.decimalOdds = field[0].dec; receipt = null; stage3d = null; render(); }
     function pickRunner(idx) { const field = activeSim === 'greyhound' ? DOG_FIELD : HORSE_FIELD; const r = field[idx]; if (!r) return; slip.catKey = 'track'; slip.catLabel = 'Track Bets'; slip.venue = trackVenue; slip.marketLabel = r.name; slip.oddsLabel = r.odds; slip.decimalOdds = r.dec; receipt = null; render(); }
@@ -549,6 +646,48 @@
       renderer.render(scene, camera); return { renderer, scene, camera, payload, nodeA, nodeB };
     }
 
+    function renderOffersTab() {
+      const items = feedOffers.length ? feedOffers : getFallbackOffers();
+      return `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div>
+            <div class="hero-kicker">NGA ADVERTISING FEED • ${OPERATOR.toUpperCase()}</div>
+            <h2 style="font-size:1.2rem;">Active Offers &amp; Boosts</h2>
+            <p style="color:var(--muted);font-size:0.82rem;">Synced with your NGA advertising feed — click any offer to load it into your bet slip.</p>
+          </div>
+          <button class="btn btn-ghost btn-sm" onclick="loadOperatorOffers()">${offersLoading ? 'Syncing…' : 'Sync Feed Offers'}</button>
+        </div>
+        <div class="offers-banner-grid">
+          ${items.map((o, idx) => {
+            const isFeatured = Boolean(handoffOffer.id && o.id === handoffOffer.id) || (idx === 0 && !handoffOffer.id);
+            const bg = o.bg || 'linear-gradient(125deg,#071324 0%,#1d4ed8 58%,#0f4c3a 100%)';
+            const badge = o.badge || 'PROMO';
+            const odds = o.odds || '2.00x';
+            const cta = o.cta || 'Load Offer';
+            const venue = o.venue || 'Ascot';
+            const terms = o.terms || '18+ Demo • NGA No. required';
+            const encoded = encodeURIComponent(JSON.stringify(o));
+            return `
+              <article class="offer-creative ${isFeatured ? 'featured' : ''}" style="background:${CLIENT.escapeHtml(bg)};">
+                <div class="offer-top">
+                  <span class="offer-badge">${CLIENT.escapeHtml(o.emoji || '🎰')} ${CLIENT.escapeHtml(badge)}${isFeatured ? ' • FROM HUB' : ''}</span>
+                  <span class="offer-pill">${CLIENT.escapeHtml(odds)}</span>
+                </div>
+                <div class="offer-body" style="display:block;">
+                  <h3 class="offer-title">${CLIENT.escapeHtml(o.title)}</h3>
+                  <div class="offer-meta" style="margin-top:6px;">${CLIENT.escapeHtml(venue)} • ${CLIENT.escapeHtml(o.time || 'Live')}</div>
+                </div>
+                <div class="offer-foot">
+                  <span class="offer-terms">${CLIENT.escapeHtml(terms)}</span>
+                  <button type="button" class="btn btn-accent btn-sm" onclick="applyOfferToSlip(JSON.parse(decodeURIComponent('${encoded}')))">${CLIENT.escapeHtml(cta)} &rarr;</button>
+                </div>
+              </article>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
     function renderCasinoLobby(readyToRace) {
       return `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
@@ -581,7 +720,9 @@
             : '');
 
       let tabPanelHtml = '';
-      if (activeTab === 'track') {
+      if (activeTab === 'offers') {
+        tabPanelHtml = renderOffersTab();
+      } else if (activeTab === 'track') {
         tabPanelHtml = `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
             <div><h2 style="font-size:1.15rem;">Track Runner — ${CLIENT.escapeHtml(trackVenue)}</h2><p style="color:var(--muted);font-size:0.82rem;">${CLIENT.escapeHtml(preset.time)} • ${CLIENT.escapeHtml(preset.dist)} (${CLIENT.escapeHtml(preset.going)}) • Backed: <strong>#${field[selIdx].no} ${CLIENT.escapeHtml(field[selIdx].name)}</strong></p></div>
@@ -629,10 +770,13 @@
       document.getElementById('app').innerHTML = `
         <section class="hero-banner">
           <div class="hero-copy">
-            <div class="hero-kicker">${OPERATOR.toUpperCase()} • ${activeTab.toUpperCase()}</div>
-            <h1>GET £30 IN FREE BETS<br>WHEN YOU DEPOSIT £10+ &amp; BET £10</h1>
-            <div><button class="btn btn-accent" onclick="document.getElementById('work-panel').scrollIntoView({behavior:'smooth'})">Browse &amp; Bet</button></div>
-            <p class="hero-terms">Prototype terms only. Free browsing enabled; NGA Customer Number required to register &amp; place bets.</p>
+            <div class="hero-kicker">${OPERATOR.toUpperCase()} • ${CLIENT.escapeHtml(handoffOffer.badge)}</div>
+            <h1>${CLIENT.escapeHtml(handoffOffer.title)}</h1>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-accent" onclick="document.getElementById('work-panel').scrollIntoView({behavior:'smooth'})">Browse &amp; Bet</button>
+              <button class="btn btn-ghost" onclick="setTab('offers')">View All Offers</button>
+            </div>
+            <p class="hero-terms">${CLIENT.escapeHtml(handoffOffer.terms)}</p>
           </div>
           <div class="mosaic"><div class="mosaic-tile m1">Turf Stakes</div><div class="mosaic-tile m2">Greyhound Traps</div><div class="mosaic-tile m3">Acca Boost</div><div class="mosaic-tile m4">Each-Way Extra</div><div class="mosaic-tile m5">Photo Finish</div><div class="mosaic-tile m6">In-Play Odds</div></div>
         </section>
@@ -640,7 +784,7 @@
         <section class="promo-grid">
           <article class="promo-card"><div class="promo-art">🏆</div><div class="promo-body"><div><h3>Track Specials</h3><p>3D horses &amp; greyhounds.</p></div><button class="btn btn-ghost" onclick="setTab('track')">Open</button></div></article>
           <article class="promo-card"><div class="promo-art">⚽</div><div class="promo-body"><div><h3>Sportsbook</h3><p>3D football, rugby &amp; boxing.</p></div><button class="btn btn-ghost" onclick="setTab('sports')">Open</button></div></article>
-          <article class="promo-card"><div class="promo-art">🎰</div><div class="promo-body"><div><h3>Casino Lobby</h3><p>Prototype tables &amp; reels.</p></div><button class="btn btn-ghost" onclick="setTab('casino')">Open</button></div></article>
+          <article class="promo-card"><div class="promo-art">🎁</div><div class="promo-body"><div><h3>Offers Hub</h3><p>Live NGA feed promotions.</p></div><button class="btn btn-ghost" onclick="setTab('offers')">Open</button></div></article>
           <article class="promo-card"><div class="promo-art">🎮</div><div class="promo-body"><div><h3>eSports &amp; Pools</h3><p>3D arena &amp; syndicates.</p></div><button class="btn btn-ghost" onclick="setTab('esport')">Open</button></div></article>
         </section>
         <section class="work-grid" id="work-panel">
@@ -743,6 +887,7 @@
     async function runMarketSlip() { return runSportsBroadcast(); }
 
     render();
+    loadOperatorOffers();
   </script>
 </body>
 </html>
