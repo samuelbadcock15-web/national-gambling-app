@@ -37,7 +37,6 @@
     .slot-strip { display: flex; flex-direction: column; align-items: center; animation: slotSpin 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
     .slot-reel:nth-child(2) .slot-strip { animation-duration: 2.9s; animation-direction: reverse; }
     .slot-reel:nth-child(3) .slot-strip { animation-duration: 3.4s; }
-    .slot-reel.fast .slot-strip { animation-duration: 0.36s; }
     .slot-sym { height: 34px; width: 34px; display: flex; align-items: center; justify-content: center; font-size: 1.05rem; line-height: 1; }
     @keyframes slotSpin {
       0% { transform: translateY(0); }
@@ -184,21 +183,32 @@
       cta: params.get('offerCta') || 'Bet Now',
       title: params.get('offerTitle') || 'TRAP 1 SPECIAL — Instant Payouts & Race Cards',
       terms: params.get('offerTerms') || 'Simulated only (not real): £10+ deposit & £10 demo stake required; bonus credits are non-withdrawable.',
-      odds: slip.oddsLabel || '6/4',
-      dec: Number(slip.decimalOdds) || 2.5,
-      cat: slip.catKey || 'track',
-      subcat: params.get('subcat') || 'greyhound',
-      venue: slip.venue || 'Romford',
-      market: slip.marketLabel || 'Trap 1 (Rails)'
+      odds: '6/4',
+      dec: 2.5,
+      cat: 'track',
+      subcat: 'greyhound',
+      venue: 'Romford',
+      market: 'Trap 1 (Rails)'
     };
-    const handoffVenue = slip.venue || 'Romford';
-    const handoffTime = slip.time || 'Next Off (2 min)';
+    const handoffVenue = 'Romford';
+    const handoffTime = 'Next Off (2 min)';
     const VALID_TABS = ['track', 'sports', 'casino', 'esport', 'fantasy', 'pool', 'offers'];
     let activeTab = params.get('tab') === 'offers' ? 'offers' : (VALID_TABS.includes(slip.catKey) ? slip.catKey : 'track');
-    let activeSim = (params.get('subcat') === 'greyhound' || DOG_VENUES.includes(handoffVenue)) ? 'greyhound' : 'horse';
-    let trackVenue = VENUE_PRESETS[activeSim][handoffVenue] ? handoffVenue : (activeSim === 'greyhound' ? DOG_VENUES[0] : HORSE_VENUES[0]);
+    let activeSim = 'greyhound';
+    let trackVenue = 'Romford';
+    if (activeTab === 'track' && !params.get('offerId')) {
+      Object.assign(slip, {
+        catKey: 'track',
+        catLabel: 'Track Bets',
+        venue: 'Romford',
+        time: 'Next Off (2 min)',
+        marketLabel: 'Trap 1 (Rails)',
+        oddsLabel: '6/4',
+        decimalOdds: 2.5
+      });
+    }
     let feedOffers = [], offersLoading = false, lastLoggedOfferKey = '';
-    let slipTab = 'betslip', showRegGate = false, regError = '', exclusionLock = null, receipt = null, lastSettled = null, isRacing = false, isSlotSpinning = false, stage3d = null;
+    let slipTab = 'betslip', showRegGate = false, regError = '', exclusionLock = null, receipt = null, lastSettled = null, isRacing = false, stage3d = null;
     let logLines = [`Handoff loaded: ${handoffVenue} (${handoffTime}). Register & add test funds to bet.`];
 
     const SLOT_REELS = [
@@ -400,16 +410,6 @@
     }
 
     function setTab(t) { activeTab = t; receipt = null; stage3d = null; render(); if (t === 'offers' && !feedOffers.length) loadOperatorOffers(); }
-    function spinSlotBanner() {
-      if (isSlotSpinning) return;
-      isSlotSpinning = true;
-      render();
-      setTimeout(() => {
-        isSlotSpinning = false;
-        logLines.push(`Slot reel pulse: ${handoffOffer.badge} ready at ${trackVenue}.`);
-        render();
-      }, 950);
-    }
     function renderSlotBanner() {
       return `
         <div class="slot-banner" aria-label="Live slot reel ticker">
