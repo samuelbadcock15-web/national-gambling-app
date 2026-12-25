@@ -33,6 +33,7 @@
     .btn { border: none; border-radius: 5px; padding: 6px 11px; font-weight: 800; font-size: 0.78rem; cursor: pointer; }
     .btn-green { background: var(--green); color: #fff; }
     .btn-accent { background: var(--accent); color: #0b0e14; }
+    .btn-gold { background: var(--gold); color: #0b0e14; }
     .btn-ghost { background: rgba(255, 255, 255, 0.08); color: #fff; border: 1px solid var(--line); }
     .btn-sm { padding: 5px 9px; font-size: 0.74rem; }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
@@ -43,6 +44,18 @@
 
     .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
     .kicker { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
+
+    .offers-banner-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 10px; }
+    @media (max-width: 820px) { .offers-banner-grid { grid-template-columns: 1fr; } }
+    .offer-creative { position: relative; border-radius: 8px; padding: 16px; border: 1px solid rgba(255,255,255,0.18); overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; min-height: 164px; box-shadow: 0 12px 24px rgba(0,0,0,0.35); }
+    .offer-creative.featured { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(56,189,248,0.32), 0 14px 28px rgba(0,0,0,0.4); }
+    .offer-creative::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 90% 15%, rgba(56,189,248,0.22), transparent 45%), linear-gradient(180deg, rgba(11,14,20,0.24) 0%, rgba(11,14,20,0.84) 100%); pointer-events: none; }
+    .offer-top, .offer-body, .offer-foot { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .offer-badge { background: var(--accent); color: #0b0e14; font-size: 0.66rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 8px; border-radius: 4px; }
+    .offer-pill { background: rgba(11,14,20,0.86); color: #fde047; border: 1px solid rgba(245,184,0,0.45); font-size: 0.74rem; font-weight: 900; padding: 3px 9px; border-radius: 999px; }
+    .offer-title { font-size: 1.12rem; font-weight: 900; line-height: 1.2; color: #fff; }
+    .offer-meta { font-size: 0.75rem; color: #e2e8f0; }
+    .offer-terms { font-size: 0.69rem; color: var(--muted); }
 
     .tv-stage { position: relative; width: 100%; height: 350px; background: #070a10; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin-top: 10px; }
     .tv-mount { width: 100%; height: 100%; }
@@ -60,6 +73,7 @@
     .tile-foot { padding: 6px 9px; display: flex; justify-content: space-between; font-size: 0.73rem; color: var(--muted); }
 
     .slip-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 0.84rem; gap: 8px; }
+    .slip-terms-box { margin-top: 10px; padding: 9px 10px; border-radius: 6px; background: #0b0e14; border: 1px solid var(--line); font-size: 0.71rem; color: var(--muted); line-height: 1.45; }
     .stake-chips { display: flex; gap: 5px; margin-top: 6px; }
     .input { width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid #334155; background: #0b0e14; color: #fff; margin-bottom: 8px; font-size: 0.84rem; }
     .reg-backdrop { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(11, 14, 20, 0.82); }
@@ -91,6 +105,7 @@
         <button class="nav-link" data-tab="esport" onclick="setTab('esport')">eSports</button>
         <button class="nav-link" data-tab="fantasy" onclick="setTab('fantasy')">Fantasy Arena</button>
         <button class="nav-link" data-tab="pool" onclick="setTab('pool')">Pool Bets</button>
+        <button class="nav-link" data-tab="offers" onclick="setTab('offers')">Offers</button>
       </nav>
       <div class="hdr-actions" id="hdr-actions"></div>
     </div>
@@ -106,7 +121,7 @@
       <span>PigeonGate Multi-Operator Self-Exclusion</span>
       <span>NGA CUSTOMER NO. REQUIRED</span>
     </div>
-    <strong>Prototype Disclosure:</strong> CypherStake is a simulated NGA partner storefront. Browse freely; registering to place or settle bets requires a valid <code>NGA-XXXXXX</code> Customer Number.
+    <strong>Prototype Disclaimer (Not Real):</strong> CypherStake is a simulated prototype only inside the National Gambling App. No real money, deposits, or bonus funds exist here; registering to place or settle demo bets requires a valid <code>NGA-XXXXXX</code> Customer Number.
   </footer>
 
   <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
@@ -140,12 +155,27 @@
     };
 
     const slip = CLIENT.parseSlipFromUrl();
+    const params = new URLSearchParams(location.search);
+    const handoffOffer = {
+      id: params.get('offerId') || 'ad-cypher-1',
+      badge: params.get('offerBadge') || 'LIVE ARENA',
+      cta: params.get('offerCta') || 'Enter Arena',
+      title: params.get('offerTitle') || 'PRO BO3 BOOST — Daily eSports & Live Odds',
+      terms: params.get('offerTerms') || 'Simulated only (not real): £10+ deposit & £10 demo stake required; bonus credits are non-withdrawable.',
+      odds: slip.oddsLabel || '4/6',
+      dec: Number(slip.decimalOdds) || 1.67,
+      cat: slip.catKey || 'esport',
+      subcat: params.get('subcat') || '',
+      venue: slip.venue || 'CS2 Arena',
+      market: slip.marketLabel || 'Match Winner (Bo3)'
+    };
     const handoffVenue = slip.venue || 'Ascot';
     const handoffTime = slip.time || 'Next Off (2 min)';
-    const VALID_TABS = ['track', 'sports', 'casino', 'esport', 'fantasy', 'pool'];
-    let activeTab = VALID_TABS.includes(slip.catKey) ? slip.catKey : 'track';
-    let activeSim = (new URLSearchParams(location.search).get('subcat') === 'greyhound' || handoffVenue === 'Romford') ? 'greyhound' : 'horse';
+    const VALID_TABS = ['track', 'sports', 'casino', 'esport', 'fantasy', 'pool', 'offers'];
+    let activeTab = params.get('tab') === 'offers' ? 'offers' : (VALID_TABS.includes(slip.catKey) ? slip.catKey : 'track');
+    let activeSim = (params.get('subcat') === 'greyhound' || handoffVenue === 'Romford') ? 'greyhound' : 'horse';
     let trackVenue = VENUE_PRESETS[activeSim][handoffVenue] ? handoffVenue : Object.keys(VENUE_PRESETS[activeSim])[0];
+    let feedOffers = [], offersLoading = false, lastLoggedOfferKey = '';
     let showRegGate = false;
     let regError = '';
     let exclusionLock = null;
@@ -174,8 +204,93 @@
       { cat: 'pool', title: 'Jackpot Tote', sub: 'Est. £1,240', odds: '2.60x', dec: 2.6, grad: 'linear-gradient(150deg,#c2410c,#1c1009)' }
     ];
 
-    function readReg() { try { return JSON.parse(localStorage.getItem(REG_KEY) || 'null'); } catch { return null; } }
-    function writeReg(v) { try { localStorage.setItem(REG_KEY, JSON.stringify(v)); } catch {} }
+    function readReg() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(REG_KEY) || 'null');
+        if (!raw) return null;
+        return { ...raw, balance: Number(raw.balance || 0), bonusBalance: Number(raw.bonusBalance || 0) };
+      } catch { return null; }
+    }
+    function writeReg(v) {
+      try {
+        localStorage.setItem(REG_KEY, JSON.stringify({
+          ...v,
+          balance: Math.max(0, Math.round(Number(v?.balance || 0) * 100) / 100),
+          bonusBalance: Math.max(0, Math.round(Number(v?.bonusBalance || 0) * 100) / 100)
+        }));
+      } catch {}
+    }
+
+    function getFallbackOffers() {
+      return [
+        { ...handoffOffer, provider: OPERATOR, time: 'Handoff', bg: 'linear-gradient(125deg,#070d1a 0%,#0369a1 62%,#38bdf8 160%)' },
+        {
+          id: 'ad-cypher-1', provider: OPERATOR, time: '4h ago',
+          badge: 'LIVE ARENA', cta: 'Claim £30 Demo Bonus', odds: '4/6', dec: 1.67,
+          cat: 'esport', subcat: '', venue: 'CS2 Arena', market: 'Match Winner (Bo3)',
+          terms: 'Simulated only (not real): £10+ deposit & £10 demo stake required; bonus credits are non-withdrawable.',
+          title: 'PRO BO3 BOOST — Daily eSports & Live Odds',
+          bg: 'linear-gradient(125deg,#070d1a 0%,#0369a1 62%,#38bdf8 160%)'
+        }
+      ];
+    }
+
+    async function loadOperatorOffers() {
+      offersLoading = true;
+      try {
+        const res = await fetch(`/api/offers?operator=${encodeURIComponent(OPERATOR)}`);
+        if (res.ok) {
+          const json = await res.json();
+          if (Array.isArray(json.offers) && json.offers.length) {
+            feedOffers = json.offers;
+            offersLoading = false;
+            if (activeTab === 'offers') render();
+            return;
+          }
+        }
+      } catch {}
+      try {
+        const raw = JSON.parse(localStorage.getItem(HUB_STORAGE_KEY) || 'null');
+        const localOpAds = (raw?.feed || []).filter(f => String(f.provider || '').toLowerCase() === OPERATOR.toLowerCase());
+        feedOffers = localOpAds.length ? localOpAds : getFallbackOffers();
+      } catch {
+        feedOffers = getFallbackOffers();
+      }
+      offersLoading = false;
+      if (activeTab === 'offers') render();
+    }
+
+    function claimDemoBonus(amount = 30) {
+      if (exclusionLock) return;
+      const reg = readReg();
+      if (!reg) { openRegGate(); regError = 'Register with your NGA Customer Number first to claim demo bonus funds.'; renderRegModal(); return; }
+      if (Number(reg.balance || 0) < 10) {
+        receipt = { won: false, text: 'Simulated rule: add at least £10.00 test funds first to qualify for the £30 demo bonus.' };
+        render(); return;
+      }
+      reg.bonusBalance = Math.round((Number(reg.bonusBalance || 0) + amount) * 100) / 100;
+      writeReg(reg);
+      logLines.push(`Claimed £${amount.toFixed(2)} non-withdrawable demo bonus (prototype only).`);
+      receipt = { won: true, text: `Demo bonus credited: +£${amount.toFixed(2)} Bonus Funds (not real money).` };
+      render();
+    }
+
+    function applyOfferToSlip(offer) {
+      const targetCat = VALID_TABS.includes(offer.cat) && offer.cat !== 'offers' ? offer.cat : 'esport';
+      slip.catKey = targetCat;
+      slip.catLabel = document.querySelector(`.nav-link[data-tab="${targetCat}"]`)?.textContent || 'eSports';
+      if (offer.venue) slip.venue = offer.venue;
+      slip.marketLabel = offer.market || offer.title || 'Featured Offer';
+      slip.oddsLabel = offer.odds || '4/6';
+      slip.decimalOdds = Number(offer.dec) || 1.67;
+      handoffOffer.terms = offer.terms || handoffOffer.terms;
+      const logKey = `${offer.id || ''}|${offer.title || ''}`;
+      if (logKey && logKey !== lastLoggedOfferKey) {
+        lastLoggedOfferKey = logKey;
+        logLines.push(`Loaded feed offer: ${offer.title}`);
+      }
+      activeTab = targetCat; receipt = null; stage3d = null; render();
+    }
 
     function lookupMatchedAvatar(ngaId, email) {
       try {
@@ -202,11 +317,7 @@
         message: reason,
         ngaCustomerId: cleanId,
         matchedAvatar,
-        consensus: {
-          majorityVerdict: 'BLOCK',
-          votes,
-          seeds: votes.filter(v => v.vote === 'BLOCK').length
-        }
+        consensus: { majorityVerdict: 'BLOCK', votes, seeds: votes.filter(v => v.vote === 'BLOCK').length }
       };
     }
 
@@ -215,15 +326,8 @@
       return `
         <div class="pigeon-box">
           <strong style="color:#fca5a5;">${CLIENT.escapeHtml(lock.message)}</strong>
-          ${lock.matchedAvatar ? `
-            <div class="pigeon-match">
-              <img src="${CLIENT.escapeHtml(lock.matchedAvatar)}" alt="Matched reference" />
-              <span>Matched reference on excluded record${lock.ngaCustomerId ? ` (<code>${CLIENT.escapeHtml(lock.ngaCustomerId)}</code>)` : ''}</span>
-            </div>
-          ` : ''}
-          <div class="pigeon-votes">
-            ${(lock.consensus?.votes || []).map(v => `<div class="pigeon-vote"><span>${CLIENT.escapeHtml(v.bird)}</span><strong>${CLIENT.escapeHtml(v.vote)}</strong></div>`).join('')}
-          </div>
+          ${lock.matchedAvatar ? `<div class="pigeon-match"><img src="${CLIENT.escapeHtml(lock.matchedAvatar)}" alt="Matched reference" /><span>Matched reference on excluded record${lock.ngaCustomerId ? ` (<code>${CLIENT.escapeHtml(lock.ngaCustomerId)}</code>)` : ''}</span></div>` : ''}
+          <div class="pigeon-votes">${(lock.consensus?.votes || []).map(v => `<div class="pigeon-vote"><span>${CLIENT.escapeHtml(v.bird)}</span><strong>${CLIENT.escapeHtml(v.vote)}</strong></div>`).join('')}</div>
         </div>
       `;
     }
@@ -240,7 +344,7 @@
             <button type="button" class="reg-close" aria-label="Close" onclick="closeRegGate()">&times;</button>
             <div class="kicker">Register with ${OPERATOR}</div>
             <h3 style="margin:4px 0 6px;">Operator Registration Gate</h3>
-            <p style="color:var(--muted);font-size:0.8rem;margin-bottom:10px;">Enter your NGA Customer Number (<code>NGA-XXXXXX</code>). Accounts start at £0.00.</p>
+            <p style="color:var(--muted);font-size:0.8rem;margin-bottom:10px;">Enter your NGA Customer Number (<code>NGA-XXXXXX</code>). Accounts start at £0.00 cash &amp; £0.00 demo bonus.</p>
             <input id="reg-nga-id" class="input" placeholder="NGA-XXXXXX" value="${CLIENT.escapeHtml(session?.ngaCustomerId || reg?.ngaCustomerId || '')}" required />
             <input id="reg-email" class="input" type="email" placeholder="Email" value="${CLIENT.escapeHtml(session?.email || reg?.email || '')}" required />
             <button class="btn btn-green" style="width:100%;" type="submit">Verify &amp; Register</button>
@@ -249,30 +353,20 @@
           </form>
         </div>
       `;
-      requestAnimationFrame(() => {
-        const input = document.getElementById('reg-nga-id');
-        if (input) input.focus({ preventScroll: true });
-      });
+      requestAnimationFrame(() => { const input = document.getElementById('reg-nga-id'); if (input) input.focus({ preventScroll: true }); });
     }
 
-    function openRegGate() {
-      regError = '';
-      showRegGate = true;
-      renderRegModal();
-    }
-
-    function closeRegGate() {
-      showRegGate = false;
-      renderRegModal();
-    }
+    function openRegGate() { regError = ''; showRegGate = true; renderRegModal(); }
+    function closeRegGate() { showRegGate = false; renderRegModal(); }
 
     function canBet(reg, session) {
       if (exclusionLock) return false;
       const stake = Math.max(1, Number(slip.stake) || 5);
-      return Boolean(reg && session?.email && Number(reg.balance || 0) >= stake);
+      const totalFunds = Number(reg?.balance || 0) + Number(reg?.bonusBalance || 0);
+      return Boolean(reg && session?.email && totalFunds >= stake);
     }
 
-    function setTab(t) { activeTab = t; receipt = null; stage3d = null; render(); }
+    function setTab(t) { activeTab = t; receipt = null; stage3d = null; render(); if (t === 'offers' && !feedOffers.length) loadOperatorOffers(); }
     function setStake(v) { slip.stake = Math.max(1, Math.min(1000, Number(v) || 1)); render(); }
 
     function addTestFunds(amt = 20) {
@@ -280,13 +374,19 @@
       const reg = readReg();
       if (!reg) { openRegGate(); regError = 'Register first.'; renderRegModal(); return; }
       reg.balance = Math.round((Number(reg.balance || 0) + amt) * 100) / 100;
-      writeReg(reg);
-      render();
+      writeReg(reg); render();
     }
 
     async function settleWithFeedback(reg, stake, bal, won, payout, winnerLabel) {
-      const nextBal = Math.round((bal - stake + payout) * 100) / 100;
-      reg.balance = nextBal;
+      let bonusUsed = 0, cashStake = stake;
+      const currentBonus = Number(reg.bonusBalance || 0);
+      if (currentBonus > 0) {
+        bonusUsed = Math.min(currentBonus, stake);
+        cashStake = Math.max(0, Math.round((stake - bonusUsed) * 100) / 100);
+      }
+      const nextBonus = Math.round((currentBonus - bonusUsed) * 100) / 100;
+      const nextBal = Math.round((bal - cashStake + payout) * 100) / 100;
+      reg.balance = nextBal; reg.bonusBalance = nextBonus;
       writeReg(reg);
       let ledgerNote = 'Operator ledger saved';
       try {
@@ -297,7 +397,7 @@
         ledgerNote = `Ledger offline (${err?.message || 'local'})`;
         logLines.push(ledgerNote);
       }
-      receipt = { won, text: `${won ? 'Won' : 'Lost'} (${reg.ngaCustomerId}) • Payout: £${payout.toFixed(2)} • Bal: £${reg.balance.toFixed(2)} • ${ledgerNote}` };
+      receipt = { won, text: `${won ? 'Won' : 'Lost'} (${reg.ngaCustomerId}) • Payout: £${payout.toFixed(2)} • Cash: £${reg.balance.toFixed(2)} • Bonus: £${reg.bonusBalance.toFixed(2)} • ${ledgerNote}` };
     }
 
     function init3DStage(mode) {
@@ -305,85 +405,66 @@
       if (!mount || !window.THREE) return null;
       const w = mount.clientWidth || 720, h = mount.clientHeight || 350;
       const renderer = new THREE.WebGLRenderer({ antialias: true });
-      renderer.setSize(w, h);
-      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
-      mount.innerHTML = '';
-      mount.appendChild(renderer.domElement);
-
-      const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x070d1a);
+      renderer.setSize(w, h); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+      mount.innerHTML = ''; mount.appendChild(renderer.domElement);
+      const scene = new THREE.Scene(); scene.background = new THREE.Color(0x070d1a);
       const camera = new THREE.PerspectiveCamera(46, w / h, 0.5, 500);
       scene.add(new THREE.HemisphereLight(0xbae6fd, 0x090d16, 1.2));
-      const sun = new THREE.DirectionalLight(0x38bdf8, 1.5);
-      sun.position.set(80, 110, 55);
-      scene.add(sun);
-
+      const sun = new THREE.DirectionalLight(0x38bdf8, 1.5); sun.position.set(80, 110, 55); scene.add(sun);
       if (mode === 'track') {
         const rx = 102, rz = 60;
-        const ground = new THREE.Mesh(new THREE.PlaneGeometry(520, 520), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
-        ground.rotation.x = -Math.PI / 2;
-        scene.add(ground);
-
-        const ring = new THREE.Mesh(new THREE.RingGeometry(rz - 18, rz + 18, 120), new THREE.MeshStandardMaterial({ color: 0x14532d, side: THREE.DoubleSide }));
-        ring.rotation.x = -Math.PI / 2;
-        ring.scale.set(rx / rz, 1, 1);
-        ring.position.y = 0.08;
-        scene.add(ring);
-
-        const mat = new THREE.MeshStandardMaterial({ color: 0x38bdf8 });
-        const p1 = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 16, 10), mat); p1.position.set(rx, 8, rz - 18);
-        const p2 = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 16, 10), mat); p2.position.set(rx, 8, rz + 18);
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(1.4, 3.2, 38), new THREE.MeshStandardMaterial({ color: 0x0f172a })); bar.position.set(rx, 15.5, rz);
-        scene.add(p1, p2, bar);
-
-        const rigs = FIELD.map(r => {
-          const g = new THREE.Group();
-          const b = new THREE.Mesh(new THREE.CapsuleGeometry(1, 3.2, 5, 10), new THREE.MeshStandardMaterial({ color: r.coat }));
-          b.rotation.z = Math.PI / 2; b.position.y = 3; g.add(b);
-          const s = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.5, 2.2), new THREE.MeshStandardMaterial({ color: r.silk }));
-          s.position.y = 3; g.add(s);
-          scene.add(g);
-          return g;
-        });
-
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(520, 520), new THREE.MeshStandardMaterial({ color: 0x0f172a })); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+        const ring = new THREE.Mesh(new THREE.RingGeometry(rz - 18, rz + 18, 120), new THREE.MeshStandardMaterial({ color: 0x14532d, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.scale.set(rx / rz, 1, 1); ring.position.y = 0.08; scene.add(ring);
+        const rigs = FIELD.map(r => { const g = new THREE.Group(); const b = new THREE.Mesh(new THREE.CapsuleGeometry(1, 3.2, 5, 10), new THREE.MeshStandardMaterial({ color: r.coat })); b.rotation.z = Math.PI / 2; b.position.y = 3; g.add(b); const s = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.5, 2.2), new THREE.MeshStandardMaterial({ color: r.silk })); s.position.y = 3; g.add(s); scene.add(g); return g; });
         const state = { progress: FIELD.map((_, i) => -0.02 - i * 0.004) };
-        function update(leader = 0) {
-          FIELD.forEach((_, i) => {
-            const lo = (i - 2.5) * 2.4, a = state.progress[i] * Math.PI * 2;
-            rigs[i].position.set(Math.cos(a) * (rx + lo), Math.abs(Math.sin(state.progress[i] * 40)) * 0.4, Math.sin(a) * (rz + lo));
-            rigs[i].rotation.y = -Math.atan2(Math.cos(a) * (rz + lo), -Math.sin(a) * (rx + lo));
-          });
-          const p = state.progress[leader], a = p * Math.PI * 2;
-          camera.position.set(Math.cos(a) * rx * 0.42, 76, Math.sin(a) * rz * 0.42);
-          camera.lookAt(Math.cos(a) * rx, 3, Math.sin(a) * rz);
-        }
-        update(0);
-        renderer.render(scene, camera);
-        return { renderer, scene, camera, state, update };
+        function update(leader = 0) { FIELD.forEach((_, i) => { const lo = (i - 2.5) * 2.4, a = state.progress[i] * Math.PI * 2; rigs[i].position.set(Math.cos(a) * (rx + lo), Math.abs(Math.sin(state.progress[i] * 40)) * 0.4, Math.sin(a) * (rz + lo)); rigs[i].rotation.y = -Math.atan2(Math.cos(a) * (rz + lo), -Math.sin(a) * (rx + lo)); }); const p = state.progress[leader], a = p * Math.PI * 2; camera.position.set(Math.cos(a) * rx * 0.42, 76, Math.sin(a) * rz * 0.42); camera.lookAt(Math.cos(a) * rx, 3, Math.sin(a) * rz); }
+        update(0); renderer.render(scene, camera); return { renderer, scene, camera, state, update };
       }
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(84, 1.2, 54), new THREE.MeshStandardMaterial({ color: 0x1e293b })); deck.position.y = -0.6; scene.add(deck);
+      const grid = new THREE.GridHelper(84, 14, 0x38bdf8, 0x0f172a); grid.position.y = 0.05; scene.add(grid);
+      const mover = new THREE.Mesh(new THREE.OctahedronGeometry(3.4, 0), new THREE.MeshStandardMaterial({ color: 0xf5b800 })); mover.position.y = 3.5; scene.add(mover);
+      camera.position.set(-42, 28, 48); camera.lookAt(0, 2, 0); renderer.render(scene, camera); return { renderer, scene, camera, mover };
+    }
 
-      const deck = new THREE.Mesh(new THREE.BoxGeometry(84, 1.2, 54), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
-      deck.position.y = -0.6;
-      scene.add(deck);
-      const grid = new THREE.GridHelper(84, 14, 0x38bdf8, 0x0f172a);
-      grid.position.y = 0.05;
-      scene.add(grid);
-      const mover = new THREE.Mesh(new THREE.OctahedronGeometry(3.4, 0), new THREE.MeshStandardMaterial({ color: 0xf5b800 }));
-      mover.position.y = 3.5;
-      scene.add(mover);
-      camera.position.set(-42, 28, 48);
-      camera.lookAt(0, 2, 0);
-      renderer.render(scene, camera);
-      return { renderer, scene, camera, mover };
+    function renderOffersPanel() {
+      const items = feedOffers.length ? feedOffers : getFallbackOffers();
+      return `
+        <div class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div>
+              <div class="kicker">NGA Advertising Feed • ${OPERATOR} • Prototype Only</div>
+              <h1 style="font-size:1.25rem;">Active Offers &amp; Boosts</h1>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-gold btn-sm" onclick="claimDemoBonus(30)">Claim £30 Demo Bonus</button>
+              <button class="btn btn-ghost btn-sm" onclick="loadOperatorOffers()">${offersLoading ? 'Syncing…' : 'Sync Feed Offers'}</button>
+            </div>
+          </div>
+          <div class="offers-banner-grid">
+            ${items.map((o, idx) => {
+              const isFeatured = Boolean(handoffOffer.id && o.id === handoffOffer.id) || (idx === 0 && !handoffOffer.id);
+              const bg = o.bg || 'linear-gradient(125deg,#070d1a 0%,#0369a1 62%,#38bdf8 160%)';
+              const badge = o.badge || 'LIVE ARENA';
+              const odds = o.odds || '4/6';
+              const cta = o.cta || 'Enter Arena';
+              const venue = o.venue || 'CS2 Arena';
+              const terms = o.terms || 'Simulated only (not real): £10+ deposit & £10 demo stake required.';
+              const encoded = encodeURIComponent(JSON.stringify(o));
+              return `<article class="offer-creative ${isFeatured ? 'featured' : ''}" style="background:${CLIENT.escapeHtml(bg)};"><div class="offer-top"><span class="offer-badge">${CLIENT.escapeHtml(o.emoji || '🎮')} ${CLIENT.escapeHtml(badge)}${isFeatured ? ' • FROM HUB' : ''}</span><span class="offer-pill">${CLIENT.escapeHtml(odds)}</span></div><div class="offer-body" style="display:block;"><h3 class="offer-title">${CLIENT.escapeHtml(o.title)}</h3><div class="offer-meta" style="margin-top:6px;">${CLIENT.escapeHtml(venue)} • ${CLIENT.escapeHtml(o.time || 'Live')}</div></div><div class="offer-foot"><span class="offer-terms">${CLIENT.escapeHtml(terms)}</span><button type="button" class="btn btn-accent btn-sm" onclick="applyOfferToSlip(JSON.parse(decodeURIComponent('${encoded}')))">${CLIENT.escapeHtml(cta)} &rarr;</button></div></article>`;
+            }).join('')}
+          </div>
+        </div>`;
     }
 
     function render() {
       document.querySelectorAll('.nav-link').forEach(b => b.classList.toggle('active', b.dataset.tab === activeTab));
       const reg = readReg(), session = CLIENT.readSession(), stake = Math.max(1, Number(slip.stake) || 5), ready = canBet(reg, session);
       const activeTabLabel = document.querySelector(`.nav-link[data-tab="${activeTab}"]`).textContent;
+      const totalFunds = Number(reg?.balance || 0) + Number(reg?.bonusBalance || 0);
 
       document.getElementById('hdr-actions').innerHTML = `
         <span>Bal: <strong style="color:var(--accent);">£${Number(reg ? reg.balance || 0 : 0).toFixed(2)}</strong></span>
+        <span>Bonus: <strong style="color:#6ee7b7;">£${Number(reg ? reg.bonusBalance || 0 : 0).toFixed(2)}</strong></span>
         ${reg ? `<span>${CLIENT.escapeHtml(reg.ngaCustomerId)}</span>` : `<button class="btn btn-green" onclick="openRegGate()">Join with NGA No.</button>`}
         <button class="btn btn-ghost" onclick="CLIENT.returnToNgaApp()">← NGA Hub</button>
       `;
@@ -391,27 +472,32 @@
       const gateOverlay = exclusionLock
         ? `<div class="gate-overlay"><div class="kicker" style="color:#fca5a5;">PigeonGate EXCLUSION LOCK</div><div>${CLIENT.escapeHtml(exclusionLock.message)}</div>${renderPigeonLockHtml(exclusionLock)}</div>`
         : (!ready
-            ? `<div class="gate-overlay"><div class="kicker">3D ARENA LOCKED</div><div>${!reg || !session?.email ? 'Register with NGA-XXXXXX first.' : 'Add £20 test funds to cover stake.'}</div>${!reg ? `<button class="btn btn-green" onclick="openRegGate()">Register with NGA No.</button>` : `<button class="btn btn-accent" onclick="addTestFunds(20)">+ Add £20 Test Funds</button>`}</div>`
+            ? `<div class="gate-overlay"><div class="kicker">3D ARENA LOCKED</div><div>${!reg || !session?.email ? 'Register with NGA-XXXXXX first.' : `Cash + bonus is £${totalFunds.toFixed(2)} (needs £${stake.toFixed(2)}).`}</div>${!reg ? `<button class="btn btn-green" onclick="openRegGate()">Register with NGA No.</button>` : `<button class="btn btn-accent" onclick="addTestFunds(20)">+ Add £20 Test Funds</button>`}</div>`
             : '');
 
-      document.getElementById('app').innerHTML = `
-        <div class="panel">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-            <div>
-              <div class="kicker">CypherStake 3D Lobby</div>
-              <h1>${CLIENT.escapeHtml(activeTabLabel)} — ${CLIENT.escapeHtml(trackVenue)}</h1>
-            </div>
-            <button id="run-btn" class="btn btn-accent" ${ready && !isRacing ? '' : 'disabled'} onclick="run3D()">Run 3D &amp; Settle</button>
-          </div>
-          <div class="tile-grid">
-            ${TILES.map(t => `
-              <div class="game-tile ${slip.marketLabel === t.title ? 'selected' : ''}" onclick='activeTab=${JSON.stringify(t.cat)};slip.catKey=${JSON.stringify(t.cat)};slip.catLabel=${JSON.stringify(t.cat)};slip.marketLabel=${JSON.stringify(t.title)};slip.oddsLabel=${JSON.stringify(t.odds)};slip.decimalOdds=${t.dec};stage3d=null;render()'>
-                <div class="tile-art" style="background:${t.grad};"><span>${t.sub}</span><div>${CLIENT.escapeHtml(t.title)}</div></div>
-                <div class="tile-foot"><span>${t.sub}</span><strong style="color:var(--accent);">${t.odds}</strong></div>
+      const topSectionHtml = activeTab === 'offers'
+        ? renderOffersPanel()
+        : `
+          <div class="panel">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+              <div>
+                <div class="kicker">CypherStake 3D Lobby • ${CLIENT.escapeHtml(handoffOffer.badge)}</div>
+                <h1>${CLIENT.escapeHtml(activeTabLabel)} — ${CLIENT.escapeHtml(trackVenue)}</h1>
               </div>
-            `).join('')}
-          </div>
-        </div>
+              <button id="run-btn" class="btn btn-accent" ${ready && !isRacing ? '' : 'disabled'} onclick="run3D()">Run 3D &amp; Settle</button>
+            </div>
+            <div class="tile-grid">
+              ${TILES.map(t => `
+                <div class="game-tile ${slip.marketLabel === t.title ? 'selected' : ''}" onclick='activeTab=${JSON.stringify(t.cat)};slip.catKey=${JSON.stringify(t.cat)};slip.catLabel=${JSON.stringify(t.cat)};slip.marketLabel=${JSON.stringify(t.title)};slip.oddsLabel=${JSON.stringify(t.odds)};slip.decimalOdds=${t.dec};stage3d=null;render()'>
+                  <div class="tile-art" style="background:${t.grad};"><span>${t.sub}</span><div>${CLIENT.escapeHtml(t.title)}</div></div>
+                  <div class="tile-foot"><span>${t.sub}</span><strong style="color:var(--accent);">${t.odds}</strong></div>
+                </div>
+              `).join('')}
+            </div>
+          </div>`;
+
+      document.getElementById('app').innerHTML = `
+        ${topSectionHtml}
         <div class="work-grid">
           <div class="panel">
             <div class="tv-stage">
@@ -434,8 +520,16 @@
               <div class="stake-chips">${[2, 5, 10, 20].map(a => `<button type="button" class="btn btn-sm ${stake === a ? 'btn-accent' : 'btn-ghost'}" onclick="setStake(${a})">£${a}</button>`).join('')}</div>
             </div>
             <div class="slip-row"><span>Est. Return</span><strong style="color:var(--gold);">£${(stake * Math.max(1.01, slip.decimalOdds)).toFixed(2)}</strong></div>
+            <div class="slip-row"><span>Cash Balance</span><strong>£${Number(reg ? reg.balance || 0 : 0).toFixed(2)}</strong></div>
+            <div class="slip-row"><span>Bonus Funds (Demo)</span><strong style="color:#6ee7b7;">£${Number(reg ? reg.bonusBalance || 0 : 0).toFixed(2)}</strong></div>
             <div class="slip-row"><span>NGA Status</span><strong>${exclusionLock ? 'Self-Excluded' : (reg ? CLIENT.escapeHtml(reg.ngaCustomerId) : 'Not registered')}</strong></div>
-            ${reg && !exclusionLock ? `<button class="btn btn-ghost" style="width:100%;margin-top:10px;" onclick="addTestFunds(20)">+ Add £20 Test Funds</button>` : (!exclusionLock ? `<button class="btn btn-green" style="width:100%;margin-top:10px;" onclick="openRegGate()">Register with NGA No.</button>` : '')}
+            ${reg && !exclusionLock ? `
+              <button class="btn btn-ghost" style="width:100%;margin-top:10px;" onclick="addTestFunds(20)">+ Add £20 Test Funds</button>
+              <button class="btn btn-gold" style="width:100%;margin-top:6px;" onclick="claimDemoBonus(30)">Claim £30 Demo Bonus (£10+ Req)</button>
+            ` : (!exclusionLock ? `<button class="btn btn-green" style="width:100%;margin-top:10px;" onclick="openRegGate()">Register with NGA No.</button>` : '')}
+            <div class="slip-terms-box">
+              <strong>Terms &amp; Conditions (Not Real — Prototype Only):</strong> Simulated £30 bonus requires £10+ test deposit &amp; £10 qualifying demo bet. Bonus credits are consumed first on test stakes and are non-withdrawable.
+            </div>
           </aside>
         </div>
       `;
@@ -444,30 +538,24 @@
     }
 
     async function onRegister(e) {
-      e.preventDefault();
-      regError = '';
-      exclusionLock = null;
+      e.preventDefault(); regError = ''; exclusionLock = null;
       const id = document.getElementById('reg-nga-id').value.trim().toUpperCase();
       const email = document.getElementById('reg-email').value.trim().toLowerCase();
       try {
         const v = await CLIENT.verifyNgaId(id);
         if (v?.selfExcluded || v?.valid === false) {
           exclusionLock = buildPigeonLock(id, email, `Uh oh — ${id} is flagged on the NGA Self-Exclusion Register.`);
-          regError = exclusionLock.message;
-          render();
-          return;
+          regError = exclusionLock.message; render(); return;
         }
+        const existing = readReg();
+        const bal = (existing && existing.ngaCustomerId === (v.ngaCustomerId || id)) ? Number(existing.balance || 0) : 0;
+        const bonus = (existing && existing.ngaCustomerId === (v.ngaCustomerId || id)) ? Number(existing.bonusBalance || 0) : 0;
         CLIENT.writeSession({ ...(CLIENT.readSession() || {}), email: v.email || email, ngaCustomerId: v.ngaCustomerId || id });
-        writeReg({ ngaCustomerId: v.ngaCustomerId || id, email, balance: 0 });
-        showRegGate = false;
-        stage3d = null;
-        render();
+        writeReg({ ngaCustomerId: v.ngaCustomerId || id, email, balance: bal, bonusBalance: bonus });
+        showRegGate = false; stage3d = null; render();
       } catch (err) {
-        if (/self-exclud|flagged/i.test(err.message)) {
-          exclusionLock = buildPigeonLock(id, email, err.message);
-        }
-        regError = err.message;
-        render();
+        if (/self-exclud|flagged/i.test(err.message)) exclusionLock = buildPigeonLock(id, email, err.message);
+        regError = err.message; render();
       }
     }
 
@@ -477,8 +565,7 @@
       if (!canBet(reg, session)) { if (!reg) openRegGate(); else render(); return; }
       if (!stage3d) stage3d = init3DStage(activeTab === 'track' ? 'track' : 'arena');
       if (!stage3d) return;
-      isRacing = true;
-      receipt = null;
+      isRacing = true; receipt = null;
       const stake = Math.max(1, Number(slip.stake) || 5), bal = Number(reg.balance || 0);
       const won = Math.random() < Math.min(0.68, Math.max(0.18, 0.85 / (slip.decimalOdds || 2)));
       const t0 = performance.now();
@@ -505,11 +592,11 @@
       const payout = won ? Math.round(stake * (Number(slip.decimalOdds) || 2) * 100) / 100 : 0;
       logLines.push(`Settled ${slip.marketLabel}`);
       await settleWithFeedback(reg, stake, bal, won, payout, slip.marketLabel);
-      isRacing = false;
-      render();
+      isRacing = false; render();
     }
 
     render();
+    loadOperatorOffers();
   </script>
 </body>
 </html>
