@@ -1,729 +1,655 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>TICK TICK CITY | ENCRYPTED FEED</title>
+const express = require('express');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
 
-    <style>
-        :root {
-            --neon-red: #ff0000;
-            --neon-green: #00ff00;
-            --neon-blue: #00f2ff;
-            --neon-yellow: #fefe00;
-            --dark-bg: #050505;
-            --sector-purple: #bc13fe;
-        }
+const app = express();
+const PORT = process.env.PORT || 3000;
+const DATA_FILE = path.join(__dirname, 'data.json');
 
-        * { scrollbar-width: none; -ms-overflow-style: none; }
-        *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+app.use(express.json({ limit: '5mb' }));
+app.use(express.static(path.join(__dirname, 'public')));
 
-        html, body {
-            overflow-y: auto;
-            overflow-x: hidden;
-            width: 100%; height: 100%;
-            margin: 0; padding: 0;
-        }
+const DEFAULT_OPERATOR_BALANCES = {
+  'penumbra bet': 0.00,
+  'portmanbet': 0.00,
+  'quantstake': 0.00,
+  'cypherstake': 0.00,
+  'logistake': 0.00
+};
 
-        body {
-            background-color: var(--dark-bg);
-            color: var(--neon-red);
-            font-family: 'Courier New', Courier, monospace;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            background-image:
-                linear-gradient(0deg, transparent 24%, rgba(255,0,0,.05) 25%, rgba(255,0,0,.05) 26%, transparent 27%, transparent 74%, rgba(255,0,0,.05) 75%, rgba(255,0,0,.05) 76%, transparent 77%, transparent),
-                linear-gradient(90deg, transparent 24%, rgba(255,0,0,.05) 25%, rgba(255,0,0,.05) 26%, transparent 27%, transparent 74%, rgba(255,0,0,.05) 75%, rgba(255,0,0,.05) 76%, transparent 77%, transparent);
-            background-size: 50px 50px;
-            cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><path d="M16 8v16M8 16h16" stroke="%23ff0000" stroke-width="2"/></svg>') 16 16, crosshair !important;
-            user-select: none;
-        }
+const DURATION_MS = {
+  '6_months': 183 * 24 * 60 * 60 * 1000,
+  '1_year': 365 * 24 * 60 * 60 * 1000,
+  '5_years': 5 * 365 * 24 * 60 * 60 * 1000,
+  'lifetime': null
+};
 
-        body::before {
-            content: ""; display: block; position: fixed;
-            top: 0; left: 0; bottom: 0; right: 0;
-            background: linear-gradient(rgba(18,16,16,0) 50%, rgba(0,0,0,0.25) 50%),
-                        linear-gradient(90deg, rgba(255,0,0,0.06), rgba(0,255,0,0.02), rgba(0,0,255,0.06));
-            z-index: 1000; background-size: 100% 4px, 3px 100%; pointer-events: none;
-        }
+const defaultData = {
+  accounts: {},
+  bets: [],
+  clicks: [],
+  exclusionRegister: [],
+  exclusionAuditLog: [],
+  providersMeta: {
+    'Penumbra Bet': { name: 'Penumbra Bet', handle: '@penumbrabet', bio: 'UK-licensed racing & sports betting prototype operator.', website: 'www.PenumbraBet.co.uk', banner: '', avatar: '', accent: '#1d4ed8', emoji: '' },
+    'PortmanBet': { name: 'PortmanBet', handle: '@portmanbet', bio: 'Competitive fractional odds across horse racing, greyhounds, and football.', website: 'www.portmanbet.co.uk', banner: '', avatar: '', accent: '#7c3aed', emoji: '' },
+    'QuantStake': { name: 'QuantStake', handle: '@quantstake', bio: 'Fast markets, live race cards, and instant test payouts.', website: 'www.quantstake.co.uk', banner: '', avatar: '', accent: '#0f766e', emoji: '' },
+    'CypherStake': { name: 'CypherStake', handle: '@cypherstake', bio: 'Modern odds comparison partner featuring daily boosts.', website: 'www.cypherstake.co.uk', banner: '', avatar: '', accent: '#0284c7', emoji: '' },
+    'LogiStake': { name: 'LogiStake', handle: '@logistake', bio: 'Northern UK racing specialist covering Newcastle, York, and Cheltenham.', website: 'www.logistake.co.uk', banner: '', avatar: '', accent: '#ea580c', emoji: '' }
+  },
+  feed: [
+    { id: 'ad-penumbra-1', provider: 'Penumbra Bet', time: '1h ago', likes: 412, views: 2150, clicks: 164, title: 'Best-Odds Guarantee on UK Racing', emoji: '🐎', bg: '#1e3a8a', color: '#ffffff', createdAt: Date.now() - 3600000 },
+    { id: 'ad-portman-1', provider: 'PortmanBet', time: '2h ago', likes: 628, views: 3420, clicks: 248, title: 'Weekend Football Accumulator Boost', emoji: '👑', bg: '#5b21b6', color: '#ffffff', createdAt: Date.now() - 7200000 },
+    { id: 'ad-quant-1', provider: 'QuantStake', time: '3h ago', likes: 389, views: 1980, clicks: 142, title: 'Instant Payouts & Live Race Cards', emoji: '⚡', bg: '#0f766e', color: '#ffffff', createdAt: Date.now() - 10800000 },
+    { id: 'ad-cypher-1', provider: 'CypherStake', time: '4h ago', likes: 754, views: 4180, clicks: 319, title: 'Daily eSports & Live Market Boosts', emoji: '🎮', bg: '#0f172a', color: '#38bdf8', createdAt: Date.now() - 14400000 },
+    { id: 'ad-logi-1', provider: 'LogiStake', time: '5h ago', likes: 315, views: 1640, clicks: 118, title: 'Northern Track Specials: York & Newcastle', emoji: '⭐', bg: '#c2410c', color: '#ffffff', createdAt: Date.now() - 18000000 }
+  ]
+};
 
-        /* --- ULTRA-SLENDER SLITHER SCROLL COLUMNS (7px) --- */
-        .scroll-column {
-            position: fixed;
-            top: 0;
-            width: 7px;
-            height: 100vh;
-            background: rgba(0, 0, 0, 0.9);
-            border: none;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: space-between;
-            padding: 10px 0;
-            z-index: 2000;
-            box-sizing: border-box;
-        }
-
-        .scroll-column.left { left: 0; }
-        .scroll-column.right { right: 0; }
-
-        .scroll-btn {
-            background: #000;
-            border: 1px solid rgba(255, 255, 255, 0.05);
-            color: transparent;
-            font-family: inherit;
-            width: 5px;
-            height: 35px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            border-radius: 1px;
-            position: relative;
-        }
-
-        .scroll-column.left .scroll-btn::after { content: "▲"; font-size: 4px; color: #444; position: absolute; }
-        .scroll-column.left .scroll-btn:last-child::after { content: "▼"; }
-
-        .scroll-column.right .scroll-btn::after { content: "▲"; font-size: 4px; color: #444; position: absolute; }
-        .scroll-column.right .scroll-btn:last-child::after { content: "▼"; }
-
-        .scroll-btn:hover {
-            background: var(--neon-red);
-            border-color: var(--neon-red);
-            box-shadow: 0 0 6px var(--neon-red);
-        }
-
-        .scroll-btn:hover::after {
-            color: #000;
-        }
-
-        .scroll-btn:active {
-            transform: scale(0.8);
-        }
-
-        .scroll-indicator-track {
-            flex-grow: 1;
-            width: 1px;
-            background: rgba(255, 255, 255, 0.02);
-            margin: 10px 0;
-        }
-
-        .container {
-            width: 92%; max-width: 700px;
-            margin: 20px auto; position: relative;
-            z-index: 2; min-height: 90vh;
-            display: flex; flex-direction: column;
-            gap: 10px;
-            padding-bottom: 30px;
-            box-sizing: border-box;
-        }
-
-        .fake-input-area {
-            background: #000; border: 1px solid #220000; padding: 15px;
-            margin-bottom: 0; position: relative; transition: box-shadow 0.3s, border-color 0.3s;
-            display: flex; flex-direction: column; align-items: center;
-            box-sizing: border-box;
-            width: 100%;
-        }
-
-        .selected { box-shadow: 0 0 25px var(--neon-red); border-color: var(--neon-red) !important; }
-
-        /* --- TERMINAL MODE BUTTONS --- */
-        .mode-deck {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 10px;
-            width: 100%;
-            background: #000;
-            border: 1px solid #220000;
-            padding: 12px;
-            box-sizing: border-box;
-            box-shadow: 0 0 18px rgba(255, 0, 0, 0.14);
-        }
-
-        @media (max-width: 600px) {
-            .mode-deck {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        .mode-btn {
-            display: flex;
-            flex-direction: column;
-            align-items: flex-start;
-            justify-content: space-between;
-            gap: 6px;
-            padding: 10px 12px;
-            background: #050505;
-            border: 1px solid #330000;
-            border-radius: 4px;
-            text-decoration: none;
-            font-family: inherit;
-            transition: all 0.2s ease;
-            box-sizing: border-box;
-            overflow: hidden;
-        }
-
-        .mode-btn-top {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            width: 100%;
-            gap: 6px;
-        }
-
-        .mode-btn-title {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            font-size: 0.78rem;
-            font-weight: bold;
-            letter-spacing: 1px;
-            text-transform: uppercase;
-            white-space: nowrap;
-        }
-
-        .mode-btn-tag {
-            display: inline-flex;
-            align-items: center;
-            font-size: 0.62rem;
-            letter-spacing: 0.5px;
-            padding: 1px 5px;
-            border-radius: 2px;
-            text-transform: uppercase;
-            white-space: nowrap;
-            flex-shrink: 0;
-        }
-
-        .mode-btn-sub {
-            display: inline-flex;
-            align-items: center;
-            font-size: 0.66rem;
-            opacity: 0.75;
-            letter-spacing: 0.5px;
-            white-space: nowrap;
-        }
-
-        .mode-btn--customer {
-            border-color: var(--neon-blue);
-            color: var(--neon-blue);
-            box-shadow: 0 0 10px rgba(0, 242, 255, 0.18);
-        }
-        .mode-btn--customer .mode-btn-tag {
-            border: 1px solid var(--neon-blue);
-            color: var(--neon-blue);
-        }
-        .mode-btn--customer:hover {
-            background: var(--neon-blue);
-            color: #000;
-            box-shadow: 0 0 20px var(--neon-blue);
-        }
-        .mode-btn--customer:hover .mode-btn-tag {
-            border-color: #000;
-            color: #000;
-        }
-
-        .mode-btn--staff {
-            border-color: var(--neon-yellow);
-            color: var(--neon-yellow);
-            box-shadow: 0 0 10px rgba(254, 254, 0, 0.18);
-        }
-        .mode-btn--staff .mode-btn-tag {
-            border: 1px solid var(--neon-yellow);
-            color: var(--neon-yellow);
-        }
-        .mode-btn--staff:hover {
-            background: var(--neon-yellow);
-            color: #000;
-            box-shadow: 0 0 20px var(--neon-yellow);
-        }
-        .mode-btn--staff:hover .mode-btn-tag {
-            border-color: #000;
-            color: #000;
-        }
-
-        .mode-btn--vex {
-            border-color: var(--sector-purple);
-            color: var(--sector-purple);
-            box-shadow: 0 0 10px rgba(188, 19, 254, 0.2);
-        }
-        .mode-btn--vex .mode-btn-tag {
-            border: 1px solid var(--sector-purple);
-            color: var(--sector-purple);
-        }
-        .mode-btn--vex:hover {
-            background: var(--sector-purple);
-            color: #000;
-            box-shadow: 0 0 20px var(--sector-purple);
-        }
-        .mode-btn--vex:hover .mode-btn-tag {
-            border-color: #000;
-            color: #000;
-        }
-
-        .mode-btn:hover .glitch-char {
-            color: #000 !important;
-            text-shadow: none !important;
-        }
-
-        .mode-btn:active {
-            transform: scale(0.96);
-        }
-
-        /* --- FAQ SYMBOL BUTTON --- */
-        .faq-btn {
-            position: absolute; top: 15px; left: 15px; z-index: 20;
-            background: rgba(0, 0, 0, 0.8);
-            border: 2px solid var(--neon-red);
-            color: var(--neon-red);
-            font-family: inherit;
-            font-size: 0.75rem;
-            font-weight: bold;
-            letter-spacing: 0.5px;
-            padding: 6px 10px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 4px;
-            text-decoration: none;
-            transition: all 0.2s ease-in-out;
-            text-shadow: 0 0 8px var(--neon-red);
-            box-shadow: 0 0 10px rgba(255, 0, 0, 0.2);
-            border-radius: 4px;
-            box-sizing: border-box;
-        }
-
-        .faq-btn:hover {
-            background: var(--neon-red);
-            color: #000;
-            box-shadow: 0 0 20px var(--neon-red);
-            text-shadow: none;
-        }
-
-        .faq-btn:active {
-            transform: scale(0.95);
-        }
-
-        .header-row {
-            display: flex; flex-direction: column; align-items: center;
-            justify-content: center; margin-bottom: 20px; gap: 15px; width: 100%;
-        }
-
-        .vmoc-wrapper { position: relative; width: 100px; }
-
-        .quad-edit-container {
-            width: 100px; height: 100px;
-            display: grid; grid-template-columns: 1fr 1fr;
-            border: 2px solid #fff;
-            background: #000; gap: 4px; padding: 4px;
-            box-shadow: 0 0 20px rgba(255,255,255,0.1);
-            position: relative; z-index: 10;
-            box-sizing: border-box;
-        }
-
-        .q-sector { width: 100%; height: 100%; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr); gap: 1px; overflow: hidden; background: #050505; cursor: pointer; }
-        .pixel { width: 100%; height: 100%; transition: background 0.4s ease; background: #000; }
-
-        .pop-letter {
-            position: absolute; font-weight: 900; font-size: 42px;
-            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-            opacity: 0; z-index: 5; pointer-events: none;
-            display: flex; align-items: center; justify-content: center;
-            height: 50px; width: 50px;
-        }
-
-        #pop-v, #pop-m { top: 4px; } #pop-o, #pop-c { top: 54px; }
-        .pop-letter.active { opacity: 1; animation: jitter-fast 0.1s steps(2) infinite; }
-        .pop-letter.left.active { left: -75px; } .pop-letter.right.active { left: 125px; }
-
-        #pad-container {
-            width: 100%; height: 400px; background: #000;
-            border: 1px solid #110000; position: relative; overflow: hidden;
-            display: flex; align-items: center; justify-content: center;
-            box-sizing: border-box;
-        }
-
-        #placeholder-overlay {
-            position: absolute;
-            width: 100%;
-            padding: 0 15px;
-            text-align: center;
-            pointer-events: none;
-            z-index: 1;
-            font-weight: bold;
-            font-size: clamp(0.7rem, 3.8vw, 1.1rem);
-            display: flex;
-            justify-content: center;
-            flex-wrap: nowrap;
-            white-space: nowrap;
-            box-sizing: border-box;
-            overflow: visible;
-        }
-
-        #draw-canvas { width: 100%; height: 100%; touch-action: none; z-index: 2; position: relative; }
-
-        /* --- ENHANCED UNDO BUTTON --- */
-        .undo-btn {
-            position: absolute; top: 15px; right: 15px; z-index: 20;
-            background: rgba(0, 0, 0, 0.8);
-            border: 2px solid var(--neon-red);
-            color: var(--neon-red);
-            font-family: inherit;
-            font-size: 0.8rem;
-            font-weight: bold;
-            letter-spacing: 1px;
-            padding: 6px 12px;
-            cursor: pointer;
-            transition: all 0.2s ease-in-out;
-            text-shadow: 0 0 8px var(--neon-red);
-            box-shadow: 0 0 10px rgba(255, 0, 0, 0.2);
-            border-radius: 4px;
-        }
-
-        .undo-btn:hover {
-            background: var(--neon-red);
-            color: #000;
-            box-shadow: 0 0 20px var(--neon-red);
-            text-shadow: none;
-        }
-
-        .undo-btn:active {
-            transform: scale(0.95);
-        }
-
-        .sentient-letter, .glitch-char { display: inline-block; position: relative; white-space: pre; transition: color 0.3s; }
-        .jitter { animation: jitter-fast 0.1s steps(2) infinite; }
-        @keyframes jitter-fast { 0% { transform: translate(1px, 1px); } 50% { transform: translate(-1px, -1px); } 100% { transform: translate(0, 0); } }
-    </style>
-</head>
-<body>
-
-<!-- LEFT SCROLL COLUMN -->
-<div class="scroll-column left">
-    <button class="scroll-btn" onclick="scrollPage(-250)"></button>
-    <div class="scroll-indicator-track"></div>
-    <button class="scroll-btn" onclick="scrollPage(250)"></button>
-</div>
-
-<!-- RIGHT SCROLL COLUMN -->
-<div class="scroll-column right">
-    <button class="scroll-btn" onclick="scrollPage(-250)"></button>
-    <div class="scroll-indicator-track"></div>
-    <button class="scroll-btn" onclick="scrollPage(250)"></button>
-</div>
-
-<div class="container">
-    <div class="fake-input-area selected" id="main-input" onclick="selectElement(this, event)">
-        <div class="header-row">
-            <div class="vmoc-wrapper">
-                <div id="pop-v" class="pop-letter left" style="color:var(--sector-purple); text-shadow: 0 0 15px var(--sector-purple);">V</div>
-                <div id="pop-o" class="pop-letter left" style="color:var(--neon-blue); text-shadow: 0 0 15px var(--neon-blue);">O</div>
-                <div id="pop-m" class="pop-letter right" style="color:var(--neon-green); text-shadow: 0 0 15px var(--neon-green);">M</div>
-                <div id="pop-c" class="pop-letter right" style="color:var(--neon-yellow); text-shadow: 0 0 15px var(--neon-yellow);">C</div>
-
-                <div class="quad-edit-container">
-                    <div id="sector-v" class="q-sector" onclick="activateShooter('var(--sector-purple)', '#bc13fe', 'pop-v', event)"></div>
-                    <div id="sector-m" class="q-sector" onclick="activateShooter('var(--neon-green)', '#00ff00', 'pop-m', event)"></div>
-                    <div id="sector-o" class="q-sector" onclick="activateShooter('var(--neon-blue)', '#00f2ff', 'pop-o', event)"></div>
-                    <div id="sector-c" class="q-sector" onclick="activateShooter('var(--neon-yellow)', '#fefe00', 'pop-c', event)"></div>
-                </div>
-            </div>
-        </div>
-
-        <div id="pad-container">
-            <a class="faq-btn" id="faq-btn" href="https://pin-gated-slots-faq-sim.onrender.com/" target="_blank" rel="noopener noreferrer" title="FAQs &amp; Scenarios" aria-label="FAQs &amp; Scenarios" onclick="event.stopPropagation()">❓ FAQ</a>
-            <button class="undo-btn" id="undo-btn" onclick="undoLast(event)">↺ UNDO</button>
-            <div id="placeholder-overlay"></div>
-            <canvas id="draw-canvas"></canvas>
-        </div>
-    </div>
-
-    <nav class="mode-deck" aria-label="Mode Links" onclick="event.stopPropagation()">
-        <a class="mode-btn mode-btn--customer" href="https://pin-protected-slots-sim-customer.onrender.com/" target="_blank" rel="noopener noreferrer">
-            <div class="mode-btn-top">
-                <span class="mode-btn-title">🎮 <span class="mode-glitch-label" data-text="CUSTOMER MODE"></span></span>
-                <span class="mode-btn-tag"><span class="mode-glitch-label" data-text="LIVE"></span></span>
-            </div>
-            <span class="mode-btn-sub"><span class="mode-glitch-label" data-text="CUSTOMER MODE"></span></span>
-        </a>
-
-        <a class="mode-btn mode-btn--staff" href="https://pin-protected-slots-sim-staff.onrender.com" target="_blank" rel="noopener noreferrer">
-            <div class="mode-btn-top">
-                <span class="mode-btn-title">🛡️ <span class="mode-glitch-label" data-text="STAFF MODE"></span></span>
-                <span class="mode-btn-tag"><span class="mode-glitch-label" data-text="WIP"></span></span>
-            </div>
-            <span class="mode-btn-sub"><span class="mode-glitch-label" data-text="UNDER // CONSTRUCTION"></span></span>
-        </a>
-
-        <a class="mode-btn mode-btn--vex" href="https://penumbraos.onrender.com" target="_blank" rel="noopener noreferrer">
-            <div class="mode-btn-top">
-                <span class="mode-btn-title">⚡ <span class="mode-glitch-label" data-text="KALEAN VEX"></span></span>
-                <span class="mode-btn-tag"><span class="mode-glitch-label" data-text="WIP"></span></span>
-            </div>
-            <span class="mode-btn-sub"><span class="mode-glitch-label" data-text="UNDER // CONSTRUCTION"></span></span>
-        </a>
-    </nav>
-</div>
-
-<script>
-let currentColor = 'var(--neon-red)';
-let activeHex = '#ff0000';
-let isDrawing = false;
-let hasInput = false;
-const glitchChars = "!@#$%^&*()_+<>?:{}|";
-const originalPlaceholder = "WHAT'S ON YOUR MIND...?";
-let undoStack = [];
-
-const canvas = document.getElementById('draw-canvas');
-const ctx = canvas.getContext('2d');
-
-function scrollPage(amount) {
-    window.scrollBy({ top: amount, behavior: 'smooth' });
+function readData() {
+  if (!fs.existsSync(DATA_FILE)) {
+    writeData(defaultData);
+    return JSON.parse(JSON.stringify(defaultData));
+  }
+  try {
+    const parsed = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+    if (!parsed.providersMeta) parsed.providersMeta = defaultData.providersMeta;
+    if (!Array.isArray(parsed.clicks)) parsed.clicks = [];
+    if (!Array.isArray(parsed.bets)) parsed.bets = [];
+    if (!Array.isArray(parsed.exclusionRegister)) parsed.exclusionRegister = [];
+    if (!Array.isArray(parsed.exclusionAuditLog)) parsed.exclusionAuditLog = [];
+    if (!parsed.accounts) parsed.accounts = {};
+    return parsed;
+  } catch {
+    return JSON.parse(JSON.stringify(defaultData));
+  }
 }
 
-// --- THE PERFECT GLITCH LOGIC ---
-function atomizeString(targetEl, text, themeColor, className, withShadow) {
-    targetEl.innerHTML = "";
-    const activeColor = themeColor || currentColor;
-    [...text].forEach((char) => {
-        const span = document.createElement('span');
-        span.className = className;
-        if (themeColor) {
-            span.style.color = activeColor;
-            if (withShadow) span.style.textShadow = `0 0 8px ${activeColor}`;
-        }
-        span.innerText = char === " " ? "\u00A0" : char;
-        span.setAttribute('data-orig', span.innerText);
-        targetEl.appendChild(span);
-    });
+function writeData(data) {
+  const tmpFile = `${DATA_FILE}.${process.pid}.tmp`;
+  fs.writeFileSync(tmpFile, JSON.stringify(data, null, 2));
+  fs.renameSync(tmpFile, DATA_FILE);
 }
 
-function atomizeInput(themeColor) {
-    const overlay = document.getElementById('placeholder-overlay');
-    atomizeString(overlay, originalPlaceholder, themeColor || currentColor, 'sentient-letter', true);
+function computeAvatarHash(avatarDataUrl) {
+  const raw = String(avatarDataUrl || '').trim();
+  if (!raw) return '';
+  return 'FACE-' + crypto.createHash('sha256').update(raw).digest('hex').slice(0, 12).toUpperCase();
 }
 
-function atomizeModeButtons() {
-    document.querySelectorAll('.mode-glitch-label').forEach((el) => {
-        const text = el.getAttribute('data-text') || '';
-        atomizeString(el, text, null, 'glitch-char', false);
-    });
+function isEntryExpired(entry) {
+  if (!entry || !entry.expiresAt) return false;
+  const t = Date.parse(entry.expiresAt);
+  return Number.isFinite(t) && Date.now() >= t;
 }
 
-function triggerGlitch(letterArray, chanceThreshold) {
-    const threshold = typeof chanceThreshold === 'number' ? chanceThreshold : 0.85;
-    if (letterArray.length < 2 || Math.random() < threshold) return;
-    const index = Math.floor(Math.random() * (letterArray.length - 1));
-    const el = letterArray[index];
-    const nextEl = letterArray[index + 1];
-    if (!el || !nextEl) return;
-
-    const origA = el.getAttribute('data-orig');
-    const origB = nextEl.getAttribute('data-orig');
-
-    if (Math.random() > 0.4) {
-        // Swap
-        el.innerText = origB; nextEl.innerText = origA;
-        el.classList.add('jitter');
-        setTimeout(() => {
-            el.innerText = origA; nextEl.innerText = origB;
-            el.classList.remove('jitter');
-        }, 500);
-    } else {
-        // Char Change
-        el.innerText = glitchChars[Math.floor(Math.random() * glitchChars.length)];
-        const oldColor = el.style.color;
-        el.style.color = 'var(--neon-yellow)';
-        setTimeout(() => { el.innerText = origA; el.style.color = oldColor; }, 300);
+function pruneExpiredExclusions(data) {
+  let changed = false;
+  for (const entry of data.exclusionRegister || []) {
+    if (entry.active && isEntryExpired(entry)) {
+      entry.active = false;
+      entry.expiredAt = new Date().toISOString();
+      changed = true;
     }
+  }
+  return changed;
 }
 
-function runGlitchLoop() {
-    if (!hasInput) {
-        const placeholders = document.querySelectorAll('.sentient-letter');
-        triggerGlitch(Array.from(placeholders), 0.85);
-    }
+function findExclusionMatch(data, { email = '', ngaCustomerId = '', avatarHash = '' }) {
+  pruneExpiredExclusions(data);
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanId = String(ngaCustomerId || '').trim().toUpperCase();
+  const cleanHash = String(avatarHash || '').trim().toUpperCase();
 
-    document.querySelectorAll('.mode-glitch-label').forEach((label) => {
-        const chars = Array.from(label.querySelectorAll('.glitch-char'));
-        triggerGlitch(chars, 0.88);
+  return (data.exclusionRegister || []).find(entry => {
+    if (!entry || !entry.active || isEntryExpired(entry)) return false;
+    if (cleanEmail && String(entry.email || '').toLowerCase() === cleanEmail) return true;
+    if (cleanId && String(entry.ngaCustomerId || '').toUpperCase() === cleanId) return true;
+    if (cleanHash && String(entry.avatarHash || '').toUpperCase() === cleanHash) return true;
+    return false;
+  }) || null;
+}
+
+function appendAuditLog(data, { action, email = '', ngaCustomerId = '', avatarHash = '', scope = 'all_channels', duration = '1_year', matched = false, detail = '' }) {
+  const entry = {
+    id: 'ex-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+    action,
+    email: email ? email.replace(/(.{2}).+(@.+)/, '$1***$2') : '',
+    ngaCustomerId: ngaCustomerId || '',
+    avatarHash: avatarHash || '',
+    scope,
+    duration,
+    matched: Boolean(matched),
+    detail,
+    createdAt: new Date().toISOString()
+  };
+  data.exclusionAuditLog.unshift(entry);
+  if (data.exclusionAuditLog.length > 100) data.exclusionAuditLog.length = 100;
+  return entry;
+}
+
+function slugifyHandle(name) {
+  return '@' + String(name || 'user').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 18);
+}
+
+function normalizeOperatorKey(name) {
+  return String(name || '').trim().toLowerCase();
+}
+
+function ensureOperatorBalances(user) {
+  if (!user.operatorBalances || typeof user.operatorBalances !== 'object') {
+    user.operatorBalances = { ...DEFAULT_OPERATOR_BALANCES };
+  }
+  for (const k of Object.keys(DEFAULT_OPERATOR_BALANCES)) {
+    if (typeof user.operatorBalances[k] !== 'number') user.operatorBalances[k] = 0;
+  }
+  return user.operatorBalances;
+}
+
+function generateNgaCustomerId(data) {
+  const existing = new Set(Object.values(data.accounts || {}).map(u => String(u.ngaCustomerId || '').toUpperCase()).filter(Boolean));
+  let candidate;
+  do { candidate = 'NGA-' + Math.floor(100000 + Math.random() * 900000); } while (existing.has(candidate));
+  return candidate;
+}
+
+function buildProviderProfile(data, name) {
+  const registered = Object.values(data.accounts || {}).find(a => a.role === 'provider' && a.name.toLowerCase() === name.toLowerCase());
+  const meta = data.providersMeta[name] || {};
+  const profileName = registered ? registered.name : (meta.name || name);
+  const posts = (data.feed || []).filter(f => f.provider.toLowerCase() === profileName.toLowerCase());
+  return {
+    name: profileName,
+    handle: (registered && registered.handle) || meta.handle || slugifyHandle(profileName),
+    bio: (registered && registered.bio) || meta.bio || '',
+    website: (registered && registered.website) || meta.website || '',
+    verificationStatus: registered ? (registered.verificationStatus || 'verified') : 'verified',
+    verificationRef: registered ? (registered.verificationRef || '') : '',
+    banner: (registered && registered.banner) || meta.banner || '',
+    avatar: (registered && registered.avatar) || meta.avatar || '',
+    accent: meta.accent || '#0b5ed7',
+    emoji: meta.emoji || '',
+    joined: registered ? registered.createdAt : '2026-08-01T00:00:00.000Z',
+    posts
+  };
+}
+
+app.get('/api/health', (req, res) => res.json({ ok: true, service: 'national-gambling-app' }));
+
+app.post('/api/reset', (req, res) => {
+  writeData(JSON.parse(JSON.stringify(defaultData)));
+  res.json({ ok: true });
+});
+
+app.get('/api/exclusions', (req, res) => {
+  const data = readData();
+  if (pruneExpiredExclusions(data)) writeData(data);
+  const active = (data.exclusionRegister || []).filter(e => e.active);
+  res.json({
+    count: active.length,
+    entries: active.map(e => ({
+      ngaCustomerId: e.ngaCustomerId,
+      avatarHash: e.avatarHash || '',
+      scope: e.scope || 'all_channels',
+      duration: e.duration || '1_year',
+      excludedAt: e.excludedAt,
+      expiresAt: e.expiresAt || null
+    })),
+    log: (data.exclusionAuditLog || []).slice(0, 30)
+  });
+});
+
+app.post('/api/register', (req, res) => {
+  const { name, email, password, role, companyNumber, licenceRef, verificationRef, avatar } = req.body || {};
+  const cleanEmail = (email || '').trim().toLowerCase();
+  if (!name || !cleanEmail || !password || !role) return res.status(400).json({ error: 'All fields are required.' });
+
+  const resolvedRole = role === 'provider' ? 'provider' : 'customer';
+  const avatarHash = resolvedRole === 'customer' ? computeAvatarHash(avatar) : '';
+  if (resolvedRole === 'customer' && !avatarHash) {
+    return res.status(400).json({ error: 'Customer registration requires a profile picture (upload, tool, or template).' });
+  }
+
+  const data = readData();
+  const regMatch = findExclusionMatch(data, { email: cleanEmail, avatarHash });
+  if (regMatch) {
+    const matchReason =
+      String(regMatch.email || '').toLowerCase() === cleanEmail ? 'email match' : 'face-hash match';
+    const audit = appendAuditLog(data, {
+      action: 'REGISTER_BLOCKED',
+      email: cleanEmail,
+      ngaCustomerId: regMatch.ngaCustomerId,
+      avatarHash,
+      scope: regMatch.scope || 'all_channels',
+      duration: regMatch.duration || '1_year',
+      matched: true,
+      detail: `Uh oh — central routing hub flagged re-registration (${matchReason} against ${regMatch.ngaCustomerId}).`
     });
+    writeData(data);
+    return res.status(403).json({
+      error: `Uh oh — flagged by NGA Central Routing Hub (${matchReason} on ${regMatch.ngaCustomerId}). Re-registration is blocked.`,
+      selfExcluded: true,
+      audit
+    });
+  }
 
-    setTimeout(runGlitchLoop, 130);
-}
+  if (data.accounts[cleanEmail]) return res.status(409).json({ error: 'A test account with that email already exists.' });
 
-// --- CANVAS & DRAWING LOGIC ---
-function initCanvas() {
-    const rect = canvas.getBoundingClientRect();
-    canvas.width = rect.width;
-    canvas.height = rect.height;
-    ctx.lineCap = 'round';
-    ctx.lineWidth = 4;
-    undoStack = [];
-    saveState();
-}
+  const cleanName = name.trim();
+  const user = {
+    name: cleanName,
+    email: cleanEmail,
+    password,
+    role: resolvedRole,
+    ngaCustomerId: resolvedRole === 'customer' ? generateNgaCustomerId(data) : '',
+    avatarHash,
+    companyNumber: resolvedRole === 'provider' ? String(companyNumber || '').trim() : '',
+    licenceRef: resolvedRole === 'provider' ? String(licenceRef || '').trim() : '',
+    verificationStatus: resolvedRole === 'provider' ? 'pending_verification' : 'verified',
+    verificationRef: resolvedRole === 'provider' ? (String(verificationRef || '').trim() || ('UKGC-' + Math.floor(100000 + Math.random() * 900000))) : '',
+    balance: resolvedRole === 'customer' ? 25.00 : 0,
+    operatorBalances: resolvedRole === 'customer' ? { ...DEFAULT_OPERATOR_BALANCES } : {},
+    selfExcluded: false,
+    excludedAt: null,
+    exclusionScope: null,
+    exclusionDuration: null,
+    exclusionExpiresAt: null,
+    handle: slugifyHandle(cleanName),
+    bio: '',
+    website: '',
+    banner: '',
+    avatar: avatar || '',
+    createdAt: new Date().toISOString()
+  };
+  data.accounts[cleanEmail] = user;
+  writeData(data);
+  res.json({ user });
+});
 
-function saveState() {
-    if (undoStack.length > 20) undoStack.shift();
-    undoStack.push(canvas.toDataURL());
-}
+app.post('/api/provider/verify-demo', (req, res) => {
+  const cleanEmail = (req.body?.email || '').trim().toLowerCase();
+  const data = readData();
+  const user = data.accounts[cleanEmail];
+  if (!user) return res.status(404).json({ error: 'Account not found.' });
+  user.verificationStatus = 'verified';
+  if (!user.verificationRef) user.verificationRef = 'UKGC-' + Math.floor(100000 + Math.random() * 900000);
+  writeData(data);
+  res.json({ user });
+});
 
-function undoLast(e) {
-    if(e) e.stopPropagation();
-    if (undoStack.length <= 1) return;
-    undoStack.pop();
-    const img = new Image();
-    img.src = undoStack[undoStack.length - 1];
-    img.onload = () => {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, 0, 0);
+app.post('/api/verify-nga-id', (req, res) => {
+  const cleanId = String(req.body?.ngaCustomerId || '').trim().toUpperCase();
+  if (!cleanId) return res.status(400).json({ valid: false, error: 'Enter your NGA Customer Number (e.g. NGA-123456).' });
+  const data = readData();
+  const user = Object.values(data.accounts || {}).find(a => a.role === 'customer' && String(a.ngaCustomerId || '').toUpperCase() === cleanId);
+  if (!user) return res.status(404).json({ valid: false, error: 'No active NGA customer account found for that number.' });
+  const regMatch = findExclusionMatch(data, { email: user.email, ngaCustomerId: user.ngaCustomerId, avatarHash: user.avatarHash });
+  const isExcluded = Boolean(user.selfExcluded || regMatch);
+  ensureOperatorBalances(user);
+  res.json({
+    valid: !isExcluded,
+    ngaCustomerId: user.ngaCustomerId,
+    name: user.name,
+    email: user.email,
+    balance: Number(user.balance || 0),
+    operatorBalances: user.operatorBalances,
+    selfExcluded: isExcluded,
+    excludedAt: user.excludedAt || regMatch?.excludedAt || null
+  });
+});
+
+app.get('/api/wallet/:ngaCustomerId', (req, res) => {
+  const cleanId = String(req.params.ngaCustomerId || '').trim().toUpperCase();
+  const opKey = normalizeOperatorKey(req.query.operator || '');
+  const data = readData();
+  const user = Object.values(data.accounts || {}).find(a => a.role === 'customer' && String(a.ngaCustomerId || '').toUpperCase() === cleanId);
+  if (!user) return res.status(404).json({ error: 'NGA customer account not found.' });
+  const opBals = ensureOperatorBalances(user);
+  const regMatch = findExclusionMatch(data, { email: user.email, ngaCustomerId: user.ngaCustomerId, avatarHash: user.avatarHash });
+  res.json({
+    ngaCustomerId: user.ngaCustomerId,
+    name: user.name,
+    email: user.email,
+    balance: opKey ? Number(opBals[opKey] || 0) : Number(user.balance || 0),
+    operatorBalances: opBals,
+    selfExcluded: Boolean(user.selfExcluded || regMatch),
+    excludedAt: user.excludedAt || regMatch?.excludedAt || null,
+    exclusionScope: regMatch?.scope || user.exclusionScope || null,
+    exclusionExpiresAt: regMatch?.expiresAt || user.exclusionExpiresAt || null
+  });
+});
+
+app.post('/api/self-exclude', (req, res) => {
+  const { email, ngaCustomerId, excluded, duration, scope, avatarHash } = req.body || {};
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanId = String(ngaCustomerId || '').trim().toUpperCase();
+  const data = readData();
+  pruneExpiredExclusions(data);
+
+  const user =
+    (cleanEmail && data.accounts[cleanEmail]) ||
+    Object.values(data.accounts || {}).find(a => a.role === 'customer' && String(a.ngaCustomerId || '').toUpperCase() === cleanId);
+
+  const targetEmail = user ? user.email : cleanEmail;
+  const targetId = (user && user.ngaCustomerId) || cleanId;
+  const targetHash = String(avatarHash || user?.avatarHash || computeAvatarHash(user?.avatar) || '').trim().toUpperCase();
+
+  if (!targetEmail && !targetId) return res.status(404).json({ error: 'Customer account not found.' });
+
+  const active = Boolean(excluded);
+  const chosenDuration = Object.prototype.hasOwnProperty.call(DURATION_MS, duration) ? duration : '1_year';
+  const chosenScope = ['all_channels', 'online_only', 'track_only', 'casino_only'].includes(scope) ? scope : 'all_channels';
+  const nowMs = Date.now();
+  const nowIso = new Date(nowMs).toISOString();
+  const expiresAt = active && DURATION_MS[chosenDuration] ? new Date(nowMs + DURATION_MS[chosenDuration]).toISOString() : null;
+
+  const accountList = Object.values(data.accounts || {}).filter(a => a.role === 'customer');
+  const matches = accountList.filter(a =>
+    (targetEmail && a.email === targetEmail) ||
+    (targetId && String(a.ngaCustomerId || '').toUpperCase() === targetId) ||
+    (targetHash && String(a.avatarHash || computeAvatarHash(a.avatar)).toUpperCase() === targetHash)
+  );
+
+  matches.forEach(acc => {
+    acc.selfExcluded = active;
+    acc.excludedAt = active ? nowIso : null;
+    acc.exclusionScope = active ? chosenScope : null;
+    acc.exclusionDuration = active ? chosenDuration : null;
+    acc.exclusionExpiresAt = expiresAt;
+    if (targetHash && !acc.avatarHash) acc.avatarHash = targetHash;
+  });
+
+  data.exclusionRegister = (data.exclusionRegister || []).filter(e =>
+    !((targetEmail && e.email === targetEmail) ||
+      (targetId && String(e.ngaCustomerId || '').toUpperCase() === targetId) ||
+      (targetHash && String(e.avatarHash || '').toUpperCase() === targetHash))
+  );
+
+  if (active) {
+    data.exclusionRegister.unshift({
+      email: targetEmail,
+      ngaCustomerId: targetId,
+      avatarHash: targetHash,
+      scope: chosenScope,
+      duration: chosenDuration,
+      active: true,
+      excludedAt: nowIso,
+      expiresAt
+    });
+  }
+
+  const audit = appendAuditLog(data, {
+    action: active ? 'HUB_ROUTED_EXCLUSION' : 'EXCLUSION_LIFTED_DEMO',
+    email: targetEmail,
+    ngaCustomerId: targetId,
+    avatarHash: targetHash,
+    scope: chosenScope,
+    duration: chosenDuration,
+    matched: matches.length > 0,
+    detail: active
+      ? `Scanned ${accountList.length} accounts; matched ${matches.length} (${targetHash || 'no face-hash'}); routed to hub (${chosenScope}, ${chosenDuration}).`
+      : 'Demo exclusion lifted.'
+  });
+
+  writeData(data);
+  res.json({
+    user: matches[0] || user || { email: targetEmail, ngaCustomerId: targetId, avatarHash: targetHash, selfExcluded: active, excludedAt: active ? nowIso : null, exclusionScope: chosenScope, exclusionExpiresAt: expiresAt },
+    scannedAccounts: accountList.length,
+    matchedAccounts: matches.length,
+    registerCount: data.exclusionRegister.filter(e => e.active).length,
+    audit
+  });
+});
+
+app.post('/api/login', (req, res) => {
+  const { email, password } = req.body || {};
+  const cleanEmail = (email || '').trim().toLowerCase();
+  const data = readData();
+  const user = data.accounts[cleanEmail];
+  if (!user) return res.status(404).json({ error: 'No test account found for that email. Please register first.' });
+  if (user.password !== password) return res.status(401).json({ error: 'Incorrect password.' });
+
+  const avatarHash = user.avatarHash || computeAvatarHash(user.avatar);
+  const regMatch = findExclusionMatch(data, { email: user.email, ngaCustomerId: user.ngaCustomerId, avatarHash });
+  if (user.selfExcluded || regMatch) {
+    user.selfExcluded = true;
+    const audit = appendAuditLog(data, {
+      action: 'LOGIN_FLAGGED',
+      email: user.email,
+      ngaCustomerId: user.ngaCustomerId,
+      avatarHash,
+      scope: regMatch?.scope || user.exclusionScope || 'all_channels',
+      duration: regMatch?.duration || user.exclusionDuration || '1_year',
+      matched: true,
+      detail: 'Uh oh — sign-in matched active Central Routing Hub self-exclusion entry.'
+    });
+    writeData(data);
+    return res.status(403).json({
+      error: `Uh oh — account flagged on NGA Self-Exclusion Register (${user.ngaCustomerId || 'ACTIVE'}). Access is locked.`,
+      selfExcluded: true,
+      audit
+    });
+  }
+
+  let dirty = false;
+  if (user.role === 'customer' && !user.ngaCustomerId) { user.ngaCustomerId = generateNgaCustomerId(data); dirty = true; }
+  if (user.role === 'customer' && !user.avatarHash && user.avatar) { user.avatarHash = computeAvatarHash(user.avatar); dirty = true; }
+  if (user.role === 'customer' && !user.operatorBalances) { ensureOperatorBalances(user); dirty = true; }
+  if (dirty) writeData(data);
+  res.json({ user });
+});
+
+app.get('/api/accounts', (req, res) => {
+  const data = readData();
+  const accounts = Object.values(data.accounts || {}).map(u => ({
+    name: u.name, email: u.email, password: u.password, role: u.role,
+    ngaCustomerId: u.ngaCustomerId || '', avatarHash: u.avatarHash || computeAvatarHash(u.avatar),
+    companyNumber: u.companyNumber || '', licenceRef: u.licenceRef || '',
+    verificationStatus: u.verificationStatus || 'verified',
+    selfExcluded: Boolean(u.selfExcluded || findExclusionMatch(data, { email: u.email, ngaCustomerId: u.ngaCustomerId, avatarHash: u.avatarHash }))
+  }));
+  res.json({ accounts });
+});
+
+app.put('/api/account', (req, res) => {
+  const { currentEmail, name, newPassword } = req.body || {};
+  const data = readData();
+  const user = data.accounts[(currentEmail || '').toLowerCase()];
+  if (!user) return res.status(404).json({ error: 'Account not found.' });
+  if (name && name.trim()) user.name = name.trim();
+  if (newPassword && newPassword.trim()) user.password = newPassword.trim();
+  writeData(data);
+  res.json({ user });
+});
+
+app.put('/api/profile', (req, res) => {
+  const { email, name, handle, bio, website, banner, avatar, role, password } = req.body || {};
+  const cleanEmail = (email || '').trim().toLowerCase();
+  const data = readData();
+  let user = data.accounts[cleanEmail];
+  let restored = false;
+
+  if (!user) {
+    if (!cleanEmail) return res.status(404).json({ error: 'Account not found.' });
+    const fallbackName = (name || 'Test User').trim();
+    const resolvedRole = role === 'provider' ? 'provider' : 'customer';
+    user = {
+      name: fallbackName, email: cleanEmail, password: password || 'test-restored', role: resolvedRole,
+      ngaCustomerId: resolvedRole === 'customer' ? generateNgaCustomerId(data) : '',
+      avatarHash: resolvedRole === 'customer' ? computeAvatarHash(avatar) : '',
+      companyNumber: '', licenceRef: '',
+      verificationStatus: resolvedRole === 'provider' ? 'pending_verification' : 'verified',
+      verificationRef: '', balance: resolvedRole === 'provider' ? 0 : 25.00,
+      operatorBalances: resolvedRole === 'customer' ? { ...DEFAULT_OPERATOR_BALANCES } : {},
+      selfExcluded: false, excludedAt: null,
+      handle: handle || slugifyHandle(fallbackName), bio: '', website: '', banner: '', avatar: avatar || '',
+      createdAt: new Date().toISOString()
     };
-    if (undoStack.length === 1) {
-        hasInput = false;
-        document.getElementById('placeholder-overlay').style.display = 'flex';
-    }
-}
+    data.accounts[cleanEmail] = user;
+    restored = true;
+  }
 
-function startStroke(e) {
-    if (!hasInput) {
-        hasInput = true;
-        document.getElementById('placeholder-overlay').style.display = 'none';
-    }
-    isDrawing = true;
-    const pos = getPos(e);
-    ctx.beginPath();
-    ctx.moveTo(pos.x, pos.y);
-    ctx.strokeStyle = activeHex;
-    ctx.shadowBlur = 8;
-    ctx.shadowColor = activeHex;
-    ctx.lineTo(pos.x, pos.y);
-    ctx.stroke();
-}
+  if (name && name.trim()) user.name = name.trim();
+  if (typeof handle === 'string') user.handle = handle.trim() || slugifyHandle(user.name);
+  if (typeof bio === 'string') user.bio = bio.trim();
+  if (typeof website === 'string') user.website = website.trim();
+  if (typeof banner === 'string') user.banner = banner;
+  if (typeof avatar === 'string') {
+    user.avatar = avatar;
+    if (user.role === 'customer' && avatar) user.avatarHash = computeAvatarHash(avatar);
+  }
 
-function drawing(e) {
-    if (!isDrawing) return;
-    const pos = getPos(e);
-    ctx.strokeStyle = activeHex;
-    ctx.shadowBlur = 8;
-    ctx.shadowColor = activeHex;
-    ctx.lineTo(pos.x, pos.y);
-    ctx.stroke();
-}
+  writeData(data);
+  res.json({ user, restored });
+});
 
-function stopStroke() {
-    if(isDrawing) {
-        isDrawing = false;
-        saveState();
-    }
-}
+app.post('/api/deposit', (req, res) => {
+  const { email, amount } = req.body || {};
+  const num = Number(amount);
+  if (!num || num <= 0 || num > 1000) return res.status(400).json({ error: 'Enter a test deposit between £1 and £1,000.' });
+  const data = readData();
+  const user = data.accounts[(email || '').toLowerCase()];
+  if (!user) return res.status(404).json({ error: 'Account not found.' });
+  user.balance = Math.round((Number(user.balance || 0) + num) * 100) / 100;
+  writeData(data);
+  res.json({ user });
+});
 
-function getPos(e) {
-    const rect = canvas.getBoundingClientRect();
-    const touch = e.touches && e.touches.length > 0 ? e.touches[0] : (e.changedTouches ? e.changedTouches[0] : e);
-    return { x: touch.clientX - rect.left, y: touch.clientY - rect.top };
-}
+app.get('/api/bets/:email', (req, res) => {
+  const data = readData();
+  const email = req.params.email.toLowerCase();
+  res.json({ bets: data.bets.filter(b => b.email === email) });
+});
 
-function activateShooter(color, hex, popId, e) {
-    if(e) e.stopPropagation();
-    currentColor = color; activeHex = hex;
-    setGlobalCursor(hex);
-    document.querySelectorAll('.pop-letter').forEach(p => p.classList.remove('active'));
-    document.getElementById(popId).classList.add('active');
+app.post('/api/bets/record', (req, res) => {
+  const body = req.body || {};
+  const cleanEmail = String(body.email || '').trim().toLowerCase();
+  if (!cleanEmail || !body.operator) return res.status(400).json({ error: 'Email and operator are required.' });
+  const data = readData();
+  const user = data.accounts[cleanEmail];
+  const regMatch = findExclusionMatch(data, { email: cleanEmail, ngaCustomerId: body.ngaCustomerId || user?.ngaCustomerId, avatarHash: user?.avatarHash });
+  if ((user && user.selfExcluded) || regMatch) {
+    return res.status(403).json({ error: 'Account is self-excluded across all NGA operators.' });
+  }
+  const opKey = normalizeOperatorKey(body.operator);
+  const nextOpBal = Math.max(0, Math.round(Number(body.operatorBalance ?? 0) * 100) / 100);
+  if (user && user.role === 'customer') ensureOperatorBalances(user)[opKey] = nextOpBal;
 
-    const inputArea = document.getElementById('main-input');
-    inputArea.style.borderColor = color;
-    inputArea.style.boxShadow = `0 0 25px ${color}`;
+  const bet = {
+    id: body.id || ('bet-' + Date.now()), email: cleanEmail,
+    ngaCustomerId: (user && user.ngaCustomerId) || body.ngaCustomerId || '',
+    category: body.category || 'track', venue: body.venue || '', time: body.time || '',
+    operator: String(body.operator).trim(), odds: Number(body.odds) || 2.0,
+    oddsLabel: body.oddsLabel || '2.00x', stake: Math.max(1, Number(body.stake) || 5),
+    winner: body.winner || body.marketLabel || '', result: body.result === 'Won' ? 'Won' : 'Lost',
+    payout: Math.max(0, Number(body.payout) || 0), ledgerScope: 'operator', operatorBalance: nextOpBal,
+    createdAt: body.createdAt || new Date().toISOString()
+  };
+  data.bets.unshift(bet);
+  writeData(data);
+  res.json({ bet, user: user || null });
+});
 
-    const undoBtn = document.getElementById('undo-btn');
-    undoBtn.style.borderColor = color;
-    undoBtn.style.color = color;
-    undoBtn.style.textShadow = `0 0 8px ${color}`;
+app.post('/api/bets', (req, res) => {
+  const { email, category, venue, time, operator, odds, oddsLabel, stake, winner, result, payout } = req.body || {};
+  const numStake = Number(stake);
+  const data = readData();
+  const user = data.accounts[(email || '').toLowerCase()];
+  if (!user) return res.status(404).json({ error: 'Account not found.' });
+  if (user.selfExcluded || findExclusionMatch(data, { email: user.email, ngaCustomerId: user.ngaCustomerId, avatarHash: user.avatarHash })) {
+    return res.status(403).json({ error: 'Account is self-excluded across all NGA operators.' });
+  }
+  if (!numStake || numStake <= 0) return res.status(400).json({ error: 'Invalid stake amount.' });
+  if (user.balance < numStake) return res.status(400).json({ error: 'Insufficient test balance.' });
 
-    const faqBtn = document.getElementById('faq-btn');
-    faqBtn.style.borderColor = color;
-    faqBtn.style.color = color;
-    faqBtn.style.textShadow = `0 0 8px ${color}`;
+  user.balance = Math.round((user.balance - numStake + (Number(payout) || 0)) * 100) / 100;
+  const bet = {
+    id: 'bet-' + Date.now(), email: user.email, ngaCustomerId: user.ngaCustomerId || '',
+    category, venue, time, operator, odds, oddsLabel: oddsLabel || `${odds}x`,
+    stake: numStake, winner, result, payout: Number(payout) || 0, ledgerScope: 'hub',
+    createdAt: new Date().toISOString()
+  };
+  data.bets.unshift(bet);
+  writeData(data);
+  res.json({ bet, user });
+});
 
-    if (!hasInput) atomizeInput(color);
-}
+app.get('/api/providers/:name', (req, res) => {
+  const data = readData();
+  res.json({ provider: buildProviderProfile(data, decodeURIComponent(req.params.name)) });
+});
 
-function setGlobalCursor(hex) {
-    const encoded = encodeURIComponent(hex);
-    const style = `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><path d="M16 8v16M8 16h16" stroke="${encoded}" stroke-width="2"/></svg>') 16 16, crosshair`;
-    document.body.style.setProperty('cursor', style, 'important');
-}
+app.post('/api/provider/click', (req, res) => {
+  const { operator, source, bestValue } = req.body || {};
+  if (!operator) return res.status(400).json({ error: 'Operator is required.' });
+  const data = readData();
+  const entry = { id: 'clk-' + Date.now(), operator: String(operator).trim(), source: source || 'site', bestValue: Boolean(bestValue), createdAt: new Date().toISOString() };
+  data.clicks.unshift(entry);
+  writeData(data);
+  res.json({ ok: true, entry });
+});
 
-// --- SNAKE PIXEL ANIMATION ---
-class NeuralSnake {
-    constructor(id, color) {
-        this.sector = document.getElementById(id);
-        this.color = color; this.pixels = [];
-        this.snake = [{x:1,y:1}, {x:1,y:0}]; this.dir = {x:1,y:0};
-        this.init();
-    }
-    init() {
-        for(let i=0; i<16; i++) {
-            const p = document.createElement('div'); p.className = 'pixel';
-            this.sector.appendChild(p); this.pixels.push(p);
-        }
-        setInterval(() => this.move(), 150);
-    }
-    move() {
-        let head = {...this.snake[0]};
-        if (Math.random() < 0.2) {
-            const ds = [{x:1,y:0},{x:-1,y:0},{x:0,y:1},{x:0,y:-1}];
-            this.dir = ds[Math.floor(Math.random()*4)];
-        }
-        head.x += this.dir.x; head.y += this.dir.y;
-        if (head.x<0||head.x>3||head.y<0||head.y>3) {
-            this.dir.x*=-1; this.dir.y*=-1;
-            head.x = this.snake[0].x+this.dir.x; head.y = this.snake[0].y+this.dir.y;
-        }
-        this.snake.unshift(head); if (this.snake.length>4) this.snake.pop();
-        this.draw();
-    }
-    draw() {
-        this.pixels.forEach(p => p.style.backgroundColor = '#000');
-        this.snake.forEach((s, i) => {
-            const idx = s.y*4 + s.x;
-            if (this.pixels[idx]) {
-                this.pixels[idx].style.backgroundColor = this.color;
-                this.pixels[idx].style.opacity = 1 - (i*0.2);
-            }
-        });
-    }
-}
+app.get('/api/feed', (req, res) => {
+  const data = readData();
+  const cleanEmail = String(req.query.email || '').trim().toLowerCase();
+  const cleanId = String(req.query.ngaCustomerId || '').trim().toUpperCase();
+  const user = (cleanEmail && data.accounts[cleanEmail]) || (cleanId && Object.values(data.accounts || {}).find(a => a.role === 'customer' && String(a.ngaCustomerId || '').toUpperCase() === cleanId));
+  if ((user && user.selfExcluded) || findExclusionMatch(data, { email: cleanEmail, ngaCustomerId: cleanId, avatarHash: user?.avatarHash })) {
+    return res.json({ feed: [], selfExcluded: true });
+  }
+  res.json({ feed: data.feed, selfExcluded: false });
+});
 
-function selectElement(el, e) {
-    if(e) e.stopPropagation();
-    document.querySelectorAll('.fake-input-area').forEach(p => p.classList.remove('selected'));
-    el.classList.add('selected');
-}
+app.post('/api/feed', (req, res) => {
+  const { provider, email, title, emoji, bg, color } = req.body || {};
+  if (!provider || !title) return res.status(400).json({ error: 'Provider and title are required.' });
+  const data = readData();
+  const account = (email && data.accounts[String(email).trim().toLowerCase()]) || Object.values(data.accounts || {}).find(a => a.role === 'provider' && a.name.toLowerCase() === String(provider).trim().toLowerCase());
+  if (account && account.verificationStatus && account.verificationStatus !== 'verified') return res.status(403).json({ error: 'Waiting verification.' });
+  const item = { id: 'ad-' + Date.now(), provider, time: 'Just now', likes: 0, views: 1, clicks: 0, title: title.trim(), emoji: emoji || '🎰', bg: bg || '#0f2942', color: color || '#ffffff', createdAt: Date.now() };
+  data.feed.unshift(item);
+  writeData(data);
+  res.json({ item, feed: data.feed });
+});
 
-window.onload = () => {
-    initCanvas();
-    atomizeInput('var(--neon-red)');
-    atomizeModeButtons();
-    runGlitchLoop();
-    new NeuralSnake('sector-v', '#bc13fe');
-    new NeuralSnake('sector-m', '#00ff00');
-    new NeuralSnake('sector-o', '#00f2ff');
-    new NeuralSnake('sector-c', '#fefe00');
-};
+app.put('/api/feed/:id', (req, res) => {
+  const { title, emoji, bg, color } = req.body || {};
+  const data = readData();
+  const idx = (data.feed || []).findIndex(item => item.id === req.params.id);
+  if (idx === -1) return res.status(404).json({ error: 'Advert not found.' });
+  const item = data.feed[idx];
+  if (title && title.trim()) item.title = title.trim();
+  if (typeof emoji === 'string' && emoji.trim()) item.emoji = emoji.trim();
+  if (typeof bg === 'string' && bg.trim()) item.bg = bg.trim();
+  if (typeof color === 'string' && color.trim()) item.color = color.trim();
+  item.editedAt = Date.now();
+  writeData(data);
+  res.json({ item, feed: data.feed });
+});
 
-window.onresize = () => {
-    initCanvas();
-};
+app.get('/api/provider/stats/:name', (req, res) => {
+  const data = readData();
+  const nameLower = decodeURIComponent(req.params.name).toLowerCase();
+  const myPosts = (data.feed || []).filter(f => (f.provider || '').toLowerCase() === nameLower);
+  const myViews = myPosts.reduce((s, p) => s + (p.views || 0), 0);
+  const myLikes = myPosts.reduce((s, p) => s + (p.likes || 0), 0);
+  const postClicks = myPosts.reduce((s, p) => s + (p.clicks || 0), 0);
+  const myClicks = (data.clicks || []).filter(c => (c.operator || '').toLowerCase() === nameLower);
+  const outboundClicks = myClicks.length + postClicks;
+  const bestValueClicks = myClicks.filter(c => c.bestValue).length;
+  const myBets = (data.bets || []).filter(b => (b.operator || '').toLowerCase() === nameLower);
+  const conversions = myBets.length;
+  const attributedVolume = Math.round(myBets.reduce((s, b) => s + (Number(b.stake) || 0), 0) * 100) / 100;
+  res.json({
+    postsCount: myPosts.length, totalFeedViews: myViews, totalFeedLikes: myLikes, outboundClicks, conversions,
+    conversionRate: outboundClicks > 0 ? Math.min(100, Math.round((conversions / outboundClicks) * 1000) / 10) : 0,
+    feedCtr: myViews > 0 ? Math.min(100, Math.round((postClicks / myViews) * 1000) / 10) : 0,
+    attributedVolume, estRevShare: Math.round(attributedVolume * 0.08 * 100) / 100,
+    bestValueShare: myClicks.length > 0 ? Math.round((bestValueClicks / myClicks.length) * 100) : 0,
+    rgChecksPassed: 100, excludedBlocks: (data.exclusionAuditLog || []).filter(e => e.matched).length,
+    registeredCustomers: Object.values(data.accounts || {}).filter(a => a.role === 'customer').length
+  });
+});
 
-canvas.addEventListener('mousedown', startStroke);
-canvas.addEventListener('mousemove', drawing);
-window.addEventListener('mouseup', stopStroke);
-canvas.addEventListener('touchstart', (e) => { e.preventDefault(); startStroke(e); }, {passive:false});
-canvas.addEventListener('touchmove', (e) => { e.preventDefault(); drawing(e); }, {passive:false});
-canvas.addEventListener('touchend', stopStroke);
-</script>
-</body>
-</html>
+app.listen(PORT, () => console.log(`NGA Prototype Server running at http://localhost:${PORT}`));
