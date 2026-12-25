@@ -586,7 +586,7 @@
       let ledgerNote = 'Operator ledger saved';
       try {
         if (typeof CLIENT.recordOperatorBet === 'function') {
-          await CLIENT.recordOperatorBet({ operator: OPERATOR, slip, won, winnerLabel, operatorBalance: nextBal });
+          await CLIENT.recordOperatorBet({ operator: OPERATOR, slip, won, winnerLabel, operatorBalance: nextBal, operatorBonusBalance: nextBonus });
         }
       } catch (err) {
         ledgerNote = `Ledger offline (${err?.message || 'local'})`;
@@ -818,7 +818,7 @@
             <strong style="font-size:0.74rem;color:var(--accent);">${CLIENT.escapeHtml(handoffOffer.badge)}</strong>
           </div>
           <div style="font-size:0.8rem;font-weight:800;color:#fff;margin-bottom:6px;">${CLIENT.escapeHtml(handoffOffer.title)}</div>
-          ${renderSlipFieldsHtml(reg, stake, totalFunds, estReturn, isExcluded, isRegistered)}
+          ${renderSlipFieldsHtml(reg, session, stake, totalFunds, estReturn, isExcluded, isRegistered)}
         </div>
       `;
     }
@@ -938,8 +938,7 @@
 
     async function onRegister(e) {
       e.preventDefault(); regError = ''; exclusionLock = null;
-      const ngaCustomerId = document.getElementById('reg-nga-id').value.trim().toUpperCase();
-      const email = document.getElementById('reg-email').value.trim().toLowerCase();
+      const ngaCustomerId = document.getElementById('reg-nga-id').value.trim().toUpperCase(), email = document.getElementById('reg-email').value.trim().toLowerCase();
       try {
         const v = await CLIENT.verifyNgaId(ngaCustomerId);
         if (v?.selfExcluded || v?.valid === false) {
