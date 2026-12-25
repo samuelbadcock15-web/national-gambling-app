@@ -183,6 +183,7 @@
     let activeTab = params.get('tab') === 'offers' ? 'offers' : (VALID_TABS.includes(slip.catKey) ? slip.catKey : 'track');
     let slipTab = 'single';
     let hasSelection = Boolean(slip.marketLabel);
+    let slipConfirmed = false;
     let feedOffers = [], offersLoading = false, lastLoggedOfferKey = '';
     let showRegGate = false;
     let regError = '';
@@ -191,7 +192,7 @@
     let lastSettled = null;
     let isRacing = false;
     let stage3d = null;
-    let logLines = [`Handoff loaded: ${handoffVenue} (${handoffTime}). Register & add test funds to bet.`];
+    let logLines = [`Handoff loaded: ${handoffVenue} (${handoffTime}). Register, confirm your slip & add test funds to bet.`];
 
     const FIELD = [
       { no: 1, name: 'Alderney King', odds: '4/6', dec: 1.67, silk: 0xea580c, coat: 0x4b2e1e },
@@ -294,6 +295,7 @@
       slip.decimalOdds = Number(offer.dec) || 3.5;
       handoffOffer.terms = offer.terms || handoffOffer.terms;
       hasSelection = true;
+      slipConfirmed = false;
       slipTab = 'single';
       const logKey = `${offer.id || ''}|${offer.title || ''}`;
       if (logKey && logKey !== lastLoggedOfferKey) {
@@ -375,13 +377,26 @@
 
     function canBet(reg, session) {
       if (exclusionLock || reg?.selfExcluded || session?.selfExcluded) return false;
+      if (!hasSelection || !slipConfirmed) return false;
       const stake = Math.max(1, Number(slip.stake) || 5);
       const totalFunds = Number(reg?.balance || 0) + Number(reg?.bonusBalance || 0);
       return Boolean(reg && session?.email && totalFunds >= stake);
     }
 
     function setTab(t) { activeTab = t; receipt = null; stage3d = null; render(); if (t === 'offers' && !feedOffers.length) loadOperatorOffers(); }
-    function setStake(v) { slip.stake = Math.max(1, Math.min(1000, Number(v) || 1)); render(); }
+    function setStake(v) { slip.stake = Math.max(1, Math.min(1000, Number(v) || 1)); slipConfirmed = false; render(); }
+    function confirmWagerSlip() {
+      const stake = Math.max(1, Number(slip.stake) || 0);
+      if (!hasSelection || !slip.marketLabel || stake < 1) {
+        receipt = { won: false, text: 'Select a market and enter a stake of at least £1 first.' };
+        render();
+        return;
+      }
+      slipConfirmed = true;
+      receipt = null;
+      logLines.push(`Slip confirmed: ${slip.marketLabel} (£${stake.toFixed(2)}).`);
+      render();
+    }
 
     function addTestFunds(amt = 20) {
       const reg = readReg();
@@ -414,6 +429,7 @@
       }
       receipt = { won, text: `${won ? 'Won' : 'Lost'} (${reg.ngaCustomerId}) • Payout: £${payout.toFixed(2)} • Cash: £${reg.balance.toFixed(2)} • Bonus: £${reg.bonusBalance.toFixed(2)} • ${ledgerNote}` };
       lastSettled = receipt;
+      slipConfirmed = false;
     }
 
     function init3DStage(mode) {
@@ -536,7 +552,7 @@
       const gateOverlay = exclusionLock
         ? `<div class="gate-overlay"><div class="kicker" style="color:#fca5a5;">PigeonGate EXCLUSION LOCK</div><div>${CLIENT.escapeHtml(exclusionLock.message)}</div>${renderPigeonLockHtml(exclusionLock)}</div>`
         : (!ready
-            ? `<div class="gate-overlay"><div class="kicker">3D STAGE LOCKED</div><div>${(reg?.selfExcluded || session?.selfExcluded) ? 'Self-excluded via NGA.' : (!reg || !session?.email ? 'Register with NGA-XXXXXX first.' : `Cash + bonus is £${totalFunds.toFixed(2)} (needs £${stake.toFixed(2)}).`)}</div>${!reg ? `<button class="btn btn-accent" onclick="openRegGate()">Register with NGA No.</button>` : (!(reg?.selfExcluded || session?.selfExcluded) ? `<button class="btn btn-accent" onclick="addTestFunds(20)">+ Add £20 Test Funds</button>` : '')}</div>`
+            ? `<div class="gate-overlay"><div class="kicker">3D STAGE LOCKED</div><div>${(reg?.selfExcluded || session?.selfExcluded) ? 'Self-excluded via NGA.' : (!reg || !session?.email ? 'Register with NGA-XXXXXX first.' : (!hasSelection || !slipConfirmed ? 'Confirm your wager slip on the right to unlock 3D & Settle.' : `Cash + bonus is £${totalFunds.toFixed(2)} (needs £${stake.toFixed(2)}).`))}</div>${!reg ? `<button class="btn btn-accent" onclick="openRegGate()">Register with NGA No.</button>` : (!(reg?.selfExcluded || session?.selfExcluded) ? (!slipConfirmed ? `<button class="btn btn-accent" onclick="confirmWagerSlip()">Confirm Wager Slip</button>` : `<button class="btn btn-accent" onclick="addTestFunds(20)">+ Add £20 Test Funds</button>`) : '')}</div>`
             : '');
 
       const topCardHtml = activeTab === 'offers'
@@ -552,7 +568,7 @@
             </div>
             <div class="lobby-grid">
               ${TILES.map(t => `
-                <div class="lobby-tile ${slip.marketLabel === t.title ? 'selected' : ''}" onclick='activeTab=${JSON.stringify(t.cat)};slip.catKey=${JSON.stringify(t.cat)};slip.catLabel=${JSON.stringify(t.cat)};slip.marketLabel=${JSON.stringify(t.title)};slip.oddsLabel=${JSON.stringify(t.odds)};slip.decimalOdds=${t.dec};hasSelection=true;slipTab="single";stage3d=null;render()'>
+                <div class="lobby-tile ${slip.marketLabel === t.title ? 'selected' : ''}" onclick='activeTab=${JSON.stringify(t.cat)};slip.catKey=${JSON.stringify(t.cat)};slip.catLabel=${JSON.stringify(t.cat)};slip.marketLabel=${JSON.stringify(t.title)};slip.oddsLabel=${JSON.stringify(t.odds)};slip.decimalOdds=${t.dec};hasSelection=true;slipConfirmed=false;slipTab="single";stage3d=null;render()'>
                   <div class="lobby-art" style="background:${t.grad};"><span>${t.sub}</span><div>${CLIENT.escapeHtml(t.title)}</div></div>
                   <div class="lobby-meta"><span>${t.sub}</span><strong>${t.odds}</strong></div>
                 </div>
@@ -585,6 +601,7 @@
             <input class="input" style="margin:4px 0 0;" type="number" min="1" max="1000" value="${stake}" onchange="setStake(this.value)" />
             <div class="stake-chips">${[2, 5, 10, 20].map(a => `<button type="button" class="btn btn-sm ${stake === a ? 'btn-accent' : 'btn-outline'}" onclick="setStake(${a})">£${a}</button>`).join('')}</div>
           </div>
+          <button type="button" class="btn ${slipConfirmed ? 'btn-outline' : 'btn-accent'}" style="width:100%;margin-top:8px;" onclick="confirmWagerSlip()">${slipConfirmed ? 'Wager Slip Ready ✓' : 'Confirm Wager Slip'}</button>
           <div class="slip-row"><span>Est. Return</span><strong style="color:var(--accent);">£${(stake * Math.max(1.01, slip.decimalOdds)).toFixed(2)}</strong></div>
           <div class="slip-row"><span>Cash Balance</span><strong>£${Number(reg ? reg.balance || 0 : 0).toFixed(2)}</strong></div>
           <div class="slip-row"><span>Bonus Funds (Demo)</span><strong style="color:var(--ok);">£${Number(reg ? reg.bonusBalance || 0 : 0).toFixed(2)}</strong></div>
