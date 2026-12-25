@@ -56,14 +56,20 @@
     const stake = Number(p.get('stake')) || 5;
     return {
       operator: p.get('name') || '',
-      catKey: p.get('cat') || 'pup',
-      catLabel: p.get('catLabel') || 'Greyhound Racing',
-      venue: p.get('venue') || 'Romford',
+      catKey: p.get('cat') || 'track',
+      subcatKey: p.get('subcat') || '',
+      catLabel: p.get('catLabel') || 'Track Bets',
+      venue: p.get('venue') || 'Ascot',
       time: p.get('time') || 'Next Off (2 min)',
-      marketLabel: p.get('marketLabel') || 'Trap 1 (Rails)',
-      oddsLabel: p.get('oddsLabel') || 'EVS (1/1)',
+      marketLabel: p.get('marketLabel') || 'No.1 Favourite',
+      oddsLabel: p.get('oddsLabel') || '4/6',
       decimalOdds,
-      stake: Math.max(1, stake)
+      stake: Math.max(1, stake),
+      offerId: p.get('offerId') || '',
+      offerBadge: p.get('offerBadge') || '',
+      offerCta: p.get('offerCta') || '',
+      offerTitle: p.get('offerTitle') || '',
+      offerTerms: p.get('offerTerms') || ''
     };
   }
 
@@ -112,17 +118,20 @@
         (a) => a.role === 'customer' && String(a.ngaCustomerId || '').toUpperCase() === cleanId
       );
       if (!match) throw err;
+      const isExcluded = Boolean(match.selfExcluded);
       return {
-        valid: true,
+        valid: !isExcluded,
         ngaCustomerId: match.ngaCustomerId,
         name: match.name,
         email: match.email,
-        balance: match.balance
+        balance: match.balance,
+        selfExcluded: isExcluded,
+        excludedAt: match.excludedAt || null
       };
     }
   }
 
-  async function recordOperatorBet({ operator, slip, won, winnerLabel, operatorBalance }) {
+  async function recordOperatorBet({ operator, slip, won, winnerLabel, operatorBalance, operatorBonusBalance }) {
     const session = readSession();
     if (!session || !session.email) {
       throw new Error('Valid NGA credentials required before placing or settling a bet.');
@@ -149,6 +158,7 @@
       payout,
       ledgerScope: 'operator',
       operatorBalance: Number(operatorBalance ?? 0),
+      operatorBonusBalance: Number(operatorBonusBalance ?? 0),
       createdAt: new Date().toISOString()
     };
 
@@ -219,21 +229,29 @@
     window.location.href = '../index.html?return=1';
   }
 
-  function operatorUrl(operatorName, slip = null) {
+  function operatorUrl(operatorName, slip = null, offer = null) {
     const key = String(operatorName || '').trim().toLowerCase();
     const file = OPERATOR_SLUGS[key] || 'penumbra-bet.html';
-    if (!slip) return file;
-    const params = new URLSearchParams({
-      name: operatorName,
-      cat: slip.catKey,
-      catLabel: slip.catLabel,
-      venue: slip.venue,
-      time: slip.time,
-      marketLabel: slip.marketLabel,
-      oddsLabel: slip.oddsLabel,
-      decimalOdds: String(slip.decimalOdds),
-      stake: String(slip.stake)
-    });
+    if (!slip && !offer) return file;
+    const params = new URLSearchParams({ name: operatorName });
+    if (slip) {
+      if (slip.catKey) params.set('cat', slip.catKey);
+      if (slip.subcatKey) params.set('subcat', slip.subcatKey);
+      if (slip.catLabel) params.set('catLabel', slip.catLabel);
+      if (slip.venue) params.set('venue', slip.venue);
+      if (slip.time) params.set('time', slip.time);
+      if (slip.marketLabel) params.set('marketLabel', slip.marketLabel);
+      if (slip.oddsLabel) params.set('oddsLabel', slip.oddsLabel);
+      if (slip.decimalOdds !== undefined) params.set('decimalOdds', String(slip.decimalOdds));
+      if (slip.stake !== undefined) params.set('stake', String(slip.stake));
+    }
+    if (offer) {
+      if (offer.id) params.set('offerId', offer.id);
+      if (offer.badge) params.set('offerBadge', offer.badge);
+      if (offer.cta) params.set('offerCta', offer.cta);
+      if (offer.title) params.set('offerTitle', offer.title);
+      if (offer.terms) params.set('offerTerms', offer.terms);
+    }
     return `${file}?${params.toString()}`;
   }
 
