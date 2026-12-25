@@ -1266,7 +1266,7 @@
   async function readImageFile(input, target) {
     const file = input.files && input.files[0];
     if (!file) return;
-    if (file.size > 6 * 1024 * 1024) return alert('Please pick an image smaller than 6 MB.');
+    if (file.size > 6 * 1024 * 1024) return alert('Please pick an image under 6 MB.');
     const dataUrl = target === 'banner'
       ? await compressImageFile(file, 1200, 400, 0.8)
       : await compressImageFile(file, 360, 360, 0.82);
@@ -1583,6 +1583,25 @@
 
   function closeModal() { modalRoot.innerHTML = ''; editingAdId = null; }
 
+  function applyAuthErrorConsensus(err) {
+    const isBlocked = Boolean(err?.selfExcluded || err?.status === 403);
+    lastConsensusError = err?.consensus || (isBlocked ? {
+      majorityVerdict: 'BLOCK',
+      votes: [
+        { bird: 'Bird 1 • Email Radar', vote: 'BLOCK' },
+        { bird: 'Bird 2 • NGA Token', vote: 'BLOCK' },
+        { bird: 'Bird 3 • Face-Hash', vote: 'BLOCK' }
+      ],
+      signals: ['Self-Exclusion Register match'],
+      seeds: 3,
+      brainAwardedSeed: true
+    } : null);
+    lastMatchedAvatar = err?.matchedAvatar || '';
+    lastMatchSignals = Array.isArray(err?.matchSignals) && err.matchSignals.length
+      ? err.matchSignals
+      : (isBlocked ? ['Self-Exclusion Register match'] : []);
+  }
+
   async function fillAndLogin(email, password, role) {
     closeModal();
     lastConsensusError = null;
@@ -1595,9 +1614,7 @@
       if (currentUser.role === 'provider') showProviderDashboard('profile');
       else showCustomerDashboard('bet');
     } catch (err) {
-      lastConsensusError = err.consensus || null;
-      lastMatchedAvatar = err.matchedAvatar || '';
-      lastMatchSignals = err.matchSignals || [];
+      applyAuthErrorConsensus(err);
       showAuthScreen(role, 'login', err.message);
     }
   }
@@ -1638,9 +1655,7 @@
       if (currentUser.role === 'provider') showProviderDashboard('profile');
       else showCustomerDashboard('bet');
     } catch (err) {
-      lastConsensusError = err.consensus || null;
-      lastMatchedAvatar = err.matchedAvatar || '';
-      lastMatchSignals = err.matchSignals || [];
+      applyAuthErrorConsensus(err);
       showAuthScreen(role, mode, err.message);
     }
   }
