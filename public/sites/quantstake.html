@@ -208,8 +208,8 @@
       });
     }
     let feedOffers = [], offersLoading = false, lastLoggedOfferKey = '';
-    let slipTab = 'betslip', showRegGate = false, regError = '', exclusionLock = null, receipt = null, lastSettled = null, isRacing = false, stage3d = null;
-    let logLines = [`Handoff loaded: ${handoffVenue} (${handoffTime}). Register & add test funds to bet.`];
+    let slipTab = 'betslip', slipConfirmed = false, showRegGate = false, regError = '', exclusionLock = null, receipt = null, lastSettled = null, isRacing = false, stage3d = null;
+    let logLines = [`Handoff loaded: ${handoffVenue} (${handoffTime}). Register, confirm your slip & add test funds to bet.`];
 
     const SLOT_REELS = [
       ['7', '🐕', '🐎', '⚡', '7'],
@@ -239,7 +239,7 @@
     function purgeSiteState() {
       try { localStorage.removeItem(REG_KEY); } catch {}
       try { sessionStorage.removeItem(REG_KEY); } catch {}
-      receipt = null; lastSettled = null; regError = ''; exclusionLock = null; showRegGate = false; stage3d = null;
+      receipt = null; lastSettled = null; slipConfirmed = false; regError = ''; exclusionLock = null; showRegGate = false; stage3d = null;
       logLines = ['Data wiped by NGA. Register with your NGA Customer Number again.'];
     }
     (function bindWipeSync() {
@@ -352,6 +352,7 @@
       slip.oddsLabel = offer.odds || '2.00x';
       slip.decimalOdds = Number(offer.dec) || 2.0;
       handoffOffer.terms = offer.terms || handoffOffer.terms;
+      slipConfirmed = false;
       slipTab = 'betslip';
       const logKey = `${offer.id || ''}|${offer.title || ''}`;
       if (logKey && logKey !== lastLoggedOfferKey) {
@@ -404,9 +405,23 @@
 
     function canBet(reg, session) {
       if (exclusionLock || reg?.selfExcluded || session?.selfExcluded) return false;
+      if (!slipConfirmed) return false;
       const stake = Math.max(1, Number(slip.stake) || 5);
       const totalFunds = Number(reg?.balance || 0) + Number(reg?.bonusBalance || 0);
       return Boolean(reg && session?.email && totalFunds >= stake);
+    }
+
+    function confirmWagerSlip() {
+      const stake = Math.max(1, Number(slip.stake) || 0);
+      if (!slip.marketLabel || stake < 1) {
+        receipt = { won: false, text: 'Select a runner/market and enter a stake of at least £1 first.' };
+        render();
+        return;
+      }
+      slipConfirmed = true;
+      receipt = null;
+      logLines.push(`Wager slip confirmed: ${slip.marketLabel} (£${stake.toFixed(2)}).`);
+      render();
     }
 
     function setTab(t) { activeTab = t; receipt = null; stage3d = null; render(); if (t === 'offers' && !feedOffers.length) loadOperatorOffers(); }
@@ -427,10 +442,11 @@
         </div>
       `;
     }
-    function setStake(v) { slip.stake = Math.max(1, Math.min(1000, Number(v) || 1)); render(); }
+    function setStake(v) { slip.stake = Math.max(1, Math.min(1000, Number(v) || 1)); slipConfirmed = false; render(); }
     function pickMarket(label, oddsLabel, dec, cat = activeTab) {
       slip.catKey = cat; slip.catLabel = document.querySelector(`.cat-btn[data-tab="${cat}"] span`).textContent;
       slip.marketLabel = label; slip.oddsLabel = oddsLabel; slip.decimalOdds = Number(dec) || 2.0;
+      slipConfirmed = false;
       slipTab = 'betslip'; receipt = null; stage3d = null; render();
     }
     function addTestFunds(amt = 20) {
@@ -458,6 +474,7 @@
       } catch {}
       receipt = { won, text: `${won ? 'Won' : 'Lost'} (${reg.ngaCustomerId}) • Payout: £${payout.toFixed(2)} • Cash: £${reg.balance.toFixed(2)} • Bonus: £${reg.bonusBalance.toFixed(2)}` };
       lastSettled = receipt;
+      slipConfirmed = false;
     }
     function pickedIndex(field) {
       const t = (slip.marketLabel || '').toLowerCase();
@@ -526,13 +543,13 @@
       const gateOverlay = exclusionLock
         ? `<div class="gate-overlay"><div class="kicker" style="color:#fca5a5;">PigeonGate EXCLUSION LOCK</div><div>${CLIENT.escapeHtml(exclusionLock.message)}</div>${renderPigeonLockHtml(exclusionLock)}</div>`
         : (!ready
-            ? `<div class="gate-overlay"><div class="kicker">3D STAGE LOCKED</div><div>${(reg?.selfExcluded || session?.selfExcluded) ? 'Self-excluded via NGA.' : (!reg || !session?.email ? 'Register with NGA-XXXXXX first.' : `Cash + bonus is £${totalFunds.toFixed(2)} (needs £${stake.toFixed(2)}).`)}</div>${!reg ? `<button class="btn btn-gold" onclick="openRegGate()">Register with NGA No.</button>` : (!(reg?.selfExcluded || session?.selfExcluded) ? `<button class="btn btn-gold" onclick="addTestFunds(20)">+ Add £20 Test Funds</button>` : '')}</div>`
+            ? `<div class="gate-overlay"><div class="kicker">3D STAGE LOCKED</div><div>${(reg?.selfExcluded || session?.selfExcluded) ? 'Self-excluded via NGA.' : (!reg || !session?.email ? 'Register with NGA-XXXXXX first.' : (!slipConfirmed ? 'Confirm your wager slip on the right to unlock Run Race.' : `Cash + bonus is £${totalFunds.toFixed(2)} (needs £${stake.toFixed(2)}).`))}</div>${!reg ? `<button class="btn btn-gold" onclick="openRegGate()">Register with NGA No.</button>` : (!(reg?.selfExcluded || session?.selfExcluded) ? (!slipConfirmed ? `<button class="btn btn-gold" onclick="confirmWagerSlip()">Confirm Wager Slip</button>` : `<button class="btn btn-gold" onclick="addTestFunds(20)">+ Add £20 Test Funds</button>`) : '')}</div>`
             : '');
       let centerHtml = '';
       if (activeTab === 'offers') {
         centerHtml = renderOffersPanel();
       } else if (activeTab === 'track') {
-        centerHtml = `<section class="panel"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;"><div><div class="kicker">QuantStake 3D Track • ${CLIENT.escapeHtml(handoffOffer.badge)}</div><h2>${CLIENT.escapeHtml(trackVenue)} (${preset.dist})</h2></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><select class="input" style="width:auto;margin:0;padding:6px 9px;" onchange="trackVenue=this.value;slip.venue=this.value;stage3d=null;render()">${venues.map(v => `<option ${v === trackVenue ? 'selected' : ''}>${v}</option>`).join('')}</select><button class="btn btn-sm ${activeSim === 'horse' ? 'btn-gold' : 'btn-ghost'}" onclick="activeSim='horse';trackVenue=HORSE_VENUES[0];stage3d=null;render()">Horse</button><button class="btn btn-sm ${activeSim === 'greyhound' ? 'btn-gold' : 'btn-ghost'}" onclick="activeSim='greyhound';trackVenue=DOG_VENUES[0];stage3d=null;render()">Greyhound</button><button id="run-btn" class="btn btn-sm btn-red" ${ready && !isRacing ? '' : 'disabled'} onclick="run3D()">Run Race</button></div></div><div class="tv-stage"><div class="tv-hud"><div class="hud-chip">VENUE: <strong>${CLIENT.escapeHtml(trackVenue)}</strong></div><div class="hud-chip">#${field[selIdx].no} ${CLIENT.escapeHtml(field[selIdx].name)}</div></div><div class="tv-mount" id="stage-mount"></div><div class="tv-ticker">${CLIENT.escapeHtml(logLines[logLines.length - 1] || 'Ready')}</div>${gateOverlay}</div><div class="runner-grid">${field.map((r, i) => `<div class="runner-card ${i === selIdx ? 'selected' : ''}" onclick='pickMarket(${JSON.stringify(r.name)},${JSON.stringify(r.odds)},${r.dec},"track")'><span><span class="silk-dot" style="background:${r.silk};">${r.no}</span> ${CLIENT.escapeHtml(r.name)}</span><strong style="color:var(--gold);">${r.odds}</strong></div>`).join('')}</div></section>`;
+        centerHtml = `<section class="panel"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;"><div><div class="kicker">QuantStake 3D Track • ${CLIENT.escapeHtml(handoffOffer.badge)}</div><h2>${CLIENT.escapeHtml(trackVenue)} (${preset.dist})</h2></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><select class="input" style="width:auto;margin:0;padding:6px 9px;" onchange="trackVenue=this.value;slip.venue=this.value;slipConfirmed=false;stage3d=null;render()">${venues.map(v => `<option ${v === trackVenue ? 'selected' : ''}>${v}</option>`).join('')}</select><button class="btn btn-sm ${activeSim === 'horse' ? 'btn-gold' : 'btn-ghost'}" onclick="activeSim='horse';trackVenue=HORSE_VENUES[0];slipConfirmed=false;stage3d=null;render()">Horse</button><button class="btn btn-sm ${activeSim === 'greyhound' ? 'btn-gold' : 'btn-ghost'}" onclick="activeSim='greyhound';trackVenue=DOG_VENUES[0];slipConfirmed=false;stage3d=null;render()">Greyhound</button><button id="run-btn" class="btn btn-sm btn-red" ${ready && !isRacing ? '' : 'disabled'} onclick="run3D()">Run Race</button></div></div><div class="tv-stage"><div class="tv-hud"><div class="hud-chip">VENUE: <strong>${CLIENT.escapeHtml(trackVenue)}</strong></div><div class="hud-chip">#${field[selIdx].no} ${CLIENT.escapeHtml(field[selIdx].name)}</div></div><div class="tv-mount" id="stage-mount"></div><div class="tv-ticker">${CLIENT.escapeHtml(logLines[logLines.length - 1] || 'Ready')}</div>${gateOverlay}</div><div class="runner-grid">${field.map((r, i) => `<div class="runner-card ${i === selIdx ? 'selected' : ''}" onclick='pickMarket(${JSON.stringify(r.name)},${JSON.stringify(r.odds)},${r.dec},"track")'><span><span class="silk-dot" style="background:${r.silk};">${r.no}</span> ${CLIENT.escapeHtml(r.name)}</span><strong style="color:var(--gold);">${r.odds}</strong></div>`).join('')}</div></section>`;
       } else if (activeTab === 'casino') {
         centerHtml = `<section class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><div><div class="kicker">QuantStake Lobby</div><h2>Casino Games</h2></div><button id="run-btn" class="btn btn-sm btn-red" ${ready ? '' : 'disabled'} onclick="runSlip()">Launch &amp; Settle</button></div><div class="lobby-grid">${CASINO_TILES.map(g => `<div class="lobby-tile ${slip.marketLabel === g.name ? 'selected' : ''}" onclick='pickMarket(${JSON.stringify(g.name)},${JSON.stringify(g.rtp)},${g.dec},"casino")'><div class="lobby-art" style="background:${g.grad};"><span>RTP</span><div>${CLIENT.escapeHtml(g.name)}</div></div><div class="lobby-meta"><span>${g.rtp}</span><strong style="color:var(--gold);">${g.odds}</strong></div></div>`).join('')}</div></section>`;
       } else {
@@ -541,7 +558,7 @@
       }
       document.getElementById('center-app').innerHTML = `${renderSlotBanner()}${centerHtml}<div class="panel"><div class="log">${logLines.map(CLIENT.escapeHtml).join('<br>')}</div>${receipt ? `<div class="receipt ${receipt.won ? 'ok' : 'bad'}">${CLIENT.escapeHtml(receipt.text)}</div>` : ''}</div>`;
       const slipBody = slipTab === 'betslip'
-        ? `<div class="slip-row"><span>Venue</span><strong>${CLIENT.escapeHtml(handoffVenue)}</strong></div><div class="slip-row"><span>Pick</span><strong>${CLIENT.escapeHtml(slip.marketLabel)}</strong></div><div class="slip-row"><span>Odds</span><strong>${CLIENT.escapeHtml(slip.oddsLabel)}</strong></div><div style="padding:8px 0;border-bottom:1px solid var(--line);"><label style="font-size:0.76rem;color:var(--muted);">Stake (£)</label><input class="input" style="margin:4px 0 0;" type="number" min="1" max="1000" value="${stake}" onchange="setStake(this.value)" /><div class="stake-chips">${[2, 5, 10, 20].map(a => `<button type="button" class="btn btn-sm ${stake === a ? 'btn-gold' : 'btn-ghost'}" onclick="setStake(${a})">£${a}</button>`).join('')}</div></div><div class="slip-row"><span>Est. Return</span><strong style="color:var(--gold);">£${(stake * Math.max(1.01, slip.decimalOdds)).toFixed(2)}</strong></div><div class="slip-row"><span>Cash Balance</span><strong>£${Number(reg ? reg.balance || 0 : 0).toFixed(2)}</strong></div><div class="slip-row"><span>Bonus Funds (Demo)</span><strong style="color:#6ee7b7;">£${Number(reg ? reg.bonusBalance || 0 : 0).toFixed(2)}</strong></div><div class="slip-row"><span>NGA Status</span><strong>${exclusionLock ? 'Self-Excluded' : (reg ? CLIENT.escapeHtml(reg.ngaCustomerId) : 'Not registered')}</strong></div>${reg && !exclusionLock ? `<button class="btn btn-ghost" style="width:100%;margin-top:10px;" onclick="addTestFunds(20)">+ Add £20 Test Funds</button><button class="btn btn-gold" style="width:100%;margin-top:6px;" onclick="claimDemoBonus(30)">Claim £30 Demo Bonus (£10+ Req)</button>` : (!exclusionLock ? `<button class="btn btn-red" style="width:100%;margin-top:10px;" onclick="openRegGate()">Register with NGA No.</button>` : '')}<div class="slip-terms-box"><strong>Terms &amp; Conditions (Not Real — Prototype Only):</strong> Simulated £30 bonus requires £10+ test deposit &amp; £10 qualifying demo bet. Bonus credits are consumed first on test stakes and are non-withdrawable.</div>`
+        ? `<div class="slip-row"><span>Venue</span><strong>${CLIENT.escapeHtml(handoffVenue)}</strong></div><div class="slip-row"><span>Pick</span><strong>${CLIENT.escapeHtml(slip.marketLabel)}</strong></div><div class="slip-row"><span>Odds</span><strong>${CLIENT.escapeHtml(slip.oddsLabel)}</strong></div><div style="padding:8px 0;border-bottom:1px solid var(--line);"><label style="font-size:0.76rem;color:var(--muted);">Stake (£)</label><input class="input" style="margin:4px 0 0;" type="number" min="1" max="1000" value="${stake}" onchange="setStake(this.value)" /><div class="stake-chips">${[2, 5, 10, 20].map(a => `<button type="button" class="btn btn-sm ${stake === a ? 'btn-gold' : 'btn-ghost'}" onclick="setStake(${a})">£${a}</button>`).join('')}</div></div><button type="button" class="btn ${slipConfirmed ? 'btn-ghost' : 'btn-gold'}" style="width:100%;margin-top:8px;" onclick="confirmWagerSlip()">${slipConfirmed ? 'Wager Slip Ready ✓' : 'Confirm Wager Slip'}</button><div class="slip-row"><span>Est. Return</span><strong style="color:var(--gold);">£${(stake * Math.max(1.01, slip.decimalOdds)).toFixed(2)}</strong></div><div class="slip-row"><span>Cash Balance</span><strong>£${Number(reg ? reg.balance || 0 : 0).toFixed(2)}</strong></div><div class="slip-row"><span>Bonus Funds (Demo)</span><strong style="color:#6ee7b7;">£${Number(reg ? reg.bonusBalance || 0 : 0).toFixed(2)}</strong></div><div class="slip-row"><span>NGA Status</span><strong>${exclusionLock ? 'Self-Excluded' : (reg ? CLIENT.escapeHtml(reg.ngaCustomerId) : 'Not registered')}</strong></div>${reg && !exclusionLock ? `<button class="btn btn-ghost" style="width:100%;margin-top:10px;" onclick="addTestFunds(20)">+ Add £20 Test Funds</button><button class="btn btn-gold" style="width:100%;margin-top:6px;" onclick="claimDemoBonus(30)">Claim £30 Demo Bonus (£10+ Req)</button>` : (!exclusionLock ? `<button class="btn btn-red" style="width:100%;margin-top:10px;" onclick="openRegGate()">Register with NGA No.</button>` : '')}<div class="slip-terms-box"><strong>Terms &amp; Conditions (Not Real — Prototype Only):</strong> Simulated £30 bonus requires £10+ test deposit &amp; £10 qualifying demo bet. Bonus credits are consumed first on test stakes and are non-withdrawable.</div>`
         : (lastSettled ? `<div class="receipt ${lastSettled.won ? 'ok' : 'bad'}">${CLIENT.escapeHtml(lastSettled.text)}</div>` : `<p style="font-size:0.82rem;color:var(--muted);">No settled QuantStake slips yet.</p>`);
       document.getElementById('right-rail').innerHTML = `<div class="panel"><div class="slip-tabs"><button class="slip-tab ${slipTab === 'betslip' ? 'active' : ''}" onclick="slipTab='betslip';render()">Betslip</button><button class="slip-tab ${slipTab === 'mybets' ? 'active' : ''}" onclick="slipTab='mybets';render()">My Bets</button></div>${slipBody}</div>`;
       renderRegModal();
