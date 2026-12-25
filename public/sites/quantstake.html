@@ -19,9 +19,10 @@
     .btn { border: none; border-radius: 5px; padding: 7px 12px; font-weight: 800; font-size: 0.8rem; cursor: pointer; }
     .btn-red { background: var(--red); color: #fff; }
     .btn-gold { background: var(--gold); color: #141414; }
+    .btn-fund-yellow { background: #fde047; color: #141414; border: 2px solid #f5b800; box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.35); }
     .btn-ghost { background: rgba(255, 255, 255, 0.08); color: #fff; border: 1px solid var(--line); }
     .btn-sm { padding: 5px 9px; font-size: 0.74rem; }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.4); }
+    .btn:disabled { opacity: 0.42; filter: grayscale(0.75); cursor: not-allowed; box-shadow: none; }
     .shell { max-width: 1460px; margin: 0 auto; display: grid; grid-template-columns: 205px minmax(0, 1fr) 295px; min-height: calc(100vh - 54px); }
     @media (max-width: 1080px) { .shell { grid-template-columns: 185px minmax(0, 1fr); } .right-rail { grid-column: 1 / -1; border-left: none; border-top: 1px solid var(--line); } }
     @media (max-width: 780px) { .shell { grid-template-columns: 1fr; } .left-rail { border-right: none; border-bottom: 1px solid var(--line); } }
@@ -262,17 +263,20 @@
           ...raw,
           balance: Number(raw.balance || 0),
           bonusBalance: Number(raw.bonusBalance || 0),
-          bonusClaimed: Boolean(raw.bonusClaimed)
+          bonusClaimed: Boolean(raw.bonusClaimed),
+          added20: Boolean(raw.added20)
         };
       } catch { return null; }
     }
     function writeReg(v) {
       const existing = readReg();
+      const bal = Math.max(0, Math.round(Number(v?.balance || 0) * 100) / 100);
       const clean = {
         ...v,
-        balance: Math.max(0, Math.round(Number(v?.balance || 0) * 100) / 100),
+        balance: bal,
         bonusBalance: Math.max(0, Math.round(Number(v?.bonusBalance || 0) * 100) / 100),
-        bonusClaimed: Boolean(v?.bonusClaimed ?? existing?.bonusClaimed)
+        bonusClaimed: Boolean(v?.bonusClaimed ?? existing?.bonusClaimed),
+        added20: Boolean(v?.added20 ?? existing?.added20) || bal >= 20
       };
       try { localStorage.setItem(REG_KEY, JSON.stringify(clean)); } catch {}
       try {
@@ -285,6 +289,7 @@
         }
       } catch {}
     }
+    function hasAdded20(reg) { return Boolean(reg?.added20 || Number(reg?.balance || 0) >= 20); }
 
     function getFallbackOffers() {
       return [
@@ -335,10 +340,10 @@
       if (!reg) { openRegGate(); regError = 'Register with your NGA Customer Number first to claim demo bonus funds.'; renderRegModal(); return; }
       if (exclusionLock || reg.selfExcluded) { regError = 'Self-excluded via NGA.'; openRegGate(); return; }
       if (reg.bonusClaimed) {
-        receipt = { won: false, text: 'Demo bonus already claimed on this account (one-time prototype limit).' };
+        receipt = { won: false, text: 'Demo bonus already claimed on this QuantStake account (one-time prototype limit).' };
         render(); return;
       }
-      if (Number(reg.balance || 0) < 20) {
+      if (!hasAdded20(reg)) {
         receipt = { won: false, text: 'Add at least £20.00 test funds first to unlock the demo bonus claim.' };
         render(); return;
       }
@@ -474,6 +479,7 @@
       if (!reg) { openRegGate(); regError = 'Register first.'; renderRegModal(); return; }
       if (exclusionLock || reg.selfExcluded) { regError = 'Self-excluded via NGA.'; openRegGate(); return; }
       reg.balance = Math.round((Number(reg.balance || 0) + amt) * 100) / 100;
+      if (amt >= 20) reg.added20 = true;
       writeReg(reg); receipt = null; render();
     }
     async function settleLocal(reg, stake, bal, won, payout) {
@@ -489,7 +495,7 @@
       writeReg(reg);
       try {
         if (typeof CLIENT.recordOperatorBet === 'function') {
-          await CLIENT.recordOperatorBet({ operator: OPERATOR, slip, won, winnerLabel: slip.marketLabel, operatorBalance: nextBal });
+          await CLIENT.recordOperatorBet({ operator: OPERATOR, slip, won, winnerLabel: slip.marketLabel, operatorBalance: nextBal, operatorBonusBalance: nextBonus });
         }
       } catch {}
       receipt = { won, text: `${won ? 'Won' : 'Lost'} (${reg.ngaCustomerId}) • Payout: £${payout.toFixed(2)} • Cash: £${reg.balance.toFixed(2)} • Bonus: £${reg.bonusBalance.toFixed(2)}` };
@@ -528,9 +534,9 @@
     function renderOffersPanel() {
       const items = feedOffers.length ? feedOffers : getFallbackOffers();
       const reg = readReg();
-      const cashBal = Number(reg?.balance || 0);
       const claimed = Boolean(reg?.bonusClaimed);
-      const bonusLocked = !reg || exclusionLock || reg.selfExcluded || claimed || cashBal < 20;
+      const unlocked = hasAdded20(reg);
+      const bonusLocked = !reg || exclusionLock || reg.selfExcluded || claimed || !unlocked;
       return `
         <section class="panel">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
@@ -546,11 +552,11 @@
               const bg = o.bg || 'linear-gradient(125deg,#141414 0%,#c8102e 65%,#f5b800 165%)';
               const badge = o.badge || 'FAST PAYOUT';
               const odds = o.odds || '6/4';
-              const cta = getBonusLabel(o);
+              const cta = claimed ? 'Demo Bonus Claimed ✓' : getBonusLabel(o);
               const venue = o.venue || 'Romford';
               const terms = o.terms || 'Simulated only (not real): £20+ test deposit required.';
               const encoded = encodeURIComponent(JSON.stringify(o));
-              return `<article class="offer-creative ${isFeatured ? 'featured' : ''}" style="background:${CLIENT.escapeHtml(bg)};"><div class="offer-top"><span class="offer-badge">${CLIENT.escapeHtml(o.emoji || '⚡')} ${CLIENT.escapeHtml(badge)}${isFeatured ? ' • FROM HUB' : ''}</span><span class="offer-pill">${CLIENT.escapeHtml(odds)}</span></div><div class="offer-body" style="display:block;"><h3 class="offer-title">${CLIENT.escapeHtml(o.title)}</h3><div class="offer-meta" style="margin-top:6px;">${CLIENT.escapeHtml(venue)} • ${CLIENT.escapeHtml(o.time || 'Live')}</div></div><div class="offer-foot"><span class="offer-terms">${CLIENT.escapeHtml(terms)}</span><button type="button" class="btn btn-sm btn-gold" onclick="applyOfferToSlip(JSON.parse(decodeURIComponent('${encoded}')))">${CLIENT.escapeHtml(cta)} &rarr;</button></div></article>`;
+              return `<article class="offer-creative ${isFeatured ? 'featured' : ''}" style="background:${CLIENT.escapeHtml(bg)};"><div class="offer-top"><span class="offer-badge">${CLIENT.escapeHtml(o.emoji || '⚡')} ${CLIENT.escapeHtml(badge)}${isFeatured ? ' • FROM HUB' : ''}</span><span class="offer-pill">${CLIENT.escapeHtml(odds)}</span></div><div class="offer-body" style="display:block;"><h3 class="offer-title">${CLIENT.escapeHtml(o.title)}</h3><div class="offer-meta" style="margin-top:6px;">${CLIENT.escapeHtml(venue)} • ${CLIENT.escapeHtml(o.time || 'Live')}</div></div><div class="offer-foot"><span class="offer-terms">${CLIENT.escapeHtml(terms)}</span><button type="button" class="btn btn-sm btn-gold" ${bonusLocked ? 'disabled' : ''} onclick="applyOfferToSlip(JSON.parse(decodeURIComponent('${encoded}')))">${CLIENT.escapeHtml(cta)} &rarr;</button></div></article>`;
             }).join('')}
           </div>
         </section>`;
@@ -561,8 +567,9 @@
       const isRegistered = Boolean(reg && session?.email);
       const cashBal = Number(reg?.balance || 0);
       const claimed = Boolean(reg?.bonusClaimed);
+      const unlocked = hasAdded20(reg);
       const bonusLabel = getBonusLabel(handoffOffer);
-      const bonusDisabled = claimed || cashBal < 20;
+      const bonusDisabled = claimed || !unlocked;
       return `
         <div class="slip-row"><span>Venue</span><strong>${CLIENT.escapeHtml(trackVenue || handoffVenue)}</strong></div>
         <div class="slip-row"><span>Pick</span><strong>${CLIENT.escapeHtml(slip.marketLabel)}</strong></div>
@@ -579,8 +586,8 @@
         <div class="slip-row"><span>NGA Status</span><strong>${isExcluded ? 'Self-Excluded' : (reg ? CLIENT.escapeHtml(reg.ngaCustomerId) : 'Not registered')}</strong></div>
         ${!isExcluded && isRegistered ? `
           ${totalFunds < stake ? `<div style="font-size:0.74rem;color:#fde68a;margin-top:6px;">Cash + bonus is £${totalFunds.toFixed(2)} (needs £${stake.toFixed(2)}).</div>` : ''}
-          <button type="button" class="btn btn-gold" style="width:100%;margin-top:10px;box-shadow:0 0 0 2px rgba(245,184,0,0.45);" onclick="addTestFunds(20)">+ Add £20 Test Funds</button>
-          <button type="button" class="btn btn-gold" style="width:100%;margin-top:6px;" ${bonusDisabled ? 'disabled' : ''} onclick="claimDemoBonus(30, ${JSON.stringify(bonusLabel)})">${claimed ? 'Demo Bonus Claimed ✓' : `${CLIENT.escapeHtml(bonusLabel)} (£20+ Cash Req)`}</button>
+          <button type="button" class="btn btn-fund-yellow" style="width:100%;margin-top:10px;" onclick="addTestFunds(20)">+ Add £20 Test Funds</button>
+          <button type="button" class="btn btn-gold" style="width:100%;margin-top:6px;" ${bonusDisabled ? 'disabled' : ''} onclick="claimDemoBonus(30, ${JSON.stringify(bonusLabel)})">${claimed ? 'Demo Bonus Claimed ✓' : `${CLIENT.escapeHtml(bonusLabel)} (£20 Req)`}</button>
         ` : (!isExcluded ? `<button type="button" class="btn btn-red" style="width:100%;margin-top:10px;" onclick="openRegGate()">Register with NGA No.</button>` : '')}
       `;
     }
@@ -589,7 +596,7 @@
       return `
         <div class="overlay-slip-card" onclick="event.stopPropagation()">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
-            <span class="kicker">NGA Wager Slip</span>
+            <span class="kicker">NGA WAGER SLIP</span>
             <strong style="font-size:0.74rem;color:var(--gold);">${CLIENT.escapeHtml(handoffOffer.badge)}</strong>
           </div>
           <div style="font-size:0.78rem;font-weight:800;color:#fff;margin-bottom:6px;">${CLIENT.escapeHtml(handoffOffer.title)}</div>
@@ -606,10 +613,11 @@
       const selIdx = pickedIndex(field);
       const totalFunds = Number(reg?.balance || 0) + Number(reg?.bonusBalance || 0);
       const isExcluded = Boolean(exclusionLock || reg?.selfExcluded || session?.selfExcluded);
+      const showOverlaySlip = !isExcluded && !ready;
       document.getElementById('hdr-actions').innerHTML = `${reg ? `<span>${CLIENT.escapeHtml(reg.ngaCustomerId)}</span>` : `<button class="btn btn-gold" onclick="openRegGate()">Register with NGA No.</button>`}<span>Bal: <strong style="color:var(--gold);">£${Number(reg ? reg.balance || 0 : 0).toFixed(2)}</strong></span><span>Bonus: <strong style="color:#6ee7b7;">£${Number(reg ? reg.bonusBalance || 0 : 0).toFixed(2)}</strong></span><button class="btn btn-ghost" onclick="CLIENT.returnToNgaApp()">← NGA Hub</button>`;
       const gateOverlay = exclusionLock
         ? `<div class="gate-overlay"><div class="kicker" style="color:#fca5a5;">PigeonGate EXCLUSION LOCK</div><div>${CLIENT.escapeHtml(exclusionLock.message)}</div>${renderPigeonLockHtml(exclusionLock)}</div>`
-        : (!ready
+        : (showOverlaySlip
             ? `<div class="gate-overlay">${renderOverlaySlipHtml(reg, session, stake, totalFunds)}</div>`
             : '');
       let centerHtml = '';
@@ -625,7 +633,7 @@
       }
       document.getElementById('center-app').innerHTML = `${renderSlotBanner()}${centerHtml}<div class="panel"><div class="log">${logLines.map(CLIENT.escapeHtml).join('<br>')}</div>${receipt ? `<div class="receipt ${receipt.won ? 'ok' : 'bad'}">${CLIENT.escapeHtml(receipt.text)}</div>` : ''}</div>`;
       const slipBody = slipTab === 'betslip'
-        ? (!ready && !isExcluded
+        ? (showOverlaySlip
             ? `<p style="font-size:0.82rem;color:var(--muted);line-height:1.45;">Wager slip is active <strong>over the 3D stage</strong>. Confirm your slip &amp; add £20 test funds there to unlock Run Race.</p><div class="slip-terms-box"><strong>Terms &amp; Conditions (Not Real — Prototype Only):</strong> Simulated bonus requires £20+ test deposit; bonus credits are non-withdrawable.</div>`
             : `${renderSlipFieldsHtml(reg, session, stake, totalFunds)}<div class="slip-terms-box"><strong>Terms &amp; Conditions (Not Real — Prototype Only):</strong> Simulated bonus requires £20+ test deposit; bonus credits are non-withdrawable.</div>`)
         : (lastSettled ? `<div class="receipt ${lastSettled.won ? 'ok' : 'bad'}">${CLIENT.escapeHtml(lastSettled.text)}</div>` : `<p style="font-size:0.82rem;color:var(--muted);">No settled QuantStake slips yet.</p>`);
@@ -650,8 +658,9 @@
         const bal = sameId ? Number(existing.balance || 0) : 0;
         const bonus = sameId ? Number(existing.bonusBalance || 0) : 0;
         const bonusClaimed = sameId ? Boolean(existing.bonusClaimed) : false;
+        const added20 = sameId ? Boolean(existing.added20) : false;
         CLIENT.writeSession({ ...(CLIENT.readSession() || {}), email: v.email || email, ngaCustomerId: v.ngaCustomerId || id, selfExcluded: false });
-        writeReg({ ngaCustomerId: v.ngaCustomerId || id, email, balance: bal, bonusBalance: bonus, bonusClaimed, selfExcluded: false });
+        writeReg({ ngaCustomerId: v.ngaCustomerId || id, email, balance: bal, bonusBalance: bonus, bonusClaimed, added20, selfExcluded: false });
         showRegGate = false; stage3d = null; render();
       } catch (err) {
         if (/self-exclud|flagged/i.test(err.message)) exclusionLock = buildPigeonLock(id, email, err.message);
