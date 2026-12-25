@@ -411,23 +411,23 @@
       }, 950);
     }
     function renderSlotBanner() {
-      return `
-        <div class="slot-banner" aria-label="Live slot reel ticker">
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-            <span class="slot-banner-label">Demo Reel Strip</span>
-            <div class="slot-reels">
-              ${SLOT_REELS.map(syms => `
-                <div class="slot-reel ${isSlotSpinning ? 'fast' : ''}">
-                  <div class="slot-strip">${syms.map(s => `<span class="slot-sym">${s}</span>`).join('')}</div>
-                </div>
-              `).join('')}
+  return `
+    <div class="slot-banner" aria-label="Live slot reel ticker">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span class="slot-banner-label">Demo Reel Strip</span>
+        <div class="slot-reels">
+          ${SLOT_REELS.map(syms => `
+            <div class="slot-reel">
+              <div class="slot-strip">${syms.map(s => `<span class="slot-sym">${s}</span>`).join('')}</div>
             </div>
-            <span style="font-size:0.78rem;color:var(--muted);">${isSlotSpinning ? 'Spinning demo reels…' : `${CLIENT.escapeHtml(handoffOffer.badge)} • ${CLIENT.escapeHtml(trackVenue)}`}</span>
-          </div>
-          <button type="button" class="btn btn-sm btn-ghost" onclick="spinSlotBanner()">${isSlotSpinning ? 'Spinning…' : 'Spin Reels'}</button>
+          `).join('')}
         </div>
-      `;
-    }
+        <span style="font-size:0.78rem;color:var(--muted);">${CLIENT.escapeHtml(handoffOffer.badge)} • ${CLIENT.escapeHtml(trackVenue)}</span>
+      </div>
+      <a class="btn btn-sm btn-ghost" href="https://nationalgamblingapp.com/red-1" target="_blank" rel="noopener noreferrer">Open Red-1 &rarr;</a>
+    </div>
+  `;
+}
     function setStake(v) { slip.stake = Math.max(1, Math.min(1000, Number(v) || 1)); render(); }
     function pickMarket(label, oddsLabel, dec, cat = activeTab) {
       slip.catKey = cat; slip.catLabel = document.querySelector(`.cat-btn[data-tab="${cat}"] span`).textContent;
