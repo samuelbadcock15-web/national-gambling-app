@@ -143,7 +143,7 @@
     <div class="topbar-inner">
       <div class="brand">PENUMBRA BET</div>
       <nav class="nav-links" id="nav-links">
-        <button type="button" class="nav-link" onclick="goSiteHome()">Home</button>
+        <button type="button" class="nav-link" onclick="CLIENT.returnToNgaApp()">Home</button>
         <button class="nav-link" data-tab="track" onclick="setTab('track')">Track Bets</button>
         <button class="nav-link" data-tab="sports" onclick="setTab('sports')">Sports Bets</button>
         <button class="nav-link" data-tab="casino" onclick="setTab('casino')">Casino Games</button>
@@ -526,34 +526,6 @@
     }
 
     function setTab(t) {
-      function goSiteHome() {
-      activeTab = 'track';
-      activeSim = 'horse';
-      trackVenue = 'Ascot';
-      cameraOverride = 'auto';
-      sportsCam = 'broadcast';
-      esportCam = 'arena';
-      Object.assign(slip, {
-        catKey: 'track',
-        catLabel: 'Track Bets',
-        venue: 'Ascot',
-        time: 'Next Off (2 min)',
-        marketLabel: 'No.1 Favourite',
-        oddsLabel: '4/6',
-        decimalOdds: 1.67,
-        stake: 5
-      });
-      latestTicker = 'Penumbra Bet home — Ascot (Next Off).';
-      receipt = null;
-      stage3d = null;
-      sportsStage = null;
-      esportStage = null;
-      if (window.history && window.history.replaceState) {
-        window.history.replaceState({}, document.title, window.location.pathname);
-      }
-      render();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
       activeTab = t;
       receipt = null;
       stage3d = null;
