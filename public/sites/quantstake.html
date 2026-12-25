@@ -30,6 +30,19 @@
     .cat-btn { width: 100%; text-align: left; background: transparent; border: none; color: #e5e5e5; padding: 9px 10px; border-radius: 4px; font-size: 0.83rem; font-weight: 700; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
     .cat-btn:hover, .cat-btn.active { background: var(--surface-2); color: var(--gold); border-left: 3px solid var(--red); }
     .center-col { padding: 12px 14px 36px; display: flex; flex-direction: column; gap: 12px; }
+    .slot-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: linear-gradient(90deg, #1b1418 0%, #2a141d 55%, #1d1a12 100%); border: 1px solid rgba(245, 184, 0, 0.35); border-left: 4px solid var(--gold); border-radius: 6px; padding: 8px 12px; overflow: hidden; }
+    .slot-banner-label { font-size: 0.7rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); }
+    .slot-reels { display: flex; gap: 6px; align-items: center; }
+    .slot-reel { width: 34px; height: 34px; border-radius: 5px; background: #0f0f0f; border: 1px solid rgba(245, 184, 0, 0.45); overflow: hidden; position: relative; }
+    .slot-strip { display: flex; flex-direction: column; align-items: center; animation: slotSpin 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+    .slot-reel:nth-child(2) .slot-strip { animation-duration: 2.9s; animation-direction: reverse; }
+    .slot-reel:nth-child(3) .slot-strip { animation-duration: 3.4s; }
+    .slot-reel.fast .slot-strip { animation-duration: 0.36s; }
+    .slot-sym { height: 34px; width: 34px; display: flex; align-items: center; justify-content: center; font-size: 1.05rem; line-height: 1; }
+    @keyframes slotSpin {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(-136px); }
+    }
     .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 14px; }
     .kicker { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); }
     .offers-banner-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 10px; }
@@ -94,7 +107,6 @@
       <div class="brand-wrap">
         <div class="brand">QUANTSTAKE 3D</div>
         <nav class="top-tabs" aria-label="Primary NGA tabs">
-          <button type="button" class="top-tab" onclick="goSiteHome()">Home</button>
           <button class="top-tab" data-tab="track" onclick="setTab('track')">Track Bets</button>
           <button class="top-tab" data-tab="sports" onclick="setTab('sports')">Sports Bets</button>
           <button class="top-tab" data-tab="casino" onclick="setTab('casino')">Casino Games</button>
@@ -111,7 +123,6 @@
   <div class="shell">
     <aside class="left-rail" aria-label="NGA Categories">
       <div class="rail-title">NGA Markets</div>
-      <button type="button" class="cat-btn" onclick="goSiteHome()"><span>Home</span><span>›</span></button>
       <button class="cat-btn" data-tab="track" onclick="setTab('track')"><span>Track Bets</span><span>›</span></button>
       <button class="cat-btn" data-tab="sports" onclick="setTab('sports')"><span>Sports Bets</span><span>›</span></button>
       <button class="cat-btn" data-tab="casino" onclick="setTab('casino')"><span>Casino Games</span><span>›</span></button>
@@ -187,8 +198,14 @@
     let activeSim = (params.get('subcat') === 'greyhound' || DOG_VENUES.includes(handoffVenue)) ? 'greyhound' : 'horse';
     let trackVenue = VENUE_PRESETS[activeSim][handoffVenue] ? handoffVenue : (activeSim === 'greyhound' ? DOG_VENUES[0] : HORSE_VENUES[0]);
     let feedOffers = [], offersLoading = false, lastLoggedOfferKey = '';
-    let slipTab = 'betslip', showRegGate = false, regError = '', exclusionLock = null, receipt = null, lastSettled = null, isRacing = false, stage3d = null;
+    let slipTab = 'betslip', showRegGate = false, regError = '', exclusionLock = null, receipt = null, lastSettled = null, isRacing = false, isSlotSpinning = false, stage3d = null;
     let logLines = [`Handoff loaded: ${handoffVenue} (${handoffTime}). Register & add test funds to bet.`];
+
+    const SLOT_REELS = [
+      ['7', '🐕', '🐎', '⚡', '7'],
+      ['🐕', '⚡', '7', '🐎', '🐕'],
+      ['⚡', '7', '🐎', '🐕', '⚡']
+    ];
 
     const HORSE_FIELD = [
       { no: 1, name: 'Alderney King', odds: '4/6', dec: 1.67, silk: '#f5b800', coat: 0x4b2e1e },
@@ -383,27 +400,33 @@
     }
 
     function setTab(t) { activeTab = t; receipt = null; stage3d = null; render(); if (t === 'offers' && !feedOffers.length) loadOperatorOffers(); }
-    function goSiteHome() {
-      activeTab = 'track';
-      activeSim = 'greyhound';
-      trackVenue = 'Romford';
-      slipTab = 'betslip';
-      Object.assign(slip, {
-        catKey: 'track',
-        catLabel: 'Track Bets',
-        venue: 'Romford',
-        time: 'Next Off (2 min)',
-        marketLabel: 'Trap 1 (Rails)',
-        oddsLabel: '6/4',
-        decimalOdds: 2.5,
-        stake: 5
-      });
-      receipt = null;
-      stage3d = null;
-      if (window.history && window.history.replaceState) {
-        window.history.replaceState({}, document.title, window.location.pathname);
-      }
+    function spinSlotBanner() {
+      if (isSlotSpinning) return;
+      isSlotSpinning = true;
       render();
+      setTimeout(() => {
+        isSlotSpinning = false;
+        logLines.push(`Slot reel pulse: ${handoffOffer.badge} ready at ${trackVenue}.`);
+        render();
+      }, 950);
+    }
+    function renderSlotBanner() {
+      return `
+        <div class="slot-banner" aria-label="Live slot reel ticker">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span class="slot-banner-label">Demo Reel Strip</span>
+            <div class="slot-reels">
+              ${SLOT_REELS.map(syms => `
+                <div class="slot-reel ${isSlotSpinning ? 'fast' : ''}">
+                  <div class="slot-strip">${syms.map(s => `<span class="slot-sym">${s}</span>`).join('')}</div>
+                </div>
+              `).join('')}
+            </div>
+            <span style="font-size:0.78rem;color:var(--muted);">${isSlotSpinning ? 'Spinning demo reels…' : `${CLIENT.escapeHtml(handoffOffer.badge)} • ${CLIENT.escapeHtml(trackVenue)}`}</span>
+          </div>
+          <button type="button" class="btn btn-sm btn-ghost" onclick="spinSlotBanner()">${isSlotSpinning ? 'Spinning…' : 'Spin Reels'}</button>
+        </div>
+      `;
     }
     function setStake(v) { slip.stake = Math.max(1, Math.min(1000, Number(v) || 1)); render(); }
     function pickMarket(label, oddsLabel, dec, cat = activeTab) {
@@ -517,7 +540,7 @@
         const list = activeTab === 'sports' ? SPORTS_MARKETS : (activeTab === 'esport' ? ESPORT_MARKETS : (TAB_MARKETS[activeTab] || []));
         centerHtml = `<section class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><div><div class="kicker">QuantStake 3D ${activeTab.toUpperCase()}</div><h2>${CLIENT.escapeHtml(document.querySelector(`.cat-btn[data-tab="${activeTab}"] span`).textContent)}</h2></div><button id="run-btn" class="btn btn-sm btn-red" ${ready && !isRacing ? '' : 'disabled'} onclick="run3D()">Watch &amp; Settle</button></div>${(activeTab === 'sports' || activeTab === 'esport') ? `<div class="tv-stage"><div class="tv-hud"><div class="hud-chip">FEED: <strong>${activeTab.toUpperCase()}</strong></div><div class="hud-chip">${CLIENT.escapeHtml(slip.marketLabel)}</div></div><div class="tv-mount" id="stage-mount"></div><div class="tv-ticker">${CLIENT.escapeHtml(logLines[logLines.length - 1] || 'Live 3D arena')}</div>${gateOverlay}</div>` : ''}<div class="market-list">${list.map(([m, o, d]) => `<div class="market-item"><strong>${CLIENT.escapeHtml(m)}</strong><button class="btn btn-sm ${slip.marketLabel === m ? 'btn-gold' : 'btn-ghost'}" onclick='pickMarket(${JSON.stringify(m)},${JSON.stringify(o)},${d})'>${o}</button></div>`).join('')}</div></section>`;
       }
-      document.getElementById('center-app').innerHTML = `${centerHtml}<div class="panel"><div class="log">${logLines.map(CLIENT.escapeHtml).join('<br>')}</div>${receipt ? `<div class="receipt ${receipt.won ? 'ok' : 'bad'}">${CLIENT.escapeHtml(receipt.text)}</div>` : ''}</div>`;
+      document.getElementById('center-app').innerHTML = `${renderSlotBanner()}${centerHtml}<div class="panel"><div class="log">${logLines.map(CLIENT.escapeHtml).join('<br>')}</div>${receipt ? `<div class="receipt ${receipt.won ? 'ok' : 'bad'}">${CLIENT.escapeHtml(receipt.text)}</div>` : ''}</div>`;
       const slipBody = slipTab === 'betslip'
         ? `<div class="slip-row"><span>Venue</span><strong>${CLIENT.escapeHtml(handoffVenue)}</strong></div><div class="slip-row"><span>Pick</span><strong>${CLIENT.escapeHtml(slip.marketLabel)}</strong></div><div class="slip-row"><span>Odds</span><strong>${CLIENT.escapeHtml(slip.oddsLabel)}</strong></div><div style="padding:8px 0;border-bottom:1px solid var(--line);"><label style="font-size:0.76rem;color:var(--muted);">Stake (£)</label><input class="input" style="margin:4px 0 0;" type="number" min="1" max="1000" value="${stake}" onchange="setStake(this.value)" /><div class="stake-chips">${[2, 5, 10, 20].map(a => `<button type="button" class="btn btn-sm ${stake === a ? 'btn-gold' : 'btn-ghost'}" onclick="setStake(${a})">£${a}</button>`).join('')}</div></div><div class="slip-row"><span>Est. Return</span><strong style="color:var(--gold);">£${(stake * Math.max(1.01, slip.decimalOdds)).toFixed(2)}</strong></div><div class="slip-row"><span>Cash Balance</span><strong>£${Number(reg ? reg.balance || 0 : 0).toFixed(2)}</strong></div><div class="slip-row"><span>Bonus Funds (Demo)</span><strong style="color:#6ee7b7;">£${Number(reg ? reg.bonusBalance || 0 : 0).toFixed(2)}</strong></div><div class="slip-row"><span>NGA Status</span><strong>${exclusionLock ? 'Self-Excluded' : (reg ? CLIENT.escapeHtml(reg.ngaCustomerId) : 'Not registered')}</strong></div>${reg && !exclusionLock ? `<button class="btn btn-ghost" style="width:100%;margin-top:10px;" onclick="addTestFunds(20)">+ Add £20 Test Funds</button><button class="btn btn-gold" style="width:100%;margin-top:6px;" onclick="claimDemoBonus(30)">Claim £30 Demo Bonus (£10+ Req)</button>` : (!exclusionLock ? `<button class="btn btn-red" style="width:100%;margin-top:10px;" onclick="openRegGate()">Register with NGA No.</button>` : '')}<div class="slip-terms-box"><strong>Terms &amp; Conditions (Not Real — Prototype Only):</strong> Simulated £30 bonus requires £10+ test deposit &amp; £10 qualifying demo bet. Bonus credits are consumed first on test stakes and are non-withdrawable.</div>`
         : (lastSettled ? `<div class="receipt ${lastSettled.won ? 'ok' : 'bad'}">${CLIENT.escapeHtml(lastSettled.text)}</div>` : `<p style="font-size:0.82rem;color:var(--muted);">No settled QuantStake slips yet.</p>`);
