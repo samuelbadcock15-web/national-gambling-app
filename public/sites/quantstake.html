@@ -94,7 +94,7 @@
       <div class="brand-wrap">
         <div class="brand">QUANTSTAKE 3D</div>
         <nav class="top-tabs" aria-label="Primary NGA tabs">
-          <button type="button" class="top-tab" onclick="CLIENT.returnToNgaApp()">Home</button>
+          <button type="button" class="top-tab" onclick="goSiteHome()">Home</button>
           <button class="top-tab" data-tab="track" onclick="setTab('track')">Track Bets</button>
           <button class="top-tab" data-tab="sports" onclick="setTab('sports')">Sports Bets</button>
           <button class="top-tab" data-tab="casino" onclick="setTab('casino')">Casino Games</button>
@@ -111,7 +111,7 @@
   <div class="shell">
     <aside class="left-rail" aria-label="NGA Categories">
       <div class="rail-title">NGA Markets</div>
-      <button type="button" class="cat-btn" onclick="CLIENT.returnToNgaApp()"><span>Home</span><span>›</span></button>
+      <button type="button" class="cat-btn" onclick="goSiteHome()"><span>Home</span><span>›</span></button>
       <button class="cat-btn" data-tab="track" onclick="setTab('track')"><span>Track Bets</span><span>›</span></button>
       <button class="cat-btn" data-tab="sports" onclick="setTab('sports')"><span>Sports Bets</span><span>›</span></button>
       <button class="cat-btn" data-tab="casino" onclick="setTab('casino')"><span>Casino Games</span><span>›</span></button>
@@ -383,6 +383,28 @@
     }
 
     function setTab(t) { activeTab = t; receipt = null; stage3d = null; render(); if (t === 'offers' && !feedOffers.length) loadOperatorOffers(); }
+    function goSiteHome() {
+      activeTab = 'track';
+      activeSim = 'greyhound';
+      trackVenue = 'Romford';
+      slipTab = 'betslip';
+      Object.assign(slip, {
+        catKey: 'track',
+        catLabel: 'Track Bets',
+        venue: 'Romford',
+        time: 'Next Off (2 min)',
+        marketLabel: 'Trap 1 (Rails)',
+        oddsLabel: '6/4',
+        decimalOdds: 2.5,
+        stake: 5
+      });
+      receipt = null;
+      stage3d = null;
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+      render();
+    }
     function setStake(v) { slip.stake = Math.max(1, Math.min(1000, Number(v) || 1)); render(); }
     function pickMarket(label, oddsLabel, dec, cat = activeTab) {
       slip.catKey = cat; slip.catLabel = document.querySelector(`.cat-btn[data-tab="${cat}"] span`).textContent;
