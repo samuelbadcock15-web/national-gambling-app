@@ -469,6 +469,7 @@
   let editingAdId = null;
   let cachedFeed = [];
   let lastDeals = [];
+  let lastMatchedOfferIds = [];
   let pendingBanner = '';
   let pendingAvatar = '';
 
@@ -503,33 +504,29 @@
     const venueLow = String(venue || '').trim().toLowerCase();
     const marketLow = String(marketLabel || '').trim().toLowerCase();
 
-    const pool = getActiveOffersPool().filter(o => String(o.provider || '').toLowerCase() === opLow);
-    const exactMatch = pool.find(o => {
+    function matchesOffer(o) {
       const oCat = String(o.cat || '').toLowerCase();
       const oSub = String(o.subcat || '').toLowerCase();
       const oVenue = String(o.venue || '').toLowerCase();
       const oMarket = String(o.market || '').toLowerCase();
       const catMatch = !oCat || oCat === catLow;
       const subMatch = !oSub || !subLow || oSub === subLow;
-      const venueMatch = oVenue && venueLow && (venueLow.includes(oVenue) || oVenue.includes(venueLow));
-      const marketMatch = oMarket && marketLow && (marketLow.includes(oMarket) || oMarket.includes(marketLow));
-      return catMatch && subMatch && (venueMatch || marketMatch);
-    });
+      if (!catMatch || !subMatch) return false;
+
+      const venueMatch = Boolean(oVenue && venueLow && (venueLow.includes(oVenue) || oVenue.includes(venueLow)));
+      const marketMatch = Boolean(oMarket && marketLow && (marketLow.includes(oMarket) || oMarket.includes(marketLow)));
+
+      if (oVenue && venueLow) return venueMatch;
+      return marketMatch;
+    }
+
+    const pool = getActiveOffersPool().filter(o => String(o.provider || '').toLowerCase() === opLow);
+    const exactMatch = pool.find(matchesOffer);
     if (exactMatch) return exactMatch;
 
     const brandOffer = getOperatorBrand(operator)?.offer;
-    if (brandOffer) {
-      const bCat = String(brandOffer.cat || '').toLowerCase();
-      const bSub = String(brandOffer.subcat || '').toLowerCase();
-      const bVenue = String(brandOffer.venue || '').toLowerCase();
-      const bMarket = String(brandOffer.market || '').toLowerCase();
-      const catMatch = !bCat || bCat === catLow;
-      const subMatch = !bSub || !subLow || bSub === subLow;
-      const venueMatch = bVenue && venueLow && (venueLow.includes(bVenue) || bVenue.includes(venueLow));
-      const marketMatch = bMarket && marketLow && (marketLow.includes(bMarket) || bMarket.includes(marketLow));
-      if (catMatch && subMatch && (venueMatch || marketMatch)) {
-        return { ...brandOffer, provider: operator, title: `${brandOffer.badge}: ${brandOffer.market}` };
-      }
+    if (brandOffer && matchesOffer(brandOffer)) {
+      return { ...brandOffer, provider: operator, title: `${brandOffer.badge}: ${brandOffer.market}` };
     }
     return null;
   }
@@ -749,6 +746,7 @@
     lastMatchSignals = [];
     cachedFeed = [];
     lastDeals = [];
+    lastMatchedOfferIds = [];
     resetProviderVerification();
     if (window.history && window.history.replaceState) {
       window.history.replaceState({}, document.title, window.location.pathname);
@@ -2254,9 +2252,17 @@
       const q = currentUser.ngaCustomerId ? `?ngaCustomerId=${encodeURIComponent(currentUser.ngaCustomerId)}` : '';
       const { feed, selfExcluded } = await api('/api/feed' + q);
       cachedFeed = feed;
+      if (lastMatchedOfferIds.length) {
+        const rank = new Map(lastMatchedOfferIds.map((id, idx) => [id, idx]));
+        cachedFeed = [...cachedFeed].sort((a, b) => {
+          const ra = rank.has(a.id) ? rank.get(a.id) : Number.POSITIVE_INFINITY;
+          const rb = rank.has(b.id) ? rank.get(b.id) : Number.POSITIVE_INFINITY;
+          return ra - rb;
+        });
+      }
       contentHtml = selfExcluded
         ? `<div class="card"><div class="msg-error"><strong>Self-Exclusion Active:</strong> All provider adverts are hidden across the NGA network for <code>${escapeHtml(currentUser.ngaCustomerId)}</code>.</div></div>`
-        : renderFeedCards(feed, false);
+        : renderFeedCards(cachedFeed, false);
     }
     if (tab === 'account') {
       const { bets } = await api('/api/bets/' + encodeURIComponent(currentUser.email));
@@ -2437,6 +2443,9 @@
     const catLabel = hasSub ? `${cat.label} — ${activeSpec.label}` : cat.label;
     const excluded = Boolean(currentUser && currentUser.selfExcluded);
     const offerMatches = lastDeals.filter(d => d.matchedOffer);
+    lastMatchedOfferIds = offerMatches
+      .map(d => d.matchedOffer && d.matchedOffer.id)
+      .filter(Boolean);
 
     const spotlightHtml = offerMatches.length
       ? `
