@@ -25,7 +25,7 @@
       inset: -10%;
       pointer-events: none;
       background: radial-gradient(circle at 50% 50%, rgba(239, 68, 68, 0.24), transparent 52%);
-      animation: orconSweep 2.2s ease-in-out infinite;
+      animation: pigeonSweep 2.2s ease-in-out infinite;
     }
 
     .pigeon-row {
@@ -77,7 +77,7 @@
       0%, 70%, 100% { transform: scaleY(1); }
       76%, 88% { transform: scaleY(0.1); }
     }
-    @keyframes orconSweep {
+    @keyframes pigeonSweep {
       0%, 100% { transform: translateX(-22%); }
       50% { transform: translateX(22%); }
     }
@@ -372,7 +372,7 @@
     const bobSpeed = matchCount >= 3 ? '0.45s' : matchCount === 2 ? '0.7s' : '1.2s';
     const winkSpeed = matchCount >= 3 ? '1.1s' : matchCount === 2 ? '1.7s' : '2.8s';
     const toneLabel = matchCount >= 3
-      ? 'FULL ORCON LOCK (3/3)'
+      ? 'FULL PIGEONGATE LOCK (3/3)'
       : matchCount === 2
         ? 'MAJORITY LOCK (2/3)'
         : `${matchCount}/3 DRIFT / SCAN`;
@@ -530,7 +530,7 @@
             <button class="modal-close" type="button" onclick="closeModal()">&times;</button>
           </div>
           <p style="font-size:0.9rem; color:var(--text-secondary); margin-bottom:16px;">
-            This clears all registered test accounts, NGA numbers, per-site operator registrations &amp; balances, bets, clicks, adverts, self-exclusion logs, ORCON brain seeds, local storage, and cookies.
+            This clears all registered test accounts, NGA numbers, per-site operator registrations &amp; balances, bets, clicks, adverts, self-exclusion logs, PigeonGate brain seeds, local storage, and cookies.
           </p>
           <div style="display:flex; justify-content:flex-end; gap:8px;">
             <button type="button" class="btn btn-secondary btn-sm" onclick="closeModal()">Cancel</button>
@@ -896,7 +896,7 @@
       if (regMatch) {
         const consensus = runLocalPigeonConsensus(data, { email, ngaCustomerId: regMatch.ngaCustomerId, avatarHash });
         const matchedAvatar = findMatchedAvatarInAccounts(data, regMatch);
-        appendLocalAuditLog(data, { action: 'REGISTER_BLOCKED', email, ngaCustomerId: regMatch.ngaCustomerId, avatarHash, matched: true, detail: `Uh oh — ORCON ${consensus.majorityVerdict} (${(consensus.signals || []).join(', ') || 'match'} vs ${regMatch.ngaCustomerId}); brain seeds: ${consensus.seeds}.` });
+        appendLocalAuditLog(data, { action: 'REGISTER_BLOCKED', email, ngaCustomerId: regMatch.ngaCustomerId, avatarHash, matched: true, detail: `Uh oh — PigeonGate ${consensus.majorityVerdict} (${(consensus.signals || []).join(', ') || 'match'} vs ${regMatch.ngaCustomerId}); brain seeds: ${consensus.seeds}.` });
         saveLocalData(data);
         const err = new Error(`Uh oh — flagged by NGA Central Routing Hub (${regMatch.ngaCustomerId}). Re-registration is blocked.`);
         err.consensus = consensus;
@@ -989,7 +989,7 @@
       const regMatch = findLocalExclusionMatch(data, { email: user.email, ngaCustomerId: user.ngaCustomerId, avatarHash: hash });
       if (user.selfExcluded || regMatch) {
         const consensus = runLocalPigeonConsensus(data, { email: user.email, ngaCustomerId: user.ngaCustomerId, avatarHash: hash });
-        appendLocalAuditLog(data, { action: 'LOGIN_FLAGGED', email: user.email, ngaCustomerId: user.ngaCustomerId, avatarHash: hash, matched: true, detail: `Uh oh — ORCON ${consensus.majorityVerdict} on sign-in; brain seeds: ${consensus.seeds}.` });
+        appendLocalAuditLog(data, { action: 'LOGIN_FLAGGED', email: user.email, ngaCustomerId: user.ngaCustomerId, avatarHash: hash, matched: true, detail: `Uh oh — PigeonGate ${consensus.majorityVerdict} on sign-in; brain seeds: ${consensus.seeds}.` });
         saveLocalData(data);
         const err = new Error(`Uh oh — account flagged on NGA Self-Exclusion Register (${user.ngaCustomerId || 'ACTIVE'}). Access is locked.`);
         err.consensus = consensus;
@@ -1147,7 +1147,7 @@
               <div class="verify-node" id="ex-node-reg">Routing Hub (${Number(regData.count || 0)})</div>
             </div>
             <div class="verify-status" id="ex-status">
-              ${Number(regData.count || 0)} active self-excluded record(s) &bull; Project Pigeon Brain: <strong>${brainSeeds} seed(s)</strong>.
+              ${Number(regData.count || 0)} active self-excluded record(s) &bull; PigeonGate Brain: <strong>${brainSeeds} seed(s)</strong>.
             </div>
             <div class="scan-steps" id="ex-steps">
               <div class="scan-step" id="ex-s1">1. Read customer email, NGA-XXXXXX ID &amp; uploaded photo hash</div>
@@ -1168,7 +1168,7 @@
               <button type="button" id="ex-run-btn" class="btn btn-danger btn-sm" onclick="runExclusionScan(true)">${currentUser.selfExcluded ? 'Re-Verify Hub Lock' : 'Confirm Self-Exclude &amp; Route'}</button>
               ${currentUser.selfExcluded ? `<button type="button" class="btn btn-secondary btn-sm" onclick="runExclusionScan(false)">Lift Demo Lock</button>` : ''}
             </div>
-          ` : `<p style="font-size:0.84rem;color:var(--text-secondary);margin-bottom:12px;">Sign in as a customer to populate your details and self-exclude; the live count, ORCON brain seeds, and log are visible to everyone.</p>`}
+          ` : `<p style="font-size:0.84rem;color:var(--text-secondary);margin-bottom:12px;">Sign in as a customer to populate your details and self-exclude; the live count, PigeonGate brain seeds, and log are visible to everyone.</p>`}
           <h3 style="font-size:0.94rem;font-weight:800;margin-bottom:6px;">Public Server Registry Log</h3>
           <div class="saved-account-row" style="display:block;max-height:220px;overflow-y:auto;">
             ${(regData.log || []).length ? regData.log.map(l => `<div style="padding:5px 0;border-bottom:1px solid var(--border);"><strong>${escapeHtml(l.action)}</strong> ${l.ngaCustomerId ? `<code>${escapeHtml(l.ngaCustomerId)}</code>` : ''} ${l.avatarHash ? `<code>${escapeHtml(l.avatarHash)}</code>` : ''} — ${escapeHtml(l.detail)}</div>`).join('') : '<span style="color:var(--text-muted);">No exclusion checks logged yet.</span>'}
