@@ -331,7 +331,8 @@
           balance: Number(raw.balance || 0),
           bonusBalance: Number(raw.bonusBalance || 0),
           bonusClaimed: Boolean(raw.bonusClaimed),
-          added20: Boolean(raw.added20)
+          added20: Boolean(raw.added20),
+          selfExcluded: Boolean(raw.selfExcluded)
         };
       } catch { return null; }
     }
@@ -344,7 +345,8 @@
           balance: bal,
           bonusBalance: Math.max(0, Math.round(Number(v?.bonusBalance || 0) * 100) / 100),
           bonusClaimed: Boolean(v?.bonusClaimed ?? existing?.bonusClaimed),
-          added20: Boolean(v?.added20 ?? existing?.added20) || bal >= 20
+          added20: Boolean(v?.added20 ?? existing?.added20) || bal >= 20,
+          selfExcluded: Boolean(v?.selfExcluded)
         }));
       } catch {}
     }
@@ -523,7 +525,7 @@
     function closeRegGate() { showRegGate = false; renderRegModal(); }
 
     function canRace(reg, session) {
-      if (exclusionLock || !slipConfirmed) return false;
+      if (exclusionLock || reg?.selfExcluded || !slipConfirmed) return false;
       const stake = Math.max(1, Number(slip.stake) || 5);
       const totalFunds = Number(reg?.balance || 0) + Number(reg?.bonusBalance || 0);
       return Boolean(reg && session?.email && totalFunds >= stake);
@@ -805,7 +807,7 @@
         ${!isExcluded && isRegistered ? `
           ${totalFunds < stake ? `<div style="font-size:0.74rem;color:#fde68a;margin-top:6px;">Penumbra cash + bonus is £${totalFunds.toFixed(2)} (needs £${stake.toFixed(2)}).</div>` : ''}
           <button type="button" class="btn btn-fund-yellow" style="width:100%;margin-top:10px;" onclick="addTestFunds(20)">+ Add £20 Test Funds</button>
-          <button type="button" class="btn btn-accent" style="width:100%;margin-top:8px;" ${claimed || !unlocked ? 'disabled' : ''} onclick="claimDemoBonus(30, ${JSON.stringify(bonusLabel)})">${claimed ? 'Demo Bonus Claimed ✓' : `${CLIENT.escapeHtml(bonusLabel)} (£20 Req)`}</button>
+          <button type="button" class="btn btn-accent" style="width:100%;margin-top:8px;" ${claimed || !unlocked ? 'disabled' : ''} onclick="claimDemoBonus(30)">${claimed ? 'Demo Bonus Claimed ✓' : `${CLIENT.escapeHtml(bonusLabel)} (£20 Req)`}</button>
         ` : (!isExcluded ? `<button type="button" class="btn btn-accent" style="width:100%;margin-top:10px;" onclick="openRegGate()">Register with NGA No.</button>` : '')}
       `;
     }
@@ -836,7 +838,7 @@
       const estReturn = (stake * Math.max(1.01, slip.decimalOdds)).toFixed(2);
       const activeTabLabel = document.querySelector(`.nav-link[data-tab="${activeTab}"]`).textContent;
       const totalFunds = Number(reg?.balance || 0) + Number(reg?.bonusBalance || 0);
-      const isExcluded = Boolean(exclusionLock || reg?.selfExcluded || session?.selfExcluded);
+      const isExcluded = Boolean(exclusionLock || reg?.selfExcluded);
       const isRegistered = Boolean(reg && session?.email);
       const showOverlaySlip = !isExcluded && !readyToRace;
 
@@ -949,7 +951,7 @@
         }
         const existing = readReg();
         const sameId = existing && existing.ngaCustomerId === (v.ngaCustomerId || ngaCustomerId);
-        CLIENT.writeSession({ ...(CLIENT.readSession() || {}), email: v.email || email, ngaCustomerId: v.ngaCustomerId || ngaCustomerId });
+        CLIENT.writeSession({ ...(CLIENT.readSession() || {}), email: v.email || email, ngaCustomerId: v.ngaCustomerId || ngaCustomerId, selfExcluded: false });
         writeReg({
           ngaCustomerId: v.ngaCustomerId || ngaCustomerId,
           email,
@@ -957,6 +959,7 @@
           bonusBalance: sameId ? Number(existing.bonusBalance || 0) : 0,
           bonusClaimed: sameId ? Boolean(existing.bonusClaimed) : false,
           added20: sameId ? Boolean(existing.added20) : false,
+          selfExcluded: false,
           registeredAt: new Date().toISOString()
         });
         showRegGate = false; stage3d = null; sportsStage = null; esportStage = null; render();
