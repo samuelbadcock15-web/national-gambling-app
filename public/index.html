@@ -153,6 +153,57 @@
     .role-pill--pending { background: var(--amber-bg); color: #92400e; border: 1px solid var(--amber-border); }
     .role-pill--excluded { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger-border); }
 
+    .offer-spotlight {
+      margin: 10px 0 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: linear-gradient(95deg, #0f2942 0%, #1d3557 60%, #92400e 100%);
+      color: #ffffff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      border: 1px solid #f5b800;
+      box-shadow: 0 8px 20px rgba(15, 41, 66, 0.16);
+    }
+    .offer-spotlight-tag {
+      background: #f5b800;
+      color: #071324;
+      font-size: 0.7rem;
+      font-weight: 900;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .deal-row--offer {
+      background: linear-gradient(90deg, rgba(245, 184, 0, 0.16) 0%, rgba(11, 94, 215, 0.08) 100%);
+      box-shadow: inset 4px 0 0 #f5b800;
+    }
+    .offer-match-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-left: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: #0f2942;
+      color: #fde047;
+      border: 1px solid #f5b800;
+    }
+    .offer-match-sub {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      margin-top: 3px;
+      font-weight: 600;
+    }
+
     .nga-id-row { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; background: #eff6ff; border: 1px solid #bfdbfe; color: var(--navy); padding: 6px 12px; border-radius: 8px; font-size: 0.84rem; margin-bottom: 10px; }
     .nga-id-code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-weight: 800; letter-spacing: 0.04em; color: var(--blue); }
 
@@ -428,6 +479,49 @@
   function setHeader(html) { headerActions.innerHTML = html; }
   function escapeHtml(str) { return String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
   function escapeJsAttr(str) { return escapeHtml(String(str ?? '')).replace(/\\/g, '\\\\'); }
+
+  function getActiveOffersPool() {
+    if (Array.isArray(cachedFeed) && cachedFeed.length) return cachedFeed;
+    return defaultLocalData().feed;
+  }
+
+  function findOfferForDeal(operator, { catKey, subcatKey, venue, marketLabel }) {
+    const opLow = String(operator || '').trim().toLowerCase();
+    const catLow = String(catKey || '').trim().toLowerCase();
+    const subLow = String(subcatKey || '').trim().toLowerCase();
+    const venueLow = String(venue || '').trim().toLowerCase();
+    const marketLow = String(marketLabel || '').trim().toLowerCase();
+
+    const pool = getActiveOffersPool().filter(o => String(o.provider || '').toLowerCase() === opLow);
+    const exactMatch = pool.find(o => {
+      const oCat = String(o.cat || '').toLowerCase();
+      const oSub = String(o.subcat || '').toLowerCase();
+      const oVenue = String(o.venue || '').toLowerCase();
+      const oMarket = String(o.market || '').toLowerCase();
+      const catMatch = !oCat || oCat === catLow;
+      const subMatch = !oSub || !subLow || oSub === subLow;
+      const venueMatch = oVenue && venueLow && (venueLow.includes(oVenue) || oVenue.includes(venueLow));
+      const marketMatch = oMarket && marketLow && (marketLow.includes(oMarket) || oMarket.includes(marketLow));
+      return catMatch && subMatch && (venueMatch || marketMatch);
+    });
+    if (exactMatch) return exactMatch;
+
+    const brandOffer = getOperatorBrand(operator)?.offer;
+    if (brandOffer) {
+      const bCat = String(brandOffer.cat || '').toLowerCase();
+      const bSub = String(brandOffer.subcat || '').toLowerCase();
+      const bVenue = String(brandOffer.venue || '').toLowerCase();
+      const bMarket = String(brandOffer.market || '').toLowerCase();
+      const catMatch = !bCat || bCat === catLow;
+      const subMatch = !bSub || !subLow || bSub === subLow;
+      const venueMatch = bVenue && venueLow && (venueLow.includes(bVenue) || bVenue.includes(venueLow));
+      const marketMatch = bMarket && marketLow && (marketLow.includes(bMarket) || bMarket.includes(marketLow));
+      if (catMatch && subMatch && (venueMatch || marketMatch)) {
+        return { ...brandOffer, provider: operator, title: `${brandOffer.badge}: ${brandOffer.market}` };
+      }
+    }
+    return null;
+  }
 
   function renderPigeonSvg(isLock, matchCount = 0) {
     const bodyFill = matchCount >= 3 ? '#dc2626' : matchCount === 2 ? '#d97706' : (isLock ? '#ef4444' : '#64748b');
@@ -2122,7 +2216,13 @@
     `;
 
     let contentHtml = '';
-    if (tab === 'bet') contentHtml = renderCustomerBetting();
+    if (tab === 'bet') {
+      try {
+        const feedRes = await api('/api/feed' + (currentUser.ngaCustomerId ? `?ngaCustomerId=${encodeURIComponent(currentUser.ngaCustomerId)}` : ''));
+        if (Array.isArray(feedRes.feed) && feedRes.feed.length) cachedFeed = feedRes.feed;
+      } catch {}
+      contentHtml = renderCustomerBetting();
+    }
     if (tab === 'feed') {
       const q = currentUser.ngaCustomerId ? `?ngaCustomerId=${encodeURIComponent(currentUser.ngaCustomerId)}` : '';
       const { feed, selfExcluded } = await api('/api/feed' + q);
@@ -2282,35 +2382,66 @@
     const pool = [...activeSpec.markets].sort(() => Math.random() - 0.5);
     lastDeals = demoOperators.map((op, idx) => {
       const m = pool[idx % pool.length];
-      return { operator: op, marketLabel: m.label, oddsLabel: m.oddsLabel, score: m.score, decimalOdds: m.decimal };
-    }).sort((a, b) => b.score - a.score);
+      const matchedOffer = findOfferForDeal(op, { catKey, subcatKey, venue, marketLabel: m.label });
+      return {
+        operator: op,
+        marketLabel: m.label,
+        oddsLabel: m.oddsLabel,
+        score: m.score,
+        decimalOdds: m.decimal,
+        matchedOffer
+      };
+    }).sort((a, b) => (b.matchedOffer ? 1 : 0) - (a.matchedOffer ? 1 : 0) || (b.score - a.score));
 
     const isCasinoOrPool = catKey === 'casino' || catKey === 'fantasy' || catKey === 'pool';
     const catLabel = hasSub ? `${cat.label} — ${activeSpec.label}` : cat.label;
     const excluded = Boolean(currentUser && currentUser.selfExcluded);
+    const offerMatches = lastDeals.filter(d => d.matchedOffer);
+
+    const spotlightHtml = offerMatches.length
+      ? `
+        <div class="offer-spotlight">
+          <div>
+            <span class="offer-spotlight-tag">Special Feed Match</span>
+            <div style="font-weight:800; margin-top:4px;">
+              ${offerMatches.map(m => `${escapeHtml(m.operator)} (${escapeHtml(m.matchedOffer.badge || 'PROMO')})`).join(' • ')}
+            </div>
+            <div style="font-size:0.78rem; color:#e2e8f0;">This combination matches an active NGA feed offer — highlighted below and pre-loaded on click.</div>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="showCustomerDashboard('feed')">Inspect Feed</button>
+        </div>
+      `
+      : '';
 
     dealsArea.innerHTML = `
       <div class="card">
         <h3 style="font-size:1rem; margin-bottom:4px;">Best Licensed Deals — ${escapeHtml(venue)}${showTime ? ` (${escapeHtml(time)})` : ''}</h3>
+        ${spotlightHtml}
         ${excluded ? `<div class="msg-error" style="margin-top:8px;"><strong>Self-Excluded:</strong> Your NGA account is locked across all operators.</div>` : ''}
         <p style="font-size:0.82rem; color:var(--text-muted);">Click an <strong>operator name</strong> to view their NGA profile, or click <strong>Place Bet &rarr;</strong> to visit their site and register with your NGA Customer Number.</p>
         <table>
           <thead><tr><th>Rank</th><th>Operator</th><th>Market / Offer</th><th>${isCasinoOrPool ? 'Terms' : 'UK Odds'}</th><th>Action</th></tr></thead>
           <tbody>
             ${lastDeals.map((d, i) => {
-              const siteUrl = buildProviderSiteUrl(d.operator, {
+              const slipPayload = {
                 catKey, subcatKey, catLabel, venue, time,
                 marketLabel: d.marketLabel, oddsLabel: d.oddsLabel, decimalOdds: d.decimalOdds, stake
-              });
+              };
+              const siteUrl = buildProviderSiteUrl(d.operator, slipPayload, d.matchedOffer);
               const actionHtml = excluded
                 ? `<span class="btn btn-secondary btn-sm disabled" aria-disabled="true">Self-Excluded</span>`
                 : siteUrl
-                  ? `<a class="btn btn-success btn-sm" href="${escapeHtml(siteUrl)}" onclick='trackProviderClick(${JSON.stringify(d.operator)}, "deals_table", ${i === 0})'>Place Bet &rarr;</a>`
+                  ? `<a class="btn ${d.matchedOffer ? 'btn-primary' : 'btn-success'} btn-sm" href="${escapeHtml(siteUrl)}" onclick='trackProviderClick(${JSON.stringify(d.operator)}, ${d.matchedOffer ? '"feed_offer_deal"' : '"deals_table"'}, ${i === 0})'>${d.matchedOffer ? 'Claim Offer &rarr;' : 'Place Bet &rarr;'}</a>`
                   : `<span class="btn btn-secondary btn-sm disabled" aria-disabled="true">No Site</span>`;
               return `
-                <tr>
+                <tr class="${d.matchedOffer ? 'deal-row--offer' : ''}">
                   <td>#${i + 1}</td>
-                  <td><button class="link-btn" style="font-weight:700;" onclick='viewProviderProfile(${JSON.stringify(d.operator)})'>${escapeHtml(d.operator)}</button>${i === 0 ? '<span class="role-pill role-pill--provider" style="margin:0 0 0 6px;">Best Value</span>' : ''}</td>
+                  <td>
+                    <button class="link-btn" style="font-weight:700;" onclick='viewProviderProfile(${JSON.stringify(d.operator)})'>${escapeHtml(d.operator)}</button>
+                    ${i === 0 ? '<span class="role-pill role-pill--provider" style="margin:0 0 0 6px;">Best Value</span>' : ''}
+                    ${d.matchedOffer ? `<span class="offer-match-badge">★ ${escapeHtml(d.matchedOffer.badge || 'Feed Offer')}</span>` : ''}
+                    ${d.matchedOffer ? `<span class="offer-match-sub">${escapeHtml(d.matchedOffer.title || '')}</span>` : ''}
+                  </td>
                   <td>${escapeHtml(d.marketLabel)}</td>
                   <td><strong>${escapeHtml(d.oddsLabel)}</strong></td>
                   <td>${actionHtml}</td>
