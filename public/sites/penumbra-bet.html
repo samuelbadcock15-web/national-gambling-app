@@ -78,14 +78,15 @@
     @media (max-width: 960px) { .work-grid { grid-template-columns: 1fr; } }
     .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
 
-    .tv-stage { position: relative; width: 100%; height: 360px; background: #050d1a; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-top: 10px; }
+    .tv-stage { position: relative; width: 100%; height: 370px; background: #050d1a; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-top: 10px; }
     #tv-mount, #sports-mount, #esport-mount { width: 100%; height: 100%; }
     .tv-hud { position: absolute; inset: 12px 12px auto; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; pointer-events: none; z-index: 4; }
     .hud-group { display: flex; gap: 6px; flex-wrap: wrap; }
     .hud-chip { background: rgba(4, 11, 22, 0.85); border: 1px solid rgba(245, 184, 0, 0.5); padding: 5px 10px; border-radius: 6px; font-size: 0.76rem; font-weight: 800; }
     .hud-chip strong { color: var(--accent); }
     .tv-ticker { position: absolute; left: 12px; bottom: 12px; background: rgba(4, 11, 22, 0.9); border-left: 4px solid var(--accent); padding: 7px 12px; border-radius: 4px; font-size: 0.82rem; font-weight: 700; z-index: 4; max-width: calc(100% - 24px); }
-    .gate-overlay { position: absolute; inset: 0; background: rgba(4, 11, 22, 0.88); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 20px; z-index: 6; }
+    .gate-overlay { position: absolute; inset: 0; background: rgba(4, 11, 22, 0.86); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 14px; z-index: 6; }
+    .overlay-slip-card { width: min(390px, 100%); max-height: 92%; overflow-y: auto; background: rgba(7, 19, 36, 0.97); border: 1px solid rgba(245, 184, 0, 0.65); border-radius: 10px; padding: 12px; text-align: left; color: var(--ink); box-shadow: 0 16px 38px rgba(0, 0, 0, 0.55); }
     .photo-overlay { display: none; position: absolute; inset: 0; background: rgba(4, 11, 22, 0.85); flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 20px; z-index: 7; }
 
     .cam-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; align-items: center; justify-content: space-between; }
@@ -115,7 +116,7 @@
 
     .market-list { display: grid; gap: 8px; margin-top: 10px; }
     .market-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; background: rgba(4, 11, 22, 0.5); border: 1px solid var(--line); font-size: 0.86rem; }
-    .slip-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08); font-size: 0.86rem; gap: 8px; }
+    .slip-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08); font-size: 0.84rem; gap: 8px; }
     .slip-terms-box { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: rgba(4, 11, 22, 0.65); border: 1px solid var(--line); font-size: 0.74rem; color: var(--muted); line-height: 1.45; }
     .stake-chips { display: flex; gap: 6px; margin-top: 6px; }
     .log { margin-top: 12px; background: #040b16; border: 1px solid var(--line); border-radius: 8px; padding: 10px; font-family: ui-monospace, monospace; font-size: 0.78rem; color: #cbd5e1; max-height: 96px; overflow-y: auto; }
@@ -624,7 +625,7 @@
     function initStage3D(field, isDog, preset) {
       const mount = document.getElementById('tv-mount');
       if (!mount || !window.THREE) return null;
-      const w = mount.clientWidth || 760, h = mount.clientHeight || 360;
+      const w = mount.clientWidth || 760, h = mount.clientHeight || 370;
       const renderer = new THREE.WebGLRenderer({ antialias: true });
       renderer.setSize(w, h); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       mount.innerHTML = ''; mount.appendChild(renderer.domElement);
@@ -674,7 +675,7 @@
 
     function initSportsStage3D(cfg) {
       const mount = document.getElementById('sports-mount'); if (!mount || !window.THREE) return null;
-      const w = mount.clientWidth || 760, h = mount.clientHeight || 360;
+      const w = mount.clientWidth || 760, h = mount.clientHeight || 370;
       const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setSize(w, h); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       mount.innerHTML = ''; mount.appendChild(renderer.domElement);
       const scene = new THREE.Scene(); scene.background = new THREE.Color(cfg.sky);
@@ -693,7 +694,7 @@
 
     function initEsportStage3D(cfg) {
       const mount = document.getElementById('esport-mount'); if (!mount || !window.THREE) return null;
-      const w = mount.clientWidth || 760, h = mount.clientHeight || 360;
+      const w = mount.clientWidth || 760, h = mount.clientHeight || 370;
       const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setSize(w, h); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       mount.innerHTML = ''; mount.appendChild(renderer.domElement);
       const scene = new THREE.Scene(); scene.background = new THREE.Color(cfg.sky);
@@ -767,6 +768,43 @@
       `;
     }
 
+    function renderSlipFieldsHtml(reg, stake, totalFunds, estReturn, isExcluded, isRegistered) {
+      return `
+        <div class="slip-row"><span>Category</span><strong>${CLIENT.escapeHtml(slip.catLabel)}</strong></div>
+        <div class="slip-row"><span>Handoff Venue</span><strong>${CLIENT.escapeHtml(handoffVenue)}</strong></div>
+        <div class="slip-row"><span>Selection</span><strong>${CLIENT.escapeHtml(slip.marketLabel)}</strong></div>
+        <div class="slip-row"><span>Odds</span><strong>${CLIENT.escapeHtml(slip.oddsLabel)} (${slip.decimalOdds.toFixed(2)}x)</strong></div>
+        <div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.08);">
+          <label style="font-size:0.8rem;color:var(--muted);display:block;margin-bottom:5px;">Test Stake (£)</label>
+          <input class="input" style="margin-bottom:0;" type="number" min="1" max="1000" step="1" value="${stake}" onchange="setStake(this.value)" />
+          <div class="stake-chips">${[2, 5, 10, 20].map(a => `<button type="button" class="btn btn-sm ${stake===a?'btn-accent':'btn-ghost'}" onclick="setStake(${a})">£${a}</button>`).join('')}</div>
+        </div>
+        <button type="button" class="btn ${slipConfirmed?'btn-ghost':'btn-accent'}" style="width:100%;margin-top:8px;" onclick="confirmWagerSlip()">${slipConfirmed ? 'Wager Slip Ready ✓' : 'Confirm Wager Slip'}</button>
+        <div class="slip-row"><span>Est. Return</span><strong style="color:var(--accent);">£${estReturn}</strong></div>
+        <div class="slip-row"><span>Penumbra Balance</span><strong>£${Number(reg ? reg.balance || 0 : 0).toFixed(2)}</strong></div>
+        <div class="slip-row"><span>Bonus Funds (Demo)</span><strong style="color:#6ee7b7;">£${Number(reg ? reg.bonusBalance || 0 : 0).toFixed(2)}</strong></div>
+        <div class="slip-row"><span>NGA Status</span><strong>${isExcluded ? 'Self-Excluded' : (reg ? CLIENT.escapeHtml(reg.ngaCustomerId) : 'Not registered')}</strong></div>
+        ${!isExcluded && isRegistered ? `
+          ${totalFunds < stake ? `<div style="font-size:0.74rem;color:#fde68a;margin-top:6px;">Penumbra cash + bonus is £${totalFunds.toFixed(2)} (needs £${stake.toFixed(2)}).</div>` : ''}
+          <button type="button" class="btn btn-ghost" style="width:100%;margin-top:10px;" onclick="addTestFunds(20)">+ Add £20 Test Funds</button>
+          <button type="button" class="btn btn-accent" style="width:100%;margin-top:8px;" onclick="claimDemoBonus(30)">Claim £30 Demo Bonus (£10+ Req)</button>
+        ` : (!isExcluded ? `<button type="button" class="btn btn-accent" style="width:100%;margin-top:10px;" onclick="openRegGate()">Register with NGA No.</button>` : '')}
+      `;
+    }
+
+    function renderOverlaySlipHtml(reg, session, stake, totalFunds, estReturn, isExcluded, isRegistered) {
+      return `
+        <div class="overlay-slip-card" onclick="event.stopPropagation()">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+            <span class="hero-kicker">NGA WAGER SLIP</span>
+            <strong style="font-size:0.74rem;color:var(--accent);">${CLIENT.escapeHtml(handoffOffer.badge)}</strong>
+          </div>
+          <div style="font-size:0.8rem;font-weight:800;color:#fff;margin-bottom:6px;">${CLIENT.escapeHtml(handoffOffer.title)}</div>
+          ${renderSlipFieldsHtml(reg, stake, totalFunds, estReturn, isExcluded, isRegistered)}
+        </div>
+      `;
+    }
+
     function render() {
       document.querySelectorAll('.nav-link').forEach(el => el.classList.toggle('active', el.dataset.tab === activeTab));
       renderHeader();
@@ -780,11 +818,13 @@
       const estReturn = (stake * Math.max(1.01, slip.decimalOdds)).toFixed(2);
       const activeTabLabel = document.querySelector(`.nav-link[data-tab="${activeTab}"]`).textContent;
       const totalFunds = Number(reg?.balance || 0) + Number(reg?.bonusBalance || 0);
+      const isExcluded = Boolean(exclusionLock || reg?.selfExcluded || session?.selfExcluded);
+      const isRegistered = Boolean(reg && session?.email);
 
       const gateOverlayHtml = exclusionLock
         ? `<div class="gate-overlay"><div class="hero-kicker" style="color:#fca5a5;">PigeonGate EXCLUSION LOCK</div><h3 style="font-size:1.1rem;">${CLIENT.escapeHtml(exclusionLock.message)}</h3></div>`
         : (!readyToRace
-            ? `<div class="gate-overlay"><div class="hero-kicker">RACE LOCKED</div><h3 style="font-size:1.15rem;">${!reg || !session?.email ? 'Register with NGA Customer Number (NGA-XXXXXX) to unlock.' : (!slipConfirmed ? 'Confirm your wager slip on the right to unlock the race.' : `Penumbra cash + bonus is £${totalFunds.toFixed(2)} (needs £${stake.toFixed(2)}).`)}</h3>${!reg ? `<button class="btn btn-accent" onclick="openRegGate()">Register with NGA No.</button>` : (!slipConfirmed ? `<button class="btn btn-accent" onclick="confirmWagerSlip()">Confirm Wager Slip</button>` : `<button class="btn btn-accent" onclick="document.getElementById('bet-slip-panel')?.scrollIntoView({behavior:'smooth'})">Go to Bet Slip</button>`)}</div>`
+            ? `<div class="gate-overlay">${renderOverlaySlipHtml(reg, session, stake, totalFunds, estReturn, isExcluded, isRegistered)}</div>`
             : '');
 
       let tabPanelHtml = '';
@@ -863,24 +903,7 @@
           </div>
           <aside class="panel" id="bet-slip-panel">
             <h2 style="font-size:1.08rem;margin-bottom:10px;">NGA Bet Slip</h2>
-            <div class="slip-row"><span>Category</span><strong>${CLIENT.escapeHtml(slip.catLabel)}</strong></div>
-            <div class="slip-row"><span>Handoff Venue</span><strong>${CLIENT.escapeHtml(handoffVenue)}</strong></div>
-            <div class="slip-row"><span>Selection</span><strong>${CLIENT.escapeHtml(slip.marketLabel)}</strong></div>
-            <div class="slip-row"><span>Odds</span><strong>${CLIENT.escapeHtml(slip.oddsLabel)} (${slip.decimalOdds.toFixed(2)}x)</strong></div>
-            <div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.08);">
-              <label style="font-size:0.8rem;color:var(--muted);display:block;margin-bottom:5px;">Test Stake (£)</label>
-              <input class="input" style="margin-bottom:0;" type="number" min="1" max="1000" step="1" value="${stake}" onchange="setStake(this.value)" />
-              <div class="stake-chips">${[2, 5, 10, 20].map(a => `<button type="button" class="btn btn-sm ${stake===a?'btn-accent':'btn-ghost'}" onclick="setStake(${a})">£${a}</button>`).join('')}</div>
-            </div>
-            <button type="button" class="btn ${slipConfirmed?'btn-ghost':'btn-accent'}" style="width:100%;margin-top:8px;" onclick="confirmWagerSlip()">${slipConfirmed ? 'Wager Slip Ready ✓' : 'Confirm Wager Slip'}</button>
-            <div class="slip-row"><span>Est. Return</span><strong style="color:var(--accent);">£${estReturn}</strong></div>
-            <div class="slip-row"><span>Penumbra Balance</span><strong>£${Number(reg ? reg.balance || 0 : 0).toFixed(2)}</strong></div>
-            <div class="slip-row"><span>Bonus Funds (Demo)</span><strong style="color:#6ee7b7;">£${Number(reg ? reg.bonusBalance || 0 : 0).toFixed(2)}</strong></div>
-            <div class="slip-row"><span>NGA Status</span><strong>${exclusionLock ? 'Self-Excluded' : (reg ? CLIENT.escapeHtml(reg.ngaCustomerId) : 'Not registered')}</strong></div>
-            ${reg && !exclusionLock ? `
-              <button class="btn btn-ghost" style="width:100%;margin-top:10px;" onclick="addTestFunds(20)">+ Add £20 Test Funds</button>
-              <button class="btn btn-accent" style="width:100%;margin-top:8px;" onclick="claimDemoBonus(30)">Claim £30 Demo Bonus (£10+ Req)</button>
-            ` : ''}
+            ${renderSlipFieldsHtml(reg, stake, totalFunds, estReturn, isExcluded, isRegistered)}
             <div class="slip-terms-box">
               <strong>Terms &amp; Conditions (Not Real — Prototype Only):</strong> Simulated £30 bonus requires £10+ test deposit &amp; £10 qualifying demo bet. Bonus credits are consumed first on test stakes and cannot be withdrawn.
             </div>
