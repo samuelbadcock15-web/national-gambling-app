@@ -112,7 +112,7 @@
 
   <footer>
     <div class="rg-badges">
-      <span>18+ DEMO</span><span>Safer Gambling Info</span><span>ORCON Multi-Operator Self-Exclusion</span><span>NGA CUSTOMER NO. REQUIRED</span>
+      <span>18+ DEMO</span><span>Safer Gambling Info</span><span>PigeonGate Multi-Operator Self-Exclusion</span><span>NGA CUSTOMER NO. REQUIRED</span>
     </div>
     <strong>Prototype Disclosure:</strong> QuantStake is a simulated NGA partner storefront. Browse freely; registering to place or settle bets requires a valid <code>NGA-XXXXXX</code> Customer Number.
   </footer>
@@ -357,7 +357,7 @@
       const selIdx = pickedIndex(field);
       document.getElementById('hdr-actions').innerHTML = `${reg ? `<span>${CLIENT.escapeHtml(reg.ngaCustomerId)}</span>` : `<button class="btn btn-gold" onclick="openRegGate()">Register with NGA No.</button>`}<span>${OPERATOR} Bal: <strong style="color:var(--gold);">£${Number(reg ? reg.balance || 0 : 0).toFixed(2)}</strong></span><button class="btn btn-ghost" onclick="CLIENT.returnToNgaApp()">← NGA Hub</button>`;
       const gateOverlay = exclusionLock
-        ? `<div class="gate-overlay"><div class="kicker" style="color:#fca5a5;">ORCON EXCLUSION LOCK</div><div>${CLIENT.escapeHtml(exclusionLock.message)}</div>${renderPigeonLockHtml(exclusionLock)}</div>`
+        ? `<div class="gate-overlay"><div class="kicker" style="color:#fca5a5;">PigeonGate EXCLUSION LOCK</div><div>${CLIENT.escapeHtml(exclusionLock.message)}</div>${renderPigeonLockHtml(exclusionLock)}</div>`
         : (!ready
             ? `<div class="gate-overlay"><div class="kicker">3D STAGE LOCKED</div><div>${(reg?.selfExcluded || session?.selfExcluded) ? 'Self-excluded via NGA.' : (!reg || !session?.email ? 'Register with NGA-XXXXXX first.' : 'Add £20 test funds to cover stake.')}</div>${!reg ? `<button class="btn btn-gold" onclick="openRegGate()">Register with NGA No.</button>` : (!(reg?.selfExcluded || session?.selfExcluded) ? `<button class="btn btn-gold" onclick="addTestFunds(20)">+ Add £20 Test Funds</button>` : '')}</div>`
             : '');
