@@ -485,6 +485,17 @@
     return defaultLocalData().feed;
   }
 
+  function findFeedItemById(id) {
+    const pool = getActiveOffersPool();
+    return pool.find(item => item && item.id === id) || null;
+  }
+
+  function openOperatorSiteFromId(id, source, event) {
+    const item = findFeedItemById(id);
+    if (!item) return;
+    openOperatorSiteFromItem(item, source, event);
+  }
+
   function findOfferForDeal(operator, { catKey, subcatKey, venue, marketLabel }) {
     const opLow = String(operator || '').trim().toLowerCase();
     const catLow = String(catKey || '').trim().toLowerCase();
@@ -1275,6 +1286,16 @@
         rgChecksPassed: 100, excludedBlocks: data.exclusionAuditLog.filter(e => e.matched).length,
         registeredCustomers: Object.values(data.accounts).filter(a => a.role === 'customer').length
       };
+    }
+    if (url === '/api/bets/record' && method === 'POST') {
+      const record = {
+        ...(body || {}),
+        id: (body && body.id) || ('bet-' + Date.now()),
+        createdAt: (body && body.createdAt) || new Date().toISOString()
+      };
+      data.bets.unshift(record);
+      saveLocalData(data);
+      return { ok: true, bet: record };
     }
     return {};
   }
@@ -2147,7 +2168,7 @@
       ? provider.posts.map(item => {
           const itemSiteUrl = buildProviderSiteUrl(item.provider, null, item);
           return `
-            <div class="feed-card" onclick='openOperatorSiteFromItem(${JSON.stringify(item)}, "feed", event)'>
+            <div class="feed-card" onclick='openOperatorSiteFromId(${JSON.stringify(item.id)}, "feed", event)'>
               <div class="feed-header"><strong>${escapeHtml(item.provider)}</strong><span style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(item.time)}</span></div>
               ${renderPromoBannerHtml(item)}
               <div class="feed-stats"><span>Likes: ${item.likes} &bull; Views: ${item.views}</span>${itemSiteUrl ? `<span style="color:var(--blue); font-weight:700;">Open Offer on Site &rarr;</span>` : `<span style="color:var(--text-muted);">NGA Profile Only</span>`}</div>
@@ -2636,7 +2657,7 @@
             : myPosts.map(item => {
                 const itemSiteUrl = buildProviderSiteUrl(item.provider, null, item);
                 return `
-                  <div class="feed-card" onclick='openOperatorSiteFromItem(${JSON.stringify(item)}, "owner_ad", event)'>
+                  <div class="feed-card" onclick='openOperatorSiteFromId(${JSON.stringify(item.id)}, "owner_ad", event)'>
                     <div class="feed-header">
                       <strong>${escapeHtml(item.provider)}</strong>
                       <div style="display:flex; align-items:center; gap:8px;">
@@ -2687,7 +2708,7 @@
         <h2 style="font-size:1.1rem;">Provider Advertising Feed</h2>
         <p style="font-size:0.84rem; color:var(--text-muted); margin-top:2px;">${isProvider ? 'Click any advert to view that operator\'s NGA profile.' : 'Click any advert to launch that offer on the operator\'s site, or click their name for their profile.'}</p>
         ${feed.map(item => `
-          <div class="feed-card" onclick='openOperatorSiteFromItem(${JSON.stringify(item)}, "feed", event)'>
+          <div class="feed-card" onclick='openOperatorSiteFromId(${JSON.stringify(item.id)}, "feed", event)'>
             <div class="feed-header">
               <button type="button" class="link-btn" style="font-weight:800; color:var(--text-primary); text-decoration:none;" onclick='event.stopPropagation(); viewProviderProfile(${JSON.stringify(item.provider)})'>${escapeHtml(item.provider)}</button>
               <span style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(item.time)}</span>
