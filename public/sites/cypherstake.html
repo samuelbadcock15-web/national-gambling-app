@@ -282,7 +282,7 @@
       if (exclusionLock) return;
       const reg = readReg();
       if (!reg) { openRegGate(); regError = 'Register with your NGA Customer Number first to claim demo bonus funds.'; renderRegModal(); return; }
-      if (reg.bonusClaimed) { receipt = { won: false, text: 'Demo bonus already claimed on this account (one-time prototype limit).' }; render(); return; }
+      if (reg.bonusClaimed) { receipt = { won: false, text: 'Demo bonus already claimed on this CypherStake account (one-time prototype limit).' }; render(); return; }
       if (!hasAdded20(reg)) { receipt = { won: false, text: 'Add £20 Test Funds first to unlock the demo bonus claim.' }; render(); return; }
       reg.bonusBalance = Math.round((Number(reg.bonusBalance || 0) + amount) * 100) / 100;
       reg.bonusClaimed = true;
@@ -407,7 +407,9 @@
       if (!reg) { openRegGate(); regError = 'Register first.'; renderRegModal(); return; }
       reg.balance = Math.round((Number(reg.balance || 0) + amt) * 100) / 100;
       if (amt >= 20) reg.added20 = true;
-      writeReg(reg); render();
+      writeReg(reg);
+      receipt = null;
+      render();
     }
 
     async function settleWithFeedback(reg, stake, bal, won, payout, winnerLabel) {
@@ -424,7 +426,7 @@
       let ledgerNote = 'Operator ledger saved';
       try {
         if (typeof CLIENT.recordOperatorBet === 'function') {
-          await CLIENT.recordOperatorBet({ operator: OPERATOR, slip, won, winnerLabel, operatorBalance: nextBal });
+          await CLIENT.recordOperatorBet({ operator: OPERATOR, slip, won, winnerLabel, operatorBalance: nextBal, operatorBonusBalance: nextBonus });
         }
       } catch (err) {
         ledgerNote = `Ledger offline (${err?.message || 'local'})`;
