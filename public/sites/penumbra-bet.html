@@ -151,7 +151,7 @@
       <div class="rg-badges">
         <span>18+ DEMO</span>
         <span>Safer Gambling Info</span>
-        <span>ORCON Multi-Operator Self-Exclusion</span>
+        <span>PigeonGate Multi-Operator Self-Exclusion</span>
         <span>NGA CUSTOMER NO. REQUIRED</span>
       </div>
       <p>
@@ -575,7 +575,7 @@
       const activeTabLabel = document.querySelector(`.nav-link[data-tab="${activeTab}"]`).textContent;
 
       const gateOverlayHtml = exclusionLock
-        ? `<div class="gate-overlay"><div class="hero-kicker" style="color:#fca5a5;">ORCON EXCLUSION LOCK</div><h3 style="font-size:1.1rem;">${CLIENT.escapeHtml(exclusionLock.message)}</h3>${renderPigeonLockHtml(exclusionLock)}</div>`
+        ? `<div class="gate-overlay"><div class="hero-kicker" style="color:#fca5a5;">PigeonGate EXCLUSION LOCK</div><h3 style="font-size:1.1rem;">${CLIENT.escapeHtml(exclusionLock.message)}</h3>${renderPigeonLockHtml(exclusionLock)}</div>`
         : (!readyToRace
             ? `<div class="gate-overlay"><div class="hero-kicker">RACE LOCKED</div><h3 style="font-size:1.15rem;">${!reg || !session?.email ? 'Register with NGA Customer Number (NGA-XXXXXX) to unlock.' : `Penumbra balance is £${Number(reg.balance || 0).toFixed(2)} (needs £${stake.toFixed(2)}).`}</h3>${!reg ? `<button class="btn btn-accent" onclick="openRegGate()">Register with NGA No.</button>` : `<button class="btn btn-accent" onclick="addTestFunds(20)">+ Add £20 Test Funds</button>`}</div>`
             : '');
