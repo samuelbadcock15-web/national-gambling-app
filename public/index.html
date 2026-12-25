@@ -204,6 +204,26 @@
       font-weight: 600;
     }
 
+    .feed-sort-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 12px 0 4px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+    }
+    .feed-sort-label {
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      margin-right: 4px;
+    }
+
     .nga-id-row { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; background: #eff6ff; border: 1px solid #bfdbfe; color: var(--navy); padding: 6px 12px; border-radius: 8px; font-size: 0.84rem; margin-bottom: 10px; }
     .nga-id-code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-weight: 800; letter-spacing: 0.04em; color: var(--blue); }
 
@@ -331,6 +351,7 @@
     .feed-card:hover { border-color: var(--blue); box-shadow: 0 4px 12px rgba(11, 94, 215, 0.08); }
     .feed-header { display: flex; justify-content: space-between; margin-bottom: 8px; align-items: center; gap: 8px; }
     .feed-stats { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 0.8rem; color: var(--text-muted); display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .feed-metrics { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   </style>
 </head>
 <body>
@@ -465,6 +486,8 @@
 
   let currentUser = null;
   let activeProviderTab = 'profile';
+  let feedSort = 'recent'; // 'recent' | 'likes' | 'views'
+  let likedFeedIds = [];
   let selectedEmoji = '🎰';
   let editingAdId = null;
   let cachedFeed = [];
@@ -480,6 +503,99 @@
   function setHeader(html) { headerActions.innerHTML = html; }
   function escapeHtml(str) { return String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
   function escapeJsAttr(str) { return escapeHtml(String(str ?? '')).replace(/\\/g, '\\\\'); }
+
+  function getFeedTimestamp(item) {
+    const raw = item?.createdAt ?? item?.timestamp ?? item?.postedAt ?? '';
+    if (typeof raw === 'number' && Number.isFinite(raw)) return raw;
+    if (raw) {
+      const parsed = Date.parse(raw);
+      if (!Number.isNaN(parsed)) return parsed;
+    }
+    return 0;
+  }
+
+  function sortFeedItems(items, sortMode = feedSort) {
+    const list = Array.isArray(items) ? [...items] : [];
+    return list.sort((a, b) => {
+      if (sortMode === 'likes') {
+        return (Number(b?.likes) || 0) - (Number(a?.likes) || 0)
+          || (getFeedTimestamp(b) - getFeedTimestamp(a));
+      }
+      if (sortMode === 'views') {
+        return (Number(b?.views) || 0) - (Number(a?.views) || 0)
+          || (getFeedTimestamp(b) - getFeedTimestamp(a));
+      }
+      const timeDiff = getFeedTimestamp(b) - getFeedTimestamp(a);
+      if (timeDiff !== 0) return timeDiff;
+      return String(b?.id || '').localeCompare(String(a?.id || ''));
+    });
+  }
+
+  function rerenderActiveFeed() {
+    if (currentUser?.role === 'provider') {
+      showProviderDashboard(activeProviderTab === 'feed' ? 'feed' : 'profile');
+      return;
+    }
+    if (currentUser?.role === 'customer') {
+      showCustomerDashboard('feed');
+    }
+  }
+
+  function setFeedSort(mode) {
+    feedSort = ['recent', 'likes', 'views'].includes(mode) ? mode : 'recent';
+    rerenderActiveFeed();
+  }
+
+  function renderFeedSortBar() {
+    const options = [
+      { id: 'recent', label: 'Recently Posted' },
+      { id: 'likes', label: 'Most Likes' },
+      { id: 'views', label: 'Most Viewed' }
+    ];
+    return `
+      <div class="feed-sort-bar" role="group" aria-label="Rank provider feed">
+        <span class="feed-sort-label">Rank by:</span>
+        ${options.map(opt => `
+          <button
+            type="button"
+            class="btn btn-sm ${feedSort === opt.id ? 'btn-primary' : 'btn-secondary'}"
+            aria-pressed="${feedSort === opt.id}"
+            onclick="setFeedSort('${opt.id}')"
+          >${opt.label}</button>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function syncFeedItemInStore(updatedItem) {
+    if (!updatedItem || !updatedItem.id) return;
+    cachedFeed = cachedFeed.map(item => item.id === updatedItem.id ? { ...item, ...updatedItem } : item);
+    const data = getLocalData();
+    if (Array.isArray(data.feed)) {
+      data.feed = data.feed.map(item => item.id === updatedItem.id ? { ...item, ...updatedItem } : item);
+      saveLocalData(data);
+    }
+  }
+
+  function toggleFeedLike(id, event) {
+    if (event) event.stopPropagation();
+    const item = findFeedItemById(id);
+    if (!item) return;
+    const alreadyLiked = likedFeedIds.includes(id);
+    const nextLikes = Math.max(0, (Number(item.likes) || 0) + (alreadyLiked ? -1 : 1));
+    likedFeedIds = alreadyLiked ? likedFeedIds.filter(x => x !== id) : [...likedFeedIds, id];
+    syncFeedItemInStore({ ...item, likes: nextLikes });
+    rerenderActiveFeed();
+  }
+
+  function incrementFeedView(id, event) {
+    if (event) event.stopPropagation();
+    const item = findFeedItemById(id);
+    if (!item) return;
+    const nextViews = (Number(item.views) || 0) + 1;
+    syncFeedItemInStore({ ...item, views: nextViews });
+    rerenderActiveFeed();
+  }
 
   function getActiveOffersPool() {
     if (Array.isArray(cachedFeed) && cachedFeed.length) return cachedFeed;
@@ -740,6 +856,8 @@
     memoryData = defaultLocalData();
     rememberedHintMemory = null;
     currentUser = null;
+    likedFeedIds = [];
+    feedSort = 'recent';
     pendingRegAvatar = '';
     lastConsensusError = null;
     lastMatchedAvatar = '';
@@ -898,6 +1016,7 @@
   const demoOperators = ['Penumbra Bet', 'PortmanBet', 'QuantStake', 'CypherStake', 'LogiStake'];
 
   function defaultLocalData() {
+    const baseNow = Date.now();
     return {
       accounts: {},
       bets: [],
@@ -906,11 +1025,11 @@
       exclusionAuditLog: [],
       pigeonBrain: { seeds: 0, majorityWins: 0, minorityMisses: 0, lastVote: null },
       feed: [
-        { id: 'ad-penumbra-1', provider: 'Penumbra Bet', time: '1h ago', likes: 412, views: 2150, clicks: 164, badge: 'BEST ODDS', cta: 'Claim Free Bets', odds: '4/6', dec: 1.67, cat: 'track', subcat: 'horse', venue: 'Ascot', market: 'No.1 Favourite', terms: '18+ Demo • Min £10 stake • NGA No. required', title: 'GET £30 FREE BETS — Best-Odds UK Racing', emoji: '🐎', bg: 'linear-gradient(125deg,#071324 0%,#1d4ed8 58%,#0f4c3a 100%)', color: '#ffffff' },
-        { id: 'ad-portman-1', provider: 'PortmanBet', time: '2h ago', likes: 628, views: 3420, clicks: 248, badge: 'ACCA BOOST', cta: 'Boost Acca', odds: '11/10', dec: 2.10, cat: 'sports', subcat: '', venue: 'Football (Chelsea vs Arsenal)', market: 'Home Side to Win', terms: '18+ Demo • 3+ legs • Simulated boost', title: 'DOUBLE YOUR ACCA — Weekend Football Boost', emoji: '👑', bg: 'linear-gradient(125deg,#0c061a 0%,#5b21b6 62%,#fbbf24 160%)', color: '#ffffff' },
-        { id: 'ad-quant-1', provider: 'QuantStake', time: '3h ago', likes: 389, views: 1980, clicks: 142, badge: 'FAST PAYOUT', cta: 'Bet Now', odds: '6/4', dec: 2.50, cat: 'track', subcat: 'greyhound', venue: 'Romford', market: 'Trap 1 (Rails)', terms: '18+ Demo • Instant test settlement', title: 'TRAP 1 SPECIAL — Instant Payouts & Race Cards', emoji: '⚡', bg: 'linear-gradient(125deg,#141414 0%,#c8102e 65%,#f5b800 165%)', color: '#ffffff' },
-        { id: 'ad-cypher-1', provider: 'CypherStake', time: '4h ago', likes: 754, views: 4180, clicks: 319, badge: 'LIVE ARENA', cta: 'Enter Arena', odds: '4/6', dec: 1.67, cat: 'esport', subcat: '', venue: 'CS2 Arena', market: 'Match Winner (Bo3)', terms: '18+ Demo • Match-winner boost', title: 'PRO BO3 BOOST — Daily eSports & Live Odds', emoji: '🎮', bg: 'linear-gradient(125deg,#070d1a 0%,#0369a1 62%,#38bdf8 160%)', color: '#ffffff' },
-        { id: 'ad-logi-1', provider: 'LogiStake', time: '5h ago', likes: 315, views: 1640, clicks: 118, badge: 'EXTRA PLACE', cta: 'View Special', odds: '5/2', dec: 3.50, cat: 'track', subcat: 'horse', venue: 'York', market: 'No.3 Midfield Shot', terms: '18+ Demo • Extra place terms', title: 'NORTHERN CARD — York & Newcastle Specials', emoji: '⭐', bg: 'linear-gradient(125deg,#18181b 0%,#ea580c 64%,#fbbf24 165%)', color: '#ffffff' }
+        { id: 'ad-penumbra-1', provider: 'Penumbra Bet', time: '1h ago', createdAt: baseNow - 3600000, likes: 412, views: 2150, clicks: 164, badge: 'BEST ODDS', cta: 'Claim Free Bets', odds: '4/6', dec: 1.67, cat: 'track', subcat: 'horse', venue: 'Ascot', market: 'No.1 Favourite', terms: '18+ Demo • Min £10 stake • NGA No. required', title: 'GET £30 FREE BETS — Best-Odds UK Racing', emoji: '🐎', bg: 'linear-gradient(125deg,#071324 0%,#1d4ed8 58%,#0f4c3a 100%)', color: '#ffffff' },
+        { id: 'ad-portman-1', provider: 'PortmanBet', time: '2h ago', createdAt: baseNow - 7200000, likes: 628, views: 3420, clicks: 248, badge: 'ACCA BOOST', cta: 'Boost Acca', odds: '11/10', dec: 2.10, cat: 'sports', subcat: '', venue: 'Football (Chelsea vs Arsenal)', market: 'Home Side to Win', terms: '18+ Demo • 3+ legs • Simulated boost', title: 'DOUBLE YOUR ACCA — Weekend Football Boost', emoji: '👑', bg: 'linear-gradient(125deg,#0c061a 0%,#5b21b6 62%,#fbbf24 160%)', color: '#ffffff' },
+        { id: 'ad-quant-1', provider: 'QuantStake', time: '3h ago', createdAt: baseNow - 10800000, likes: 389, views: 1980, clicks: 142, badge: 'FAST PAYOUT', cta: 'Bet Now', odds: '6/4', dec: 2.50, cat: 'track', subcat: 'greyhound', venue: 'Romford', market: 'Trap 1 (Rails)', terms: '18+ Demo • Instant test settlement', title: 'TRAP 1 SPECIAL — Instant Payouts & Race Cards', emoji: '⚡', bg: 'linear-gradient(125deg,#141414 0%,#c8102e 65%,#f5b800 165%)', color: '#ffffff' },
+        { id: 'ad-cypher-1', provider: 'CypherStake', time: '4h ago', createdAt: baseNow - 14400000, likes: 754, views: 4180, clicks: 319, badge: 'LIVE ARENA', cta: 'Enter Arena', odds: '4/6', dec: 1.67, cat: 'esport', subcat: '', venue: 'CS2 Arena', market: 'Match Winner (Bo3)', terms: '18+ Demo • Match-winner boost', title: 'PRO BO3 BOOST — Daily eSports & Live Odds', emoji: '🎮', bg: 'linear-gradient(125deg,#070d1a 0%,#0369a1 62%,#38bdf8 160%)', color: '#ffffff' },
+        { id: 'ad-logi-1', provider: 'LogiStake', time: '5h ago', createdAt: baseNow - 18000000, likes: 315, views: 1640, clicks: 118, badge: 'EXTRA PLACE', cta: 'View Special', odds: '5/2', dec: 3.50, cat: 'track', subcat: 'horse', venue: 'York', market: 'No.3 Midfield Shot', terms: '18+ Demo • Extra place terms', title: 'NORTHERN CARD — York & Newcastle Specials', emoji: '⭐', bg: 'linear-gradient(125deg,#18181b 0%,#ea580c 64%,#fbbf24 165%)', color: '#ffffff' }
       ]
     };
   }
@@ -1249,7 +1368,8 @@
     if (url === '/api/feed' && method === 'POST') {
       const acc = Object.values(data.accounts || {}).find(a => a.role === 'provider' && a.name.toLowerCase() === String(body.provider || '').toLowerCase());
       if (acc && acc.verificationStatus && acc.verificationStatus !== 'verified') throw new Error('Waiting verification: regulator approval is still pending.');
-      const item = { ...body, id: 'ad-' + Date.now(), time: 'Just now', likes: 0, views: 1, clicks: 0 };
+      const nowMs = Date.now();
+      const item = { ...body, id: 'ad-' + nowMs, time: 'Just now', createdAt: nowMs, likes: 0, views: 1, clicks: 0 };
       data.feed.unshift(item); saveLocalData(data); return { item, feed: data.feed };
     }
     if (url.startsWith('/api/feed/') && method === 'PUT') {
@@ -1561,14 +1681,6 @@
     const siteUrl = buildProviderSiteUrl(item.provider, null, offer);
     if (!siteUrl) return;
     trackProviderClick(item.provider, source, false);
-    window.location.href = siteUrl;
-  }
-
-  function openOperatorSiteFromCard(operator, source, event) {
-    if (event) event.stopPropagation();
-    const siteUrl = buildProviderSiteUrl(operator);
-    if (!siteUrl) return;
-    trackProviderClick(operator, source, false);
     window.location.href = siteUrl;
   }
 
@@ -2137,6 +2249,7 @@
     const color = document.getElementById('ad-color').value;
     const payload = {
       provider: currentUser.name, email: currentUser.email, title, badge, odds, cta, terms,
+      createdAt: Date.now(),
       dec: brand.offer.dec, cat: brand.offer.cat, subcat: brand.offer.subcat, venue: brand.offer.venue, market: title,
       emoji: selectedEmoji, bg, color
     };
@@ -2168,14 +2281,22 @@
       ? `<span class="role-pill role-pill--pending">Needs to be verified</span>`
       : `<span>Verified NGA Prototype Operator</span>`;
 
-    const postsHtml = (provider.posts && provider.posts.length > 0)
-      ? provider.posts.map(item => {
+    const rankedPosts = sortFeedItems(provider.posts || [], feedSort);
+    const postsHtml = rankedPosts.length > 0
+      ? rankedPosts.map(item => {
           const itemSiteUrl = buildProviderSiteUrl(item.provider, null, item);
+          const isLiked = likedFeedIds.includes(item.id);
           return `
             <div class="feed-card" onclick='openOperatorSiteFromId(${JSON.stringify(item.id)}, "feed", event)'>
               <div class="feed-header"><strong>${escapeHtml(item.provider)}</strong><span style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(item.time)}</span></div>
               ${renderPromoBannerHtml(item)}
-              <div class="feed-stats"><span>Likes: ${item.likes} &bull; Views: ${item.views}</span>${itemSiteUrl ? `<span style="color:var(--blue); font-weight:700;">Open Offer on Site &rarr;</span>` : `<span style="color:var(--text-muted);">NGA Profile Only</span>`}</div>
+              <div class="feed-stats">
+                <div class="feed-metrics">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick='toggleFeedLike(${JSON.stringify(item.id)}, event)'>${isLiked ? 'Liked' : 'Like'} (${Number(item.likes || 0)})</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick='incrementFeedView(${JSON.stringify(item.id)}, event)'>+View (${Number(item.views || 0)})</button>
+                </div>
+                ${itemSiteUrl ? `<span style="color:var(--blue); font-weight:700;">Open Offer on Site &rarr;</span>` : `<span style="color:var(--text-muted);">NGA Profile Only</span>`}
+              </div>
             </div>
           `;
         }).join('')
@@ -2201,7 +2322,11 @@
           </div>
         </div>
       </div>
-      <div class="card"><h2 style="font-size:1.05rem;">Posts &amp; Offers by ${escapeHtml(provider.name)}</h2>${postsHtml}</div>
+      <div class="card">
+        <h2 style="font-size:1.05rem;">Posts &amp; Offers by ${escapeHtml(provider.name)}</h2>
+        ${renderFeedSortBar()}
+        ${postsHtml}
+      </div>
     `;
   }
 
@@ -2251,13 +2376,14 @@
     if (tab === 'feed') {
       const q = currentUser.ngaCustomerId ? `?ngaCustomerId=${encodeURIComponent(currentUser.ngaCustomerId)}` : '';
       const { feed, selfExcluded } = await api('/api/feed' + q);
-      cachedFeed = feed;
-      if (lastMatchedOfferIds.length) {
+      cachedFeed = Array.isArray(feed) ? feed : [];
+      if (lastMatchedOfferIds.length && feedSort === 'recent') {
         const rank = new Map(lastMatchedOfferIds.map((id, idx) => [id, idx]));
         cachedFeed = [...cachedFeed].sort((a, b) => {
           const ra = rank.has(a.id) ? rank.get(a.id) : Number.POSITIVE_INFINITY;
           const rb = rank.has(b.id) ? rank.get(b.id) : Number.POSITIVE_INFINITY;
-          return ra - rb;
+          if (ra !== rb) return ra - rb;
+          return getFeedTimestamp(b) - getFeedTimestamp(a);
         });
       }
       contentHtml = selfExcluded
@@ -2602,9 +2728,13 @@
       api('/api/provider/stats/' + encodeURIComponent(currentUser.name))
     ]);
 
-    cachedFeed = feed;
+    cachedFeed = Array.isArray(feed) ? feed : [];
+    const rankedFeed = sortFeedItems(cachedFeed, feedSort);
     const pending = isProviderPending(currentUser);
-    const myPosts = feed.filter(f => f.provider.toLowerCase() === currentUser.name.toLowerCase());
+    const myPosts = sortFeedItems(
+      cachedFeed.filter(f => f.provider.toLowerCase() === currentUser.name.toLowerCase()),
+      feedSort
+    );
     const ownerSiteUrl = buildProviderSiteUrl(currentUser.name);
     const brand = getOperatorBrand(currentUser.name);
 
@@ -2622,12 +2752,22 @@
         <div class="card" style="margin-bottom:0;">
           <h1 class="card-title" style="margin-bottom:4px;">Feed</h1>
           <p style="font-size:0.84rem; color:var(--text-muted);">Live provider advertising feed. Click any advert to inspect that operator's NGA profile.</p>
-          ${feed.map(item => `
-            <div class="feed-card" onclick='viewProviderProfile(${JSON.stringify(item.provider)})'>
-              <div class="feed-header"><strong>${escapeHtml(item.provider)}</strong><span style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(item.time)}</span></div>
-              ${renderPromoBannerHtml(item)}
-              <div class="feed-stats"><span>Likes: ${item.likes} &bull; Views: ${item.views}</span><span style="color:var(--blue); font-weight:700;">View Profile &rarr;</span></div>
-            </div>`).join('')}
+          ${renderFeedSortBar()}
+          ${rankedFeed.map(item => {
+            const isLiked = likedFeedIds.includes(item.id);
+            return `
+              <div class="feed-card" onclick='viewProviderProfile(${JSON.stringify(item.provider)})'>
+                <div class="feed-header"><strong>${escapeHtml(item.provider)}</strong><span style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(item.time)}</span></div>
+                ${renderPromoBannerHtml(item)}
+                <div class="feed-stats">
+                  <div class="feed-metrics">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick='toggleFeedLike(${JSON.stringify(item.id)}, event)'>${isLiked ? 'Liked' : 'Like'} (${Number(item.likes || 0)})</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick='incrementFeedView(${JSON.stringify(item.id)}, event)'>+View (${Number(item.views || 0)})</button>
+                  </div>
+                  <span style="color:var(--blue); font-weight:700;">View Profile &rarr;</span>
+                </div>
+              </div>`;
+          }).join('')}
         </div>`;
     } else if (tab === 'stats') {
       centerHtml = `
@@ -2680,10 +2820,12 @@
           <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
             <h2 style="font-size:1.05rem;">Your Adverts (${myPosts.length})</h2>
           </div>
+          ${myPosts.length ? renderFeedSortBar() : ''}
           ${myPosts.length === 0
             ? `<p style="color:var(--text-muted); font-size:0.88rem; margin-top:10px;">${pending ? 'Waiting verification — you can publish adverts to the feed once approved.' : 'No adverts posted yet. Click <strong>Post</strong> on the left to publish one to the feed.'}</p>`
             : myPosts.map(item => {
                 const itemSiteUrl = buildProviderSiteUrl(item.provider, null, item);
+                const isLiked = likedFeedIds.includes(item.id);
                 return `
                   <div class="feed-card" onclick='openOperatorSiteFromId(${JSON.stringify(item.id)}, "owner_ad", event)'>
                     <div class="feed-header">
@@ -2694,7 +2836,13 @@
                       </div>
                     </div>
                     ${renderPromoBannerHtml(item)}
-                    <div class="feed-stats"><span>Likes: ${item.likes} &bull; Views: ${item.views}</span>${itemSiteUrl ? `<span style="color:var(--blue); font-weight:700;">Open Offer on Site &rarr;</span>` : `<span style="color:var(--text-muted);">NGA Profile Only</span>`}</div>
+                    <div class="feed-stats">
+                      <div class="feed-metrics">
+                        <button type="button" class="btn btn-secondary btn-sm" onclick='toggleFeedLike(${JSON.stringify(item.id)}, event)'>${isLiked ? 'Liked' : 'Like'} (${Number(item.likes || 0)})</button>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick='incrementFeedView(${JSON.stringify(item.id)}, event)'>+View (${Number(item.views || 0)})</button>
+                      </div>
+                      ${itemSiteUrl ? `<span style="color:var(--blue); font-weight:700;">Open Offer on Site &rarr;</span>` : `<span style="color:var(--text-muted);">NGA Profile Only</span>`}
+                    </div>
                   </div>
                 `;
               }).join('')}
@@ -2731,19 +2879,30 @@
   }
 
   function renderFeedCards(feed, isProvider) {
+    const rankedFeed = sortFeedItems(feed, feedSort);
     return `
       <div class="card">
         <h2 style="font-size:1.1rem;">Provider Advertising Feed</h2>
         <p style="font-size:0.84rem; color:var(--text-muted); margin-top:2px;">${isProvider ? 'Click any advert to view that operator\'s NGA profile.' : 'Click any advert to launch that offer on the operator\'s site, or click their name for their profile.'}</p>
-        ${feed.map(item => `
-          <div class="feed-card" onclick='openOperatorSiteFromId(${JSON.stringify(item.id)}, "feed", event)'>
-            <div class="feed-header">
-              <button type="button" class="link-btn" style="font-weight:800; color:var(--text-primary); text-decoration:none;" onclick='event.stopPropagation(); viewProviderProfile(${JSON.stringify(item.provider)})'>${escapeHtml(item.provider)}</button>
-              <span style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(item.time)}</span>
-            </div>
-            ${renderPromoBannerHtml(item)}
-            <div class="feed-stats"><span>Likes: ${item.likes} &bull; Views: ${item.views}</span><span style="color:var(--blue); font-weight:700;">Claim Offer &rarr;</span></div>
-          </div>`).join('')}
+        ${renderFeedSortBar()}
+        ${rankedFeed.map(item => {
+          const isLiked = likedFeedIds.includes(item.id);
+          return `
+            <div class="feed-card" onclick='openOperatorSiteFromId(${JSON.stringify(item.id)}, "feed", event)'>
+              <div class="feed-header">
+                <button type="button" class="link-btn" style="font-weight:800; color:var(--text-primary); text-decoration:none;" onclick='event.stopPropagation(); viewProviderProfile(${JSON.stringify(item.provider)})'>${escapeHtml(item.provider)}</button>
+                <span style="font-size:0.78rem; color:var(--text-muted);">${escapeHtml(item.time)}</span>
+              </div>
+              ${renderPromoBannerHtml(item)}
+              <div class="feed-stats">
+                <div class="feed-metrics">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick='toggleFeedLike(${JSON.stringify(item.id)}, event)'>${isLiked ? 'Liked' : 'Like'} (${Number(item.likes || 0)})</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick='incrementFeedView(${JSON.stringify(item.id)}, event)'>+View (${Number(item.views || 0)})</button>
+                </div>
+                <span style="color:var(--blue); font-weight:700;">Claim Offer &rarr;</span>
+              </div>
+            </div>`;
+        }).join('')}
       </div>`;
   }
 
