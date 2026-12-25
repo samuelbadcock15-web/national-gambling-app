@@ -74,7 +74,9 @@
     .stake-chips { display: flex; gap: 5px; margin-top: 6px; }
     .slip-empty { text-align: center; padding: 20px 10px; color: var(--muted); font-size: 0.82rem; border: 1px dashed var(--line); border-radius: 7px; margin-bottom: 10px; }
     .input { width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid #cbd5e1; background: #fff; color: var(--ink); margin-bottom: 8px; font-size: 0.84rem; }
-    .reg-box { margin-top: 10px; padding: 11px; border-radius: 7px; background: #fff7ed; border: 1px solid var(--accent); }
+    .reg-backdrop { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(24, 24, 27, 0.78); }
+    .reg-box { position: relative; width: min(440px, 100%); max-height: 90vh; overflow-y: auto; padding: 18px; border-radius: 8px; background: #fff7ed; border: 1px solid var(--accent); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35); }
+    .reg-close { position: absolute; top: 12px; right: 12px; background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; width: 30px; height: 30px; font-size: 1.1rem; font-weight: 800; cursor: pointer; line-height: 1; }
     .log { margin-top: 10px; background: #18181b; color: #e4e4e7; border-radius: 6px; padding: 9px; font-family: ui-monospace, monospace; font-size: 0.74rem; max-height: 92px; overflow-y: auto; }
     .receipt { margin-top: 10px; padding: 9px 11px; border-radius: 6px; font-weight: 700; font-size: 0.8rem; }
     .receipt.ok { background: var(--ok-bg); color: var(--ok); border: 1px solid #bbf7d0; }
@@ -113,6 +115,8 @@
 
     <aside class="right-rail" id="right-rail"></aside>
   </div>
+
+  <div id="reg-modal-root"></div>
 
   <footer>
     <div class="rg-badges">
@@ -223,6 +227,44 @@
       `;
     }
 
+    function renderRegModal() {
+      const root = document.getElementById('reg-modal-root');
+      if (!root) return;
+      if (!showRegGate) { root.innerHTML = ''; return; }
+      const reg = readReg();
+      const session = CLIENT.readSession();
+      root.innerHTML = `
+        <div class="reg-backdrop" onclick="if(event.target===this) closeRegGate()">
+          <form class="reg-box" onsubmit="onRegister(event)">
+            <button type="button" class="reg-close" aria-label="Close" onclick="closeRegGate()">&times;</button>
+            <div class="kicker">Register with ${OPERATOR}</div>
+            <h3 style="margin:4px 0 6px;">Operator Registration Gate</h3>
+            <p style="color:var(--muted);font-size:0.8rem;margin-bottom:10px;">Enter your NGA Customer Number (<code>NGA-XXXXXX</code>). Accounts start at £0.00.</p>
+            <input id="reg-nga-id" class="input" placeholder="NGA-XXXXXX" value="${CLIENT.escapeHtml(session?.ngaCustomerId || reg?.ngaCustomerId || '')}" required />
+            <input id="reg-email" class="input" type="email" placeholder="Email" value="${CLIENT.escapeHtml(session?.email || reg?.email || '')}" required />
+            <button class="btn btn-accent" style="width:100%;" type="submit">Verify &amp; Register</button>
+            ${regError ? `<div class="receipt bad">${CLIENT.escapeHtml(regError)}</div>` : ''}
+            ${exclusionLock ? renderPigeonLockHtml(exclusionLock) : ''}
+          </form>
+        </div>
+      `;
+      requestAnimationFrame(() => {
+        const input = document.getElementById('reg-nga-id');
+        if (input) input.focus({ preventScroll: true });
+      });
+    }
+
+    function openRegGate() {
+      regError = '';
+      showRegGate = true;
+      renderRegModal();
+    }
+
+    function closeRegGate() {
+      showRegGate = false;
+      renderRegModal();
+    }
+
     function canBet(reg, session) {
       if (exclusionLock || reg?.selfExcluded || session?.selfExcluded) return false;
       const stake = Math.max(1, Number(slip.stake) || 5);
@@ -234,8 +276,8 @@
 
     function addTestFunds(amt = 20) {
       const reg = readReg();
-      if (!reg) { showRegGate = true; regError = 'Register with your NGA Customer Number first.'; render(); return; }
-      if (exclusionLock || reg.selfExcluded) { regError = 'Self-excluded via NGA.'; render(); return; }
+      if (!reg) { openRegGate(); regError = 'Register with your NGA Customer Number first.'; renderRegModal(); return; }
+      if (exclusionLock || reg.selfExcluded) { regError = 'Self-excluded via NGA.'; openRegGate(); return; }
       reg.balance = Math.round((Number(reg.balance || 0) + amt) * 100) / 100;
       writeReg(reg);
       render();
@@ -339,25 +381,15 @@
 
       document.getElementById('hdr-actions').innerHTML = `
         <span>Bal: <strong>£${Number(reg ? reg.balance || 0 : 0).toFixed(2)}</strong></span>
-        ${reg ? `<span>${CLIENT.escapeHtml(reg.ngaCustomerId)}</span>` : `<button class="btn btn-white" onclick="showRegGate=true;render()">Join with NGA No.</button>`}
+        ${reg ? `<span>${CLIENT.escapeHtml(reg.ngaCustomerId)}</span>` : `<button class="btn btn-white" onclick="openRegGate()">Join with NGA No.</button>`}
         <button class="btn btn-ghost" onclick="CLIENT.returnToNgaApp()">← NGA Hub</button>
       `;
 
       const gateOverlay = exclusionLock
         ? `<div class="gate-overlay"><div class="kicker" style="color:#fca5a5;">ORCON EXCLUSION LOCK</div><div>${CLIENT.escapeHtml(exclusionLock.message)}</div>${renderPigeonLockHtml(exclusionLock)}</div>`
         : (!ready
-            ? `<div class="gate-overlay"><div class="kicker">3D STAGE LOCKED</div><div>${(reg?.selfExcluded || session?.selfExcluded) ? 'Self-excluded via NGA.' : (!reg || !session?.email ? 'Register with NGA-XXXXXX first.' : 'Add £20 test funds to cover stake.')}</div>${!reg ? `<button class="btn btn-accent" onclick="showRegGate=true;render()">Register with NGA No.</button>` : (!(reg?.selfExcluded || session?.selfExcluded) ? `<button class="btn btn-accent" onclick="addTestFunds(20)">+ Add £20 Test Funds</button>` : '')}</div>`
+            ? `<div class="gate-overlay"><div class="kicker">3D STAGE LOCKED</div><div>${(reg?.selfExcluded || session?.selfExcluded) ? 'Self-excluded via NGA.' : (!reg || !session?.email ? 'Register with NGA-XXXXXX first.' : 'Add £20 test funds to cover stake.')}</div>${!reg ? `<button class="btn btn-accent" onclick="openRegGate()">Register with NGA No.</button>` : (!(reg?.selfExcluded || session?.selfExcluded) ? `<button class="btn btn-accent" onclick="addTestFunds(20)">+ Add £20 Test Funds</button>` : '')}</div>`
             : '');
-
-      const gateForm = showRegGate ? `
-        <form class="reg-box" onsubmit="onRegister(event)">
-          <div class="kicker">Register with LogiStake</div>
-          <input id="reg-nga-id" class="input" placeholder="NGA-XXXXXX" value="${CLIENT.escapeHtml(session?.ngaCustomerId || reg?.ngaCustomerId || '')}" required />
-          <input id="reg-email" class="input" type="email" placeholder="Email" value="${CLIENT.escapeHtml(session?.email || reg?.email || '')}" required />
-          <button class="btn btn-accent" style="width:100%;" type="submit">Verify &amp; Register</button>
-          ${regError ? `<div class="receipt bad">${CLIENT.escapeHtml(regError)}</div>` : ''}
-          ${exclusionLock ? renderPigeonLockHtml(exclusionLock) : ''}
-        </form>` : '';
 
       document.getElementById('center-app').innerHTML = `
         <div class="card">
@@ -404,7 +436,7 @@
           </div>
           <div class="slip-row"><span>Est. Return</span><strong style="color:var(--accent);">£${(stake * Math.max(1.01, slip.decimalOdds)).toFixed(2)}</strong></div>
           <div class="slip-row"><span>NGA Status</span><strong>${exclusionLock ? 'Self-Excluded' : (reg ? CLIENT.escapeHtml(reg.ngaCustomerId) : 'Not registered')}</strong></div>
-          ${reg && !exclusionLock ? `<button class="btn btn-outline" style="width:100%;margin-top:10px;" onclick="addTestFunds(20)">+ Add £20 Test Funds</button>` : (!exclusionLock ? `<button class="btn btn-accent" style="width:100%;margin-top:10px;" onclick="showRegGate=true;render()">Register with NGA No.</button>` : '')}
+          ${reg && !exclusionLock ? `<button class="btn btn-outline" style="width:100%;margin-top:10px;" onclick="addTestFunds(20)">+ Add £20 Test Funds</button>` : (!exclusionLock ? `<button class="btn btn-accent" style="width:100%;margin-top:10px;" onclick="openRegGate()">Register with NGA No.</button>` : '')}
         `;
       }
 
@@ -417,9 +449,9 @@
             <button class="slip-tab ${slipTab === 'settled' ? 'active' : ''}" onclick="slipTab='settled';render()">Settled</button>
           </div>
           ${slipBody}
-          ${gateForm}
         </div>
       `;
+      renderRegModal();
       stage3d = init3DStage(activeTab === 'track' ? 'track' : 'arena');
     }
 
@@ -452,7 +484,7 @@
     async function run3D() {
       const reg = readReg(), session = CLIENT.readSession();
       if (exclusionLock) { render(); return; }
-      if (!canBet(reg, session)) { showRegGate = !reg; render(); return; }
+      if (!canBet(reg, session)) { if (!reg) openRegGate(); else render(); return; }
       if (!stage3d) stage3d = init3DStage(activeTab === 'track' ? 'track' : 'arena');
       if (!stage3d) return;
       isRacing = true;
