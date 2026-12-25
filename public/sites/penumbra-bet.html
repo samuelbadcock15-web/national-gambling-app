@@ -194,6 +194,12 @@
       escapeHtml: (s) => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]))
     };
 
+    function cleanText(v) {
+      if (v === null || v === undefined) return '';
+      const s = String(v).trim();
+      return s.toLowerCase() === 'null' || s.toLowerCase() === 'undefined' ? '' : s;
+    }
+
     const VENUE_PRESETS = {
       horse: {
         Ascot: { time: '14:15', dist: '6f', going: 'Good to Firm', sky: 0x0b2442, turf: 0x1d7a42, ground: 0x14532d },
@@ -218,22 +224,23 @@
 
     const slip = CLIENT.parseSlipFromUrl();
     const params = new URLSearchParams(location.search);
+    const parsedDec = Number(slip.decimalOdds);
     const handoffOffer = {
-      id: params.get('offerId') || 'handoff-offer',
-      badge: params.get('offerBadge') || 'FEATURED OFFER',
-      cta: params.get('offerCta') || 'Claim £30 Demo Bonus',
-      title: params.get('offerTitle') || 'GET £30 IN FREE BETS WHEN YOU DEPOSIT £10+ & BET £10',
-      terms: params.get('offerTerms') || 'Simulated terms only (not real): £20+ test deposit required; bonus credits are non-withdrawable.',
-      odds: slip.oddsLabel || '4/6',
-      dec: Number(slip.decimalOdds) || 1.67,
-      cat: slip.catKey || 'track',
-      subcat: params.get('subcat') || 'horse',
-      venue: slip.venue || 'Ascot',
-      market: slip.marketLabel || 'No.1 Favourite'
+      id: cleanText(params.get('offerId')) || 'handoff-offer',
+      badge: cleanText(params.get('offerBadge')) || 'FEATURED OFFER',
+      cta: cleanText(params.get('offerCta')) || 'Claim £30 Demo Bonus',
+      title: cleanText(params.get('offerTitle')) || 'GET £30 IN FREE BETS WHEN YOU DEPOSIT £10+ & BET £10',
+      terms: cleanText(params.get('offerTerms')) || 'Simulated terms only (not real): £20+ test deposit required; bonus credits are non-withdrawable.',
+      odds: cleanText(slip.oddsLabel) || '4/6',
+      dec: Number.isFinite(parsedDec) && parsedDec > 0 ? parsedDec : 1.67,
+      cat: cleanText(slip.catKey) || 'track',
+      subcat: cleanText(params.get('subcat')) || 'horse',
+      venue: cleanText(slip.venue) || 'Ascot',
+      market: cleanText(slip.marketLabel) || 'No.1 Favourite'
     };
-    const handoffVenue = slip.venue || 'Ascot';
-    const handoffTime = slip.time || 'Next Off (2 min)';
-    const handoffSubcat = params.get('subcat') || '';
+    const handoffVenue = cleanText(slip.venue) || 'Ascot';
+    const handoffTime = cleanText(slip.time) || 'Next Off (2 min)';
+    const handoffSubcat = cleanText(params.get('subcat'));
 
     const VALID_TABS = ['track', 'sports', 'casino', 'esport', 'fantasy', 'pool', 'offers'];
     let activeTab = params.get('tab') === 'offers' ? 'offers' : (VALID_TABS.includes(slip.catKey) ? slip.catKey : 'track');
@@ -328,6 +335,8 @@
         if (!raw) return null;
         return {
           ...raw,
+          ngaCustomerId: cleanText(raw.ngaCustomerId),
+          email: cleanText(raw.email),
           balance: Number(raw.balance || 0),
           bonusBalance: Number(raw.bonusBalance || 0),
           bonusClaimed: Boolean(raw.bonusClaimed),
@@ -342,6 +351,8 @@
       try {
         localStorage.setItem(REG_KEY, JSON.stringify({
           ...v,
+          ngaCustomerId: cleanText(v?.ngaCustomerId),
+          email: cleanText(v?.email),
           balance: bal,
           bonusBalance: Math.max(0, Math.round(Number(v?.bonusBalance || 0) * 100) / 100),
           bonusClaimed: Boolean(v?.bonusClaimed ?? existing?.bonusClaimed),
@@ -352,7 +363,7 @@
     }
     function hasAdded20(reg) { return Boolean(reg?.added20 || Number(reg?.balance || 0) >= 20); }
     function getBonusLabel(offer) {
-      const raw = String(offer?.cta || handoffOffer.cta || 'Claim £30 Demo Bonus').trim();
+      const raw = cleanText(offer?.cta || handoffOffer.cta) || 'Claim £30 Demo Bonus';
       return /^claim\b/i.test(raw) ? raw : `Claim ${raw}`;
     }
 
@@ -499,7 +510,9 @@
       if (!root) return;
       if (!showRegGate) { root.innerHTML = ''; return; }
       const reg = readReg();
-      const session = CLIENT.readSession();
+      const session = CLIENT.readSession() || {};
+      const ngaVal = cleanText(session.ngaCustomerId) || cleanText(reg?.ngaCustomerId);
+      const emailVal = cleanText(session.email) || cleanText(reg?.email);
       root.innerHTML = `
         <div class="reg-backdrop" onclick="if(event.target===this) closeRegGate()">
           <form class="reg-box" onsubmit="onRegister(event)">
@@ -507,8 +520,10 @@
             <div class="hero-kicker">OPERATOR REGISTRATION GATE</div>
             <h3 style="margin:4px 0 6px;">Register with ${OPERATOR}</h3>
             <p style="color:var(--muted);font-size:0.8rem;margin-bottom:10px;">Enter your NGA Customer Number (<code>NGA-XXXXXX</code>). Accounts start at £0.00 cash &amp; £0.00 demo bonus.</p>
-            <input id="reg-nga-id" class="input" placeholder="NGA Customer Number (NGA-XXXXXX)" value="${CLIENT.escapeHtml(session?.ngaCustomerId || reg?.ngaCustomerId || '')}" required />
-            <input id="reg-email" class="input" type="email" placeholder="Operator account email" value="${CLIENT.escapeHtml(session?.email || reg?.email || '')}" required />
+            <label for="reg-nga-id" style="font-size:0.78rem;color:var(--muted);display:block;margin-bottom:4px;">NGA Customer Number</label>
+            <input id="reg-nga-id" name="ngaCustomerId" class="input" placeholder="NGA-XXXXXX" value="${CLIENT.escapeHtml(ngaVal)}" required />
+            <label for="reg-email" style="font-size:0.78rem;color:var(--muted);display:block;margin-bottom:4px;">Operator Account Email</label>
+            <input id="reg-email" name="email" class="input" type="email" placeholder="Operator account email" value="${CLIENT.escapeHtml(emailVal)}" required />
             <button class="btn btn-accent" style="width:100%;" type="submit">Verify NGA No. &amp; Register</button>
             ${regError ? `<div class="receipt bad">${CLIENT.escapeHtml(regError)}</div>` : ''}
             ${exclusionLock ? renderPigeonLockHtml(exclusionLock) : ''}
@@ -528,7 +543,8 @@
       if (exclusionLock || reg?.selfExcluded || !slipConfirmed) return false;
       const stake = Math.max(1, Number(slip.stake) || 5);
       const totalFunds = Number(reg?.balance || 0) + Number(reg?.bonusBalance || 0);
-      return Boolean(reg && session?.email && totalFunds >= stake);
+      const email = cleanText(session?.email) || cleanText(reg?.email);
+      return Boolean(reg && email && totalFunds >= stake);
     }
 
     function confirmWagerSlip() {
@@ -567,7 +583,7 @@
     function setVenue(v) { trackVenue = v; slip.venue = v; const p = VENUE_PRESETS[activeSim][v]; if (p) slip.time = p.time; slipConfirmed = false; receipt = null; stage3d = null; render(); }
     function setSimType(type) { activeSim = type; const list = type === 'greyhound' ? DOG_VENUES : HORSE_VENUES; if (!list.includes(trackVenue)) trackVenue = list[0]; slip.venue = trackVenue; slip.time = VENUE_PRESETS[type][trackVenue].time; const field = type === 'greyhound' ? DOG_FIELD : HORSE_FIELD; slip.marketLabel = field[0].name; slip.oddsLabel = field[0].odds; slip.decimalOdds = field[0].dec; slipConfirmed = false; receipt = null; stage3d = null; render(); }
     function pickRunner(idx) { const field = activeSim === 'greyhound' ? DOG_FIELD : HORSE_FIELD; const r = field[idx]; if (!r) return; slip.catKey = 'track'; slip.catLabel = 'Track Bets'; slip.venue = trackVenue; slip.marketLabel = r.name; slip.oddsLabel = r.odds; slip.decimalOdds = r.dec; slipConfirmed = false; receipt = null; render(); }
-    function setStake(val) { slip.stake = Math.max(1, Math.min(1000, Number(val) || 1)); slipConfirmed = false; render(); }
+    function setStake(val) { const n = Number(val); slip.stake = Math.max(1, Math.min(1000, Number.isFinite(n) ? n : 1)); slipConfirmed = false; render(); }
     function pickMarket(label, oddsLabel, decimalOdds, catKey = activeTab) { slip.catKey = catKey; slip.catLabel = document.querySelector(`.nav-link[data-tab="${catKey}"]`).textContent; slip.marketLabel = label; slip.oddsLabel = oddsLabel; slip.decimalOdds = Number(decimalOdds) || 2.0; slipConfirmed = false; receipt = null; sportsStage = null; esportStage = null; render(); }
     function getSportSceneKey(label) { const s = String(label || '').toLowerCase(); if (s.includes('rugby')) return 'rugby'; if (s.includes('boxing')) return 'boxing'; return 'football'; }
     function getEsportSceneKey(label) { const s = String(label || '').toLowerCase(); if (s.includes('dota')) return 'dota'; if (s.includes('lec')) return 'lec'; return 'cs2'; }
@@ -785,18 +801,19 @@
       `;
     }
 
-    function renderSlipFieldsHtml(reg, stake, totalFunds, estReturn, isExcluded, isRegistered) {
+    function renderSlipFieldsHtml(reg, stake, totalFunds, estReturn, isExcluded, isRegistered, idPrefix = 'slip') {
       const claimed = Boolean(reg?.bonusClaimed);
       const unlocked = hasAdded20(reg);
       const bonusLabel = getBonusLabel(handoffOffer);
+      const stakeInputId = `${idPrefix}-stake`;
       return `
         <div class="slip-row"><span>Category</span><strong>${CLIENT.escapeHtml(slip.catLabel)}</strong></div>
         <div class="slip-row"><span>Handoff Venue</span><strong>${CLIENT.escapeHtml(handoffVenue)}</strong></div>
         <div class="slip-row"><span>Selection</span><strong>${CLIENT.escapeHtml(slip.marketLabel)}</strong></div>
         <div class="slip-row"><span>Odds</span><strong>${CLIENT.escapeHtml(slip.oddsLabel)} (${slip.decimalOdds.toFixed(2)}x)</strong></div>
         <div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.08);">
-          <label style="font-size:0.8rem;color:var(--muted);display:block;margin-bottom:5px;">Test Stake (£)</label>
-          <input class="input" style="margin-bottom:0;" type="number" min="1" max="1000" step="1" value="${stake}" onchange="setStake(this.value)" />
+          <label for="${stakeInputId}" style="font-size:0.8rem;color:var(--muted);display:block;margin-bottom:5px;">Test Stake (£)</label>
+          <input id="${stakeInputId}" name="stake" class="input" style="margin-bottom:0;" type="number" min="1" max="1000" step="1" value="${stake}" onchange="setStake(this.value)" />
           <div class="stake-chips">${[2, 5, 10, 20].map(a => `<button type="button" class="btn btn-sm ${stake===a?'btn-accent':'btn-ghost'}" onclick="setStake(${a})">£${a}</button>`).join('')}</div>
         </div>
         <button type="button" class="btn ${slipConfirmed?'btn-ghost':'btn-accent'}" style="width:100%;margin-top:8px;" onclick="confirmWagerSlip()">${slipConfirmed ? 'Wager Slip Ready ✓' : 'Confirm Wager Slip'}</button>
@@ -820,7 +837,7 @@
             <strong style="font-size:0.74rem;color:var(--accent);">${CLIENT.escapeHtml(handoffOffer.badge)}</strong>
           </div>
           <div style="font-size:0.8rem;font-weight:800;color:#fff;margin-bottom:6px;">${CLIENT.escapeHtml(handoffOffer.title)}</div>
-          ${renderSlipFieldsHtml(reg, session, stake, totalFunds, estReturn, isExcluded, isRegistered)}
+          ${renderSlipFieldsHtml(reg, stake, totalFunds, estReturn, isExcluded, isRegistered, 'overlay-slip')}
         </div>
       `;
     }
@@ -839,7 +856,7 @@
       const activeTabLabel = document.querySelector(`.nav-link[data-tab="${activeTab}"]`).textContent;
       const totalFunds = Number(reg?.balance || 0) + Number(reg?.bonusBalance || 0);
       const isExcluded = Boolean(exclusionLock || reg?.selfExcluded);
-      const isRegistered = Boolean(reg && session?.email);
+      const isRegistered = Boolean(reg && (cleanText(session?.email) || cleanText(reg?.email)));
       const showOverlaySlip = !isExcluded && !readyToRace;
 
       const gateOverlayHtml = exclusionLock
@@ -856,7 +873,8 @@
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
             <div><h2 style="font-size:1.15rem;">Track Runner — ${CLIENT.escapeHtml(trackVenue)}</h2><p style="color:var(--muted);font-size:0.82rem;">${CLIENT.escapeHtml(preset.time)} • ${CLIENT.escapeHtml(preset.dist)} (${CLIENT.escapeHtml(preset.going)}) • Backed: <strong>#${field[selIdx].no} ${CLIENT.escapeHtml(field[selIdx].name)}</strong></p></div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-              <select class="input" style="width:auto;margin-bottom:0;padding:7px 10px;" onchange="setVenue(this.value)">${venues.map(v => `<option value="${CLIENT.escapeHtml(v)}" ${trackVenue === v ? 'selected' : ''}>${CLIENT.escapeHtml(v)}</option>`).join('')}</select>
+              <label for="track-venue-select" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">Venue</label>
+              <select id="track-venue-select" name="venue" class="input" style="width:auto;margin-bottom:0;padding:7px 10px;" onchange="setVenue(this.value)">${venues.map(v => `<option value="${CLIENT.escapeHtml(v)}" ${trackVenue === v ? 'selected' : ''}>${CLIENT.escapeHtml(v)}</option>`).join('')}</select>
               <button class="btn ${activeSim==='horse'?'btn-accent':'btn-ghost'}" onclick="setSimType('horse')">Horse</button>
               <button class="btn ${activeSim==='greyhound'?'btn-accent':'btn-ghost'}" onclick="setSimType('greyhound')">Greyhound</button>
               <button id="run-sim-btn" class="btn btn-accent" ${readyToRace && !isRacing ? '' : 'disabled'} onclick="runBroadcastRace()">Run Race &amp; Settle</button>
@@ -898,7 +916,7 @@
 
       const railSlipHtml = showOverlaySlip
         ? `<p style="font-size:0.82rem;color:var(--muted);line-height:1.45;">Wager slip is open <strong>over the event stage</strong>. Add £20 test funds &amp; confirm there to unlock.</p><div class="slip-terms-box"><strong>Terms &amp; Conditions (Not Real — Prototype Only):</strong> Simulated bonus requires £20+ test deposit &amp; one-time claim per account.</div>`
-        : `${renderSlipFieldsHtml(reg, stake, totalFunds, estReturn, isExcluded, isRegistered)}<div class="slip-terms-box"><strong>Terms &amp; Conditions (Not Real — Prototype Only):</strong> Simulated bonus requires £20+ test deposit &amp; one-time claim per account.</div>`;
+        : `${renderSlipFieldsHtml(reg, stake, totalFunds, estReturn, isExcluded, isRegistered, 'rail-slip')}<div class="slip-terms-box"><strong>Terms &amp; Conditions (Not Real — Prototype Only):</strong> Simulated bonus requires £20+ test deposit &amp; one-time claim per account.</div>`;
 
       document.getElementById('app').innerHTML = `
         <section class="hero-banner">
@@ -940,7 +958,8 @@
 
     async function onRegister(e) {
       e.preventDefault(); regError = ''; exclusionLock = null;
-      const ngaCustomerId = document.getElementById('reg-nga-id').value.trim().toUpperCase(), email = document.getElementById('reg-email').value.trim().toLowerCase();
+      const ngaCustomerId = document.getElementById('reg-nga-id').value.trim().toUpperCase();
+      const email = document.getElementById('reg-email').value.trim().toLowerCase();
       try {
         const v = await CLIENT.verifyNgaId(ngaCustomerId);
         if (v?.selfExcluded || v?.valid === false) {
@@ -951,9 +970,9 @@
         }
         const existing = readReg();
         const sameId = existing && existing.ngaCustomerId === (v.ngaCustomerId || ngaCustomerId);
-        CLIENT.writeSession({ ...(CLIENT.readSession() || {}), email: v.email || email, ngaCustomerId: v.ngaCustomerId || ngaCustomerId, selfExcluded: false });
+        CLIENT.writeSession({ ...(CLIENT.readSession() || {}), email: cleanText(v.email) || email, ngaCustomerId: cleanText(v.ngaCustomerId) || ngaCustomerId, selfExcluded: false });
         writeReg({
-          ngaCustomerId: v.ngaCustomerId || ngaCustomerId,
+          ngaCustomerId: cleanText(v.ngaCustomerId) || ngaCustomerId,
           email,
           balance: sameId ? Number(existing.balance || 0) : 0,
           bonusBalance: sameId ? Number(existing.bonusBalance || 0) : 0,
