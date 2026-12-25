@@ -584,7 +584,7 @@
         ${!isExcluded && isRegistered ? `
           ${totalFunds < stake ? `<div style="font-size:0.74rem;color:#b45309;margin-top:6px;">Cash + bonus is £${totalFunds.toFixed(2)} (needs £${stake.toFixed(2)}).</div>` : ''}
           <button type="button" class="btn btn-fund-yellow" style="width:100%;margin-top:10px;" onclick="addTestFunds(20)">+ Add £20 Test Funds</button>
-          <button type="button" class="btn btn-accent" style="width:100%;margin-top:6px;" ${claimed || !unlocked ? 'disabled' : ''} onclick="claimDemoBonus(30, ${JSON.stringify(bonusLabel)})">${claimed ? 'Demo Bonus Claimed ✓' : `${CLIENT.escapeHtml(bonusLabel)} (£20 Req)`}</button>
+          <button type="button" class="btn btn-accent" style="width:100%;margin-top:6px;" ${claimed || !unlocked ? 'disabled' : ''} onclick="claimDemoBonus(30)">${claimed ? 'Demo Bonus Claimed ✓' : `${CLIENT.escapeHtml(bonusLabel)} (£20 Req)`}</button>
         ` : (!isExcluded ? `<button type="button" class="btn btn-accent" style="width:100%;margin-top:10px;" onclick="openRegGate()">Register with NGA No.</button>` : '')}
       `;
     }
