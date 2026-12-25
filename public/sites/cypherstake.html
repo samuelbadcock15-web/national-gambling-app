@@ -216,7 +216,8 @@
           balance: Number(raw.balance || 0),
           bonusBalance: Number(raw.bonusBalance || 0),
           bonusClaimed: Boolean(raw.bonusClaimed),
-          added20: Boolean(raw.added20)
+          added20: Boolean(raw.added20),
+          selfExcluded: Boolean(raw.selfExcluded)
         };
       } catch { return null; }
     }
@@ -229,7 +230,8 @@
           balance: bal,
           bonusBalance: Math.max(0, Math.round(Number(v?.bonusBalance || 0) * 100) / 100),
           bonusClaimed: Boolean(v?.bonusClaimed ?? existing?.bonusClaimed),
-          added20: Boolean(v?.added20 ?? existing?.added20) || bal >= 20
+          added20: Boolean(v?.added20 ?? existing?.added20) || bal >= 20,
+          selfExcluded: Boolean(v?.selfExcluded)
         }));
       } catch {}
     }
@@ -379,11 +381,12 @@
     function closeRegGate() { showRegGate = false; renderRegModal(); }
 
     function canBet(reg, session) {
-      if (exclusionLock) return false;
+      if (exclusionLock || reg?.selfExcluded) return false;
       if (!slipConfirmed) return false;
       const stake = Math.max(1, Number(slip.stake) || 5);
       const totalFunds = Number(reg?.balance || 0) + Number(reg?.bonusBalance || 0);
-      return Boolean(reg && session?.email && totalFunds >= stake);
+      const email = session?.email || reg?.email;
+      return Boolean(reg && email && totalFunds >= stake);
     }
 
     function setTab(t) { activeTab = t; receipt = null; stage3d = null; render(); if (t === 'offers' && !feedOffers.length) loadOperatorOffers(); }
@@ -522,12 +525,12 @@
     }
 
     function renderOverlaySlipHtml(reg, session, stake, totalFunds) {
-      const isExcluded = Boolean(exclusionLock || reg?.selfExcluded || session?.selfExcluded);
-      const isRegistered = Boolean(reg && session?.email);
+      const isExcluded = Boolean(exclusionLock || reg?.selfExcluded);
+      const isRegistered = Boolean(reg && (session?.email || reg?.email));
       return `
         <div class="overlay-slip-card" onclick="event.stopPropagation()">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
-            <span class="kicker">NGA Wager Slip</span>
+            <span class="kicker">NGA WAGER SLIP</span>
             <strong style="font-size:0.74rem;color:var(--gold);">${CLIENT.escapeHtml(handoffOffer.badge)}</strong>
           </div>
           <div style="font-size:0.78rem;font-weight:800;color:#fff;margin-bottom:6px;">${CLIENT.escapeHtml(handoffOffer.title)}</div>
@@ -541,7 +544,8 @@
       const reg = readReg(), session = CLIENT.readSession(), stake = Math.max(1, Number(slip.stake) || 5), ready = canBet(reg, session);
       const activeTabLabel = document.querySelector(`.nav-link[data-tab="${activeTab}"]`).textContent;
       const totalFunds = Number(reg?.balance || 0) + Number(reg?.bonusBalance || 0);
-      const isExcluded = Boolean(exclusionLock || reg?.selfExcluded || session?.selfExcluded);
+      const isExcluded = Boolean(exclusionLock || reg?.selfExcluded);
+      const isRegistered = Boolean(reg && (session?.email || reg?.email));
       const showOverlaySlip = !isExcluded && !ready;
 
       document.getElementById('hdr-actions').innerHTML = `
@@ -621,8 +625,8 @@
         const bonus = sameId ? Number(existing.bonusBalance || 0) : 0;
         const bonusClaimed = sameId ? Boolean(existing.bonusClaimed) : false;
         const added20 = sameId ? Boolean(existing.added20) : false;
-        CLIENT.writeSession({ ...(CLIENT.readSession() || {}), email: v.email || email, ngaCustomerId: v.ngaCustomerId || id });
-        writeReg({ ngaCustomerId: v.ngaCustomerId || id, email, balance: bal, bonusBalance: bonus, bonusClaimed, added20 });
+        CLIENT.writeSession({ ...(CLIENT.readSession() || {}), email: v.email || email, ngaCustomerId: v.ngaCustomerId || id, selfExcluded: false });
+        writeReg({ ngaCustomerId: v.ngaCustomerId || id, email, balance: bal, bonusBalance: bonus, bonusClaimed, added20, selfExcluded: false });
         showRegGate = false; stage3d = null; render();
       } catch (err) {
         if (/self-exclud|flagged/i.test(err.message)) exclusionLock = buildPigeonLock(id, email, err.message);
