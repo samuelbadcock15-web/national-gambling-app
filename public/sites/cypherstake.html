@@ -134,8 +134,8 @@
       readSession: () => null,
       writeSession: () => {},
       parseSlipFromUrl: () => ({
-        catKey: 'track', catLabel: 'Track Bets', venue: 'Ascot', time: 'Next Off (2 min)',
-        marketLabel: 'Alderney King', oddsLabel: '4/6', decimalOdds: 1.67, stake: 5
+        catKey: 'esport', catLabel: 'eSports', venue: 'CS2 Arena', time: 'Live Bo3',
+        marketLabel: 'Match Winner (Bo3)', oddsLabel: '4/6', decimalOdds: 1.67, stake: 5
       }),
       verifyNgaId: async (id) => ({ valid: true, ngaCustomerId: id }),
       recordOperatorBet: async () => ({}),
@@ -158,10 +158,10 @@
     const params = new URLSearchParams(location.search);
     const handoffOffer = {
       id: params.get('offerId') || 'ad-cypher-1',
-      badge: params.get('offerBadge') || 'LIVE ARENA',
-      cta: params.get('offerCta') || 'Enter Arena',
+      badge: params.get('offerBadge') || 'PRO BO3 BOOST',
+      cta: params.get('offerCta') || 'Enter Bo3 Arena',
       title: params.get('offerTitle') || 'PRO BO3 BOOST — Daily eSports & Live Odds',
-      terms: params.get('offerTerms') || 'Simulated only (not real): £10+ deposit & £10 demo stake required; bonus credits are non-withdrawable.',
+      terms: params.get('offerTerms') || 'Simulated only (not real): Bo3 = Best of 3 maps; £10+ deposit & £10 demo stake required; bonus credits are non-withdrawable.',
       odds: slip.oddsLabel || '4/6',
       dec: Number(slip.decimalOdds) || 1.67,
       cat: slip.catKey || 'esport',
@@ -169,10 +169,10 @@
       venue: slip.venue || 'CS2 Arena',
       market: slip.marketLabel || 'Match Winner (Bo3)'
     };
-    const handoffVenue = slip.venue || 'Ascot';
-    const handoffTime = slip.time || 'Next Off (2 min)';
+    const handoffVenue = slip.venue || 'CS2 Arena';
+    const handoffTime = slip.time || 'Live Bo3';
     const VALID_TABS = ['track', 'sports', 'casino', 'esport', 'fantasy', 'pool', 'offers'];
-    let activeTab = params.get('tab') === 'offers' ? 'offers' : (VALID_TABS.includes(slip.catKey) ? slip.catKey : 'track');
+    let activeTab = params.get('tab') === 'offers' ? 'offers' : (VALID_TABS.includes(slip.catKey) ? slip.catKey : 'esport');
     let activeSim = (params.get('subcat') === 'greyhound' || handoffVenue === 'Romford') ? 'greyhound' : 'horse';
     let trackVenue = VENUE_PRESETS[activeSim][handoffVenue] ? handoffVenue : Object.keys(VENUE_PRESETS[activeSim])[0];
     let feedOffers = [], offersLoading = false, lastLoggedOfferKey = '';
@@ -182,7 +182,7 @@
     let receipt = null;
     let isRacing = false;
     let stage3d = null;
-    let logLines = [`Handoff loaded: ${handoffVenue} (${handoffTime}). Register & add test funds to bet.`];
+    let logLines = [`Bo3 handoff loaded: ${handoffVenue} (${handoffTime}). Register & add test funds to bet.`];
 
     const FIELD = [
       { no: 1, name: 'Alderney King', odds: '4/6', dec: 1.67, silk: 0x38bdf8, coat: 0x4b2e1e },
@@ -194,12 +194,12 @@
     ];
 
     const TILES = [
+      { cat: 'esport', title: 'CS2 Pro Bo3', sub: 'Best of 3 • Live', odds: '4/6', dec: 1.67, grad: 'linear-gradient(150deg,#0369a1,#082f49)' },
+      { cat: 'esport', title: 'Dota 2 Bo3', sub: 'Map 1 -1.5', odds: '6/4', dec: 2.5, grad: 'linear-gradient(150deg,#4338ca,#0f172a)' },
       { cat: 'track', title: 'Ascot Turf', sub: 'No.1 Favourite', odds: '4/6', dec: 1.67, grad: 'linear-gradient(150deg,#1d4ed8,#0f172a)' },
       { cat: 'casino', title: 'Cyber Roulette', sub: '97.3% RTP', odds: '2.00x', dec: 2.0, grad: 'linear-gradient(150deg,#0284c7,#0f172a)' },
       { cat: 'casino', title: 'Neon Blackjack', sub: '99.5% RTP', odds: '2.00x', dec: 2.0, grad: 'linear-gradient(150deg,#0f766e,#042f2e)' },
       { cat: 'sports', title: 'Chelsea vs Arsenal', sub: 'Home Win', odds: '11/10', dec: 2.1, grad: 'linear-gradient(150deg,#be123c,#310715)' },
-      { cat: 'esport', title: 'CS2 Pro Bo3', sub: 'Match Winner', odds: '4/6', dec: 1.67, grad: 'linear-gradient(150deg,#0369a1,#082f49)' },
-      { cat: 'esport', title: 'Dota 2 Map 1', sub: 'Handicap -1.5', odds: '6/4', dec: 2.5, grad: 'linear-gradient(150deg,#4338ca,#0f172a)' },
       { cat: 'fantasy', title: '£500 Daily XI', sub: 'Top 10%', odds: '2.20x', dec: 2.2, grad: 'linear-gradient(150deg,#0d9488,#0f172a)' },
       { cat: 'pool', title: 'Jackpot Tote', sub: 'Est. £1,240', odds: '2.60x', dec: 2.6, grad: 'linear-gradient(150deg,#c2410c,#1c1009)' }
     ];
@@ -226,9 +226,9 @@
         { ...handoffOffer, provider: OPERATOR, time: 'Handoff', bg: 'linear-gradient(125deg,#070d1a 0%,#0369a1 62%,#38bdf8 160%)' },
         {
           id: 'ad-cypher-1', provider: OPERATOR, time: '4h ago',
-          badge: 'LIVE ARENA', cta: 'Claim £30 Demo Bonus', odds: '4/6', dec: 1.67,
+          badge: 'PRO BO3 BOOST', cta: 'Claim £30 Demo Bonus', odds: '4/6', dec: 1.67,
           cat: 'esport', subcat: '', venue: 'CS2 Arena', market: 'Match Winner (Bo3)',
-          terms: 'Simulated only (not real): £10+ deposit & £10 demo stake required; bonus credits are non-withdrawable.',
+          terms: 'Simulated only (not real): Best-of-3 match boost; £10+ deposit & £10 demo stake required; bonus credits are non-withdrawable.',
           title: 'PRO BO3 BOOST — Daily eSports & Live Odds',
           bg: 'linear-gradient(125deg,#070d1a 0%,#0369a1 62%,#38bdf8 160%)'
         }
@@ -280,7 +280,7 @@
       slip.catKey = targetCat;
       slip.catLabel = document.querySelector(`.nav-link[data-tab="${targetCat}"]`)?.textContent || 'eSports';
       if (offer.venue) slip.venue = offer.venue;
-      slip.marketLabel = offer.market || offer.title || 'Featured Offer';
+      slip.marketLabel = offer.market || offer.title || 'Match Winner (Bo3)';
       slip.oddsLabel = offer.odds || '4/6';
       slip.decimalOdds = Number(offer.dec) || 1.67;
       handoffOffer.terms = offer.terms || handoffOffer.terms;
@@ -336,8 +336,7 @@
       const root = document.getElementById('reg-modal-root');
       if (!root) return;
       if (!showRegGate) { root.innerHTML = ''; return; }
-      const reg = readReg();
-      const session = CLIENT.readSession();
+      const reg = readReg(), session = CLIENT.readSession();
       root.innerHTML = `
         <div class="reg-backdrop" onclick="if(event.target===this) closeRegGate()">
           <form class="reg-box" onsubmit="onRegister(event)">
@@ -433,7 +432,8 @@
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
             <div>
               <div class="kicker">NGA Advertising Feed • ${OPERATOR} • Prototype Only</div>
-              <h1 style="font-size:1.25rem;">Active Offers &amp; Boosts</h1>
+              <h1 style="font-size:1.25rem;">Daily eSports &amp; Bo3 Boosts</h1>
+              <p style="color:var(--muted);font-size:0.8rem;">Bo3 = Best of 3 maps (first to 2 wins). Simulated promo only — not real money.</p>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button class="btn btn-gold btn-sm" onclick="claimDemoBonus(30)">Claim £30 Demo Bonus</button>
@@ -444,13 +444,13 @@
             ${items.map((o, idx) => {
               const isFeatured = Boolean(handoffOffer.id && o.id === handoffOffer.id) || (idx === 0 && !handoffOffer.id);
               const bg = o.bg || 'linear-gradient(125deg,#070d1a 0%,#0369a1 62%,#38bdf8 160%)';
-              const badge = o.badge || 'LIVE ARENA';
+              const badge = o.badge || 'PRO BO3 BOOST';
               const odds = o.odds || '4/6';
-              const cta = o.cta || 'Enter Arena';
+              const cta = o.cta || 'Enter Bo3 Arena';
               const venue = o.venue || 'CS2 Arena';
-              const terms = o.terms || 'Simulated only (not real): £10+ deposit & £10 demo stake required.';
+              const terms = o.terms || 'Simulated only (not real): Bo3 = Best of 3; £10+ deposit & £10 demo stake required.';
               const encoded = encodeURIComponent(JSON.stringify(o));
-              return `<article class="offer-creative ${isFeatured ? 'featured' : ''}" style="background:${CLIENT.escapeHtml(bg)};"><div class="offer-top"><span class="offer-badge">${CLIENT.escapeHtml(o.emoji || '🎮')} ${CLIENT.escapeHtml(badge)}${isFeatured ? ' • FROM HUB' : ''}</span><span class="offer-pill">${CLIENT.escapeHtml(odds)}</span></div><div class="offer-body" style="display:block;"><h3 class="offer-title">${CLIENT.escapeHtml(o.title)}</h3><div class="offer-meta" style="margin-top:6px;">${CLIENT.escapeHtml(venue)} • ${CLIENT.escapeHtml(o.time || 'Live')}</div></div><div class="offer-foot"><span class="offer-terms">${CLIENT.escapeHtml(terms)}</span><button type="button" class="btn btn-accent btn-sm" onclick="applyOfferToSlip(JSON.parse(decodeURIComponent('${encoded}')))">${CLIENT.escapeHtml(cta)} &rarr;</button></div></article>`;
+              return `<article class="offer-creative ${isFeatured ? 'featured' : ''}" style="background:${CLIENT.escapeHtml(bg)};"><div class="offer-top"><span class="offer-badge">${CLIENT.escapeHtml(o.emoji || '🎮')} ${CLIENT.escapeHtml(badge)}${isFeatured ? ' • FROM HUB' : ''}</span><span class="offer-pill">${CLIENT.escapeHtml(odds)}</span></div><div class="offer-body" style="display:block;"><h3 class="offer-title">${CLIENT.escapeHtml(o.title)}</h3><div class="offer-meta" style="margin-top:6px;">${CLIENT.escapeHtml(venue)} • ${CLIENT.escapeHtml(o.time || 'Live Bo3')}</div></div><div class="offer-foot"><span class="offer-terms">${CLIENT.escapeHtml(terms)}</span><button type="button" class="btn btn-accent btn-sm" onclick="applyOfferToSlip(JSON.parse(decodeURIComponent('${encoded}')))">${CLIENT.escapeHtml(cta)} &rarr;</button></div></article>`;
             }).join('')}
           </div>
         </div>`;
@@ -482,7 +482,7 @@
             <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
               <div>
                 <div class="kicker">CypherStake 3D Lobby • ${CLIENT.escapeHtml(handoffOffer.badge)}</div>
-                <h1>${CLIENT.escapeHtml(activeTabLabel)} — ${CLIENT.escapeHtml(trackVenue)}</h1>
+                <h1>${CLIENT.escapeHtml(activeTabLabel)} — ${CLIENT.escapeHtml(handoffVenue)}</h1>
               </div>
               <button id="run-btn" class="btn btn-accent" ${ready && !isRacing ? '' : 'disabled'} onclick="run3D()">Run 3D &amp; Settle</button>
             </div>
@@ -528,7 +528,7 @@
               <button class="btn btn-gold" style="width:100%;margin-top:6px;" onclick="claimDemoBonus(30)">Claim £30 Demo Bonus (£10+ Req)</button>
             ` : (!exclusionLock ? `<button class="btn btn-green" style="width:100%;margin-top:10px;" onclick="openRegGate()">Register with NGA No.</button>` : '')}
             <div class="slip-terms-box">
-              <strong>Terms &amp; Conditions (Not Real — Prototype Only):</strong> Simulated £30 bonus requires £10+ test deposit &amp; £10 qualifying demo bet. Bonus credits are consumed first on test stakes and are non-withdrawable.
+              <strong>Terms &amp; Conditions (Not Real — Prototype Only):</strong> Simulated £30 bonus requires £10+ test deposit &amp; £10 qualifying demo bet (Bo3 = Best of 3 maps). Bonus credits are consumed first on test stakes and are non-withdrawable.
             </div>
           </aside>
         </div>
