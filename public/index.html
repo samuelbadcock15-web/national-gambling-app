@@ -1727,6 +1727,12 @@
         </div>
       </div>
     `;
+
+    if (!isRegister) {
+      const hint = getLastLoginHint();
+      const emailInput = document.getElementById('auth-email');
+      if (hint?.email && emailInput && !emailInput.value) emailInput.value = hint.email;
+    }
   }
 
   function currentProviderFingerprint() {
@@ -2767,10 +2773,6 @@
     const lastHint = getLastLoginHint();
     currentUser = null;
     showAuthScreen(lastHint?.role === 'provider' ? 'provider' : 'customer', 'login');
-    if (lastHint?.email) {
-      const emailInput = document.getElementById('auth-email');
-      if (emailInput) emailInput.value = lastHint.email;
-    }
   }
   renderCookieConsentModal();
 </script>
