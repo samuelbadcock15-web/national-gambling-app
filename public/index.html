@@ -2330,29 +2330,38 @@
 
     const subcatGroup = document.getElementById('subcat-group');
     const timeGroup = document.getElementById('time-group');
+    const timeSelect = document.getElementById('time-select');
     const accessGroup = document.getElementById('access-group');
+    const accessSelect = document.getElementById('access-select');
     const stakeGroup = document.getElementById('stake-group');
+    const stakeInput = document.getElementById('stake-input');
     const venueLabel = document.getElementById('venue-label');
     const venueSelect = document.getElementById('venue-select');
-    const timeLabel = document.getElementById('time-label');
 
     if (cat.subcategories) {
       subcatGroup.style.display = '';
+      const subcatSelect = document.getElementById('subcat-select');
+      if (subcatSelect) subcatSelect.selectedIndex = 0;
       updateSubcategoryUI();
     } else {
       subcatGroup.style.display = 'none';
       venueLabel.textContent = cat.venueLabel || 'Track / Venue';
       venueSelect.innerHTML = cat.venues.map(v => `<option>${escapeHtml(v)}</option>`).join('');
+      venueSelect.selectedIndex = 0;
       if (cat.hasTime) {
         timeGroup.style.display = '';
-        timeLabel.textContent = cat.timeLabel || 'Time';
+        document.getElementById('time-label').textContent = cat.timeLabel || 'Time';
+        if (timeSelect) timeSelect.selectedIndex = 0;
       } else {
         timeGroup.style.display = 'none';
       }
     }
 
     if (accessGroup) accessGroup.style.display = key === 'landarcade' ? '' : 'none';
+    if (accessSelect) accessSelect.value = 'walkin';
     if (stakeGroup) stakeGroup.style.display = key === 'landarcade' ? 'none' : '';
+    if (stakeInput) stakeInput.value = '5';
+
     const dealsArea = document.getElementById('deals-area');
     if (dealsArea) dealsArea.innerHTML = '';
   }
@@ -2364,10 +2373,14 @@
     const subKey = document.getElementById('subcat-select')?.value;
     const sub = cat.subcategories[subKey] || Object.values(cat.subcategories)[0];
 
+    const venueSelect = document.getElementById('venue-select');
+    const timeSelect = document.getElementById('time-select');
     document.getElementById('venue-label').textContent = sub.venueLabel || 'Track / Venue';
-    document.getElementById('venue-select').innerHTML = sub.venues.map(v => `<option>${escapeHtml(v)}</option>`).join('');
+    venueSelect.innerHTML = sub.venues.map(v => `<option>${escapeHtml(v)}</option>`).join('');
+    venueSelect.selectedIndex = 0;
     document.getElementById('time-group').style.display = '';
     document.getElementById('time-label').textContent = sub.timeLabel || 'Time';
+    if (timeSelect) timeSelect.selectedIndex = 0;
 
     const dealsArea = document.getElementById('deals-area');
     if (dealsArea) dealsArea.innerHTML = '';
