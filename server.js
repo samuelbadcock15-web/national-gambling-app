@@ -31,19 +31,20 @@ const defaultData = {
   clicks: [],
   exclusionRegister: [],
   exclusionAuditLog: [],
+  pigeonBrain: { seeds: 0, majorityWins: 0, minorityMisses: 0, lastVote: null },
   providersMeta: {
-    'Penumbra Bet': { name: 'Penumbra Bet', handle: '@penumbrabet', bio: 'UK-licensed racing & sports betting prototype operator.', website: 'www.PenumbraBet.co.uk', banner: '', avatar: '', accent: '#1d4ed8', emoji: '' },
+    'Penumbra Bet': { name: 'Penumbra Bet', handle: '@penumbrabet', bio: 'UK-licensed racing & sports betting prototype operator with best-odds guarantees.', website: 'www.PenumbraBet.co.uk', banner: '', avatar: '', accent: '#1d4ed8', emoji: '' },
     'PortmanBet': { name: 'PortmanBet', handle: '@portmanbet', bio: 'Competitive fractional odds across horse racing, greyhounds, and football.', website: 'www.portmanbet.co.uk', banner: '', avatar: '', accent: '#7c3aed', emoji: '' },
     'QuantStake': { name: 'QuantStake', handle: '@quantstake', bio: 'Fast markets, live race cards, and instant test payouts.', website: 'www.quantstake.co.uk', banner: '', avatar: '', accent: '#0f766e', emoji: '' },
-    'CypherStake': { name: 'CypherStake', handle: '@cypherstake', bio: 'Modern odds comparison partner featuring daily boosts.', website: 'www.cypherstake.co.uk', banner: '', avatar: '', accent: '#0284c7', emoji: '' },
+    'CypherStake': { name: 'CypherStake', handle: '@cypherstake', bio: 'Modern odds comparison partner featuring daily boosts and 3D arenas.', website: 'www.cypherstake.co.uk', banner: '', avatar: '', accent: '#0284c7', emoji: '' },
     'LogiStake': { name: 'LogiStake', handle: '@logistake', bio: 'Northern UK racing specialist covering Newcastle, York, and Cheltenham.', website: 'www.logistake.co.uk', banner: '', avatar: '', accent: '#ea580c', emoji: '' }
   },
   feed: [
-    { id: 'ad-penumbra-1', provider: 'Penumbra Bet', time: '1h ago', likes: 412, views: 2150, clicks: 164, title: 'Best-Odds Guarantee on UK Racing', emoji: '🐎', bg: '#1e3a8a', color: '#ffffff', createdAt: Date.now() - 3600000 },
-    { id: 'ad-portman-1', provider: 'PortmanBet', time: '2h ago', likes: 628, views: 3420, clicks: 248, title: 'Weekend Football Accumulator Boost', emoji: '👑', bg: '#5b21b6', color: '#ffffff', createdAt: Date.now() - 7200000 },
-    { id: 'ad-quant-1', provider: 'QuantStake', time: '3h ago', likes: 389, views: 1980, clicks: 142, title: 'Instant Payouts & Live Race Cards', emoji: '⚡', bg: '#0f766e', color: '#ffffff', createdAt: Date.now() - 10800000 },
-    { id: 'ad-cypher-1', provider: 'CypherStake', time: '4h ago', likes: 754, views: 4180, clicks: 319, title: 'Daily eSports & Live Market Boosts', emoji: '🎮', bg: '#0f172a', color: '#38bdf8', createdAt: Date.now() - 14400000 },
-    { id: 'ad-logi-1', provider: 'LogiStake', time: '5h ago', likes: 315, views: 1640, clicks: 118, title: 'Northern Track Specials: York & Newcastle', emoji: '⭐', bg: '#c2410c', color: '#ffffff', createdAt: Date.now() - 18000000 }
+    { id: 'ad-penumbra-1', provider: 'Penumbra Bet', time: '1h ago', likes: 412, views: 2150, clicks: 164, badge: 'BEST ODDS', cta: 'Claim Free Bets', odds: '4/6', dec: 1.67, cat: 'track', subcat: 'horse', venue: 'Ascot', market: 'No.1 Favourite', terms: '18+ Demo • Min £10 stake • NGA No. required', title: 'GET £30 FREE BETS — Best-Odds UK Racing', emoji: '🐎', bg: 'linear-gradient(125deg,#071324 0%,#1d4ed8 58%,#0f4c3a 100%)', color: '#ffffff', createdAt: Date.now() - 3600000 },
+    { id: 'ad-portman-1', provider: 'PortmanBet', time: '2h ago', likes: 628, views: 3420, clicks: 248, badge: 'ACCA BOOST', cta: 'Boost Acca', odds: '11/10', dec: 2.10, cat: 'sports', subcat: '', venue: 'Football (Chelsea vs Arsenal)', market: 'Home Side to Win', terms: '18+ Demo • 3+ legs • Simulated boost', title: 'DOUBLE YOUR ACCA — Weekend Football Boost', emoji: '👑', bg: 'linear-gradient(125deg,#0c061a 0%,#5b21b6 62%,#fbbf24 160%)', color: '#ffffff', createdAt: Date.now() - 7200000 },
+    { id: 'ad-quant-1', provider: 'QuantStake', time: '3h ago', likes: 389, views: 1980, clicks: 142, badge: 'FAST PAYOUT', cta: 'Bet Now', odds: '6/4', dec: 2.50, cat: 'track', subcat: 'greyhound', venue: 'Romford', market: 'Trap 1 (Rails)', terms: '18+ Demo • Instant test settlement', title: 'TRAP 1 SPECIAL — Instant Payouts & Race Cards', emoji: '⚡', bg: 'linear-gradient(125deg,#141414 0%,#c8102e 65%,#f5b800 165%)', color: '#ffffff', createdAt: Date.now() - 10800000 },
+    { id: 'ad-cypher-1', provider: 'CypherStake', time: '4h ago', likes: 754, views: 4180, clicks: 319, badge: 'LIVE ARENA', cta: 'Enter Arena', odds: '4/6', dec: 1.67, cat: 'esport', subcat: '', venue: 'CS2 Arena', market: 'Match Winner (Bo3)', terms: '18+ Demo • Match-winner boost', title: 'PRO BO3 BOOST — Daily eSports & Live Odds', emoji: '🎮', bg: 'linear-gradient(125deg,#070d1a 0%,#0369a1 62%,#38bdf8 160%)', color: '#ffffff', createdAt: Date.now() - 14400000 },
+    { id: 'ad-logi-1', provider: 'LogiStake', time: '5h ago', likes: 315, views: 1640, clicks: 118, badge: 'EXTRA PLACE', cta: 'View Special', odds: '5/2', dec: 3.50, cat: 'track', subcat: 'horse', venue: 'York', market: 'No.3 Midfield Shot', terms: '18+ Demo • Extra place terms', title: 'NORTHERN CARD — York & Newcastle Specials', emoji: '⭐', bg: 'linear-gradient(125deg,#18181b 0%,#ea580c 64%,#fbbf24 165%)', color: '#ffffff', createdAt: Date.now() - 18000000 }
   ]
 };
 
@@ -59,6 +60,7 @@ function readData() {
     if (!Array.isArray(parsed.bets)) parsed.bets = [];
     if (!Array.isArray(parsed.exclusionRegister)) parsed.exclusionRegister = [];
     if (!Array.isArray(parsed.exclusionAuditLog)) parsed.exclusionAuditLog = [];
+    if (!parsed.pigeonBrain) parsed.pigeonBrain = { seeds: 0, majorityWins: 0, minorityMisses: 0, lastVote: null };
     if (!parsed.accounts) parsed.accounts = {};
     return parsed;
   } catch {
@@ -109,6 +111,39 @@ function findExclusionMatch(data, { email = '', ngaCustomerId = '', avatarHash =
     if (cleanHash && String(entry.avatarHash || '').toUpperCase() === cleanHash) return true;
     return false;
   }) || null;
+}
+
+function buildPigeonConsensus(data, { emailHit = false, idHit = false, hashHit = false }) {
+  const votes = [
+    { bird: 'Bird 1 • Email Radar', vote: emailHit ? 'BLOCK' : 'CLEAR' },
+    { bird: 'Bird 2 • NGA Token', vote: idHit ? 'BLOCK' : 'CLEAR' },
+    { bird: 'Bird 3 • Face-Hash', vote: hashHit ? 'BLOCK' : 'CLEAR' }
+  ];
+  const matchSignals = [
+    ...(emailHit ? ['Email match'] : []),
+    ...(idHit ? ['NGA ID match'] : []),
+    ...(hashHit ? ['Face-hash match'] : [])
+  ];
+  const blockCount = votes.filter(v => v.vote === 'BLOCK').length;
+  const majorityVerdict = blockCount >= 2 ? 'BLOCK' : 'CLEAR';
+  if (!data.pigeonBrain) data.pigeonBrain = { seeds: 0, majorityWins: 0, minorityMisses: 0, lastVote: null };
+  const brainAwardedSeed = majorityVerdict === 'BLOCK';
+  if (brainAwardedSeed) {
+    data.pigeonBrain.seeds += 1;
+    data.pigeonBrain.majorityWins += 1;
+  } else {
+    data.pigeonBrain.minorityMisses += 1;
+  }
+  const consensus = {
+    majorityVerdict,
+    votes,
+    signals: matchSignals,
+    dissenters: votes.filter(v => v.vote !== majorityVerdict).map(v => v.bird),
+    brainAwardedSeed,
+    seeds: data.pigeonBrain.seeds
+  };
+  data.pigeonBrain.lastVote = consensus;
+  return { consensus, matchSignals };
 }
 
 function appendAuditLog(data, { action, email = '', ngaCustomerId = '', avatarHash = '', scope = 'all_channels', duration = '1_year', matched = false, detail = '' }) {
@@ -171,7 +206,8 @@ function buildProviderProfile(data, name) {
     accent: meta.accent || '#0b5ed7',
     emoji: meta.emoji || '',
     joined: registered ? registered.createdAt : '2026-08-01T00:00:00.000Z',
-    posts
+    posts,
+    offers: posts
   };
 }
 
@@ -196,8 +232,16 @@ app.get('/api/exclusions', (req, res) => {
       excludedAt: e.excludedAt,
       expiresAt: e.expiresAt || null
     })),
-    log: (data.exclusionAuditLog || []).slice(0, 30)
+    log: (data.exclusionAuditLog || []).slice(0, 30),
+    pigeonBrain: data.pigeonBrain
   });
+});
+
+app.get('/api/offers', (req, res) => {
+  const data = readData();
+  const opFilter = String(req.query.operator || '').trim().toLowerCase();
+  const offers = (data.feed || []).filter(f => !opFilter || String(f.provider || '').toLowerCase() === opFilter);
+  res.json({ offers });
 });
 
 app.post('/api/register', (req, res) => {
@@ -214,8 +258,15 @@ app.post('/api/register', (req, res) => {
   const data = readData();
   const regMatch = findExclusionMatch(data, { email: cleanEmail, avatarHash });
   if (regMatch) {
-    const matchReason =
-      String(regMatch.email || '').toLowerCase() === cleanEmail ? 'email match' : 'face-hash match';
+    const emailHit = Boolean(regMatch.email && String(regMatch.email).toLowerCase() === cleanEmail);
+    const idHit = Boolean(regMatch.ngaCustomerId && data.accounts[cleanEmail]?.ngaCustomerId && String(regMatch.ngaCustomerId).toUpperCase() === String(data.accounts[cleanEmail].ngaCustomerId).toUpperCase());
+    const hashHit = Boolean(regMatch.avatarHash && avatarHash && String(regMatch.avatarHash).toUpperCase() === avatarHash);
+    const { consensus, matchSignals } = buildPigeonConsensus(data, { emailHit, idHit, hashHit });
+    const matchedAccount = Object.values(data.accounts || {}).find(a =>
+      (regMatch.email && String(a.email || '').toLowerCase() === String(regMatch.email).toLowerCase()) ||
+      (regMatch.ngaCustomerId && String(a.ngaCustomerId || '').toUpperCase() === String(regMatch.ngaCustomerId).toUpperCase())
+    );
+    const matchReason = emailHit ? 'email match' : 'face-hash match';
     const audit = appendAuditLog(data, {
       action: 'REGISTER_BLOCKED',
       email: cleanEmail,
@@ -224,13 +275,16 @@ app.post('/api/register', (req, res) => {
       scope: regMatch.scope || 'all_channels',
       duration: regMatch.duration || '1_year',
       matched: true,
-      detail: `Uh oh — central routing hub flagged re-registration (${matchReason} against ${regMatch.ngaCustomerId}).`
+      detail: `Uh oh — PigeonGate ${consensus.majorityVerdict} (${matchReason} against ${regMatch.ngaCustomerId}).`
     });
     writeData(data);
     return res.status(403).json({
       error: `Uh oh — flagged by NGA Central Routing Hub (${matchReason} on ${regMatch.ngaCustomerId}). Re-registration is blocked.`,
       selfExcluded: true,
-      audit
+      audit,
+      consensus,
+      matchedAvatar: matchedAccount?.avatar || '',
+      matchSignals
     });
   }
 
@@ -398,6 +452,7 @@ app.post('/api/self-exclude', (req, res) => {
     scannedAccounts: accountList.length,
     matchedAccounts: matches.length,
     registerCount: data.exclusionRegister.filter(e => e.active).length,
+    pigeonBrain: data.pigeonBrain,
     audit
   });
 });
@@ -414,6 +469,10 @@ app.post('/api/login', (req, res) => {
   const regMatch = findExclusionMatch(data, { email: user.email, ngaCustomerId: user.ngaCustomerId, avatarHash });
   if (user.selfExcluded || regMatch) {
     user.selfExcluded = true;
+    const emailHit = Boolean(regMatch?.email && String(regMatch.email).toLowerCase() === user.email);
+    const idHit = Boolean(regMatch?.ngaCustomerId && user.ngaCustomerId && String(regMatch.ngaCustomerId).toUpperCase() === String(user.ngaCustomerId).toUpperCase());
+    const hashHit = Boolean(regMatch?.avatarHash && avatarHash && String(regMatch.avatarHash).toUpperCase() === avatarHash);
+    const { consensus, matchSignals } = buildPigeonConsensus(data, { emailHit, idHit, hashHit });
     const audit = appendAuditLog(data, {
       action: 'LOGIN_FLAGGED',
       email: user.email,
@@ -422,13 +481,16 @@ app.post('/api/login', (req, res) => {
       scope: regMatch?.scope || user.exclusionScope || 'all_channels',
       duration: regMatch?.duration || user.exclusionDuration || '1_year',
       matched: true,
-      detail: 'Uh oh — sign-in matched active Central Routing Hub self-exclusion entry.'
+      detail: `Uh oh — PigeonGate ${consensus.majorityVerdict} on sign-in; seeds: ${consensus.seeds}.`
     });
     writeData(data);
     return res.status(403).json({
       error: `Uh oh — account flagged on NGA Self-Exclusion Register (${user.ngaCustomerId || 'ACTIVE'}). Access is locked.`,
       selfExcluded: true,
-      audit
+      audit,
+      consensus,
+      matchedAvatar: user.avatar || '',
+      matchSignals
     });
   }
 
@@ -602,19 +664,27 @@ app.get('/api/feed', (req, res) => {
 });
 
 app.post('/api/feed', (req, res) => {
-  const { provider, email, title, emoji, bg, color } = req.body || {};
+  const { provider, email, title, emoji, bg, color, badge, cta, odds, dec, cat, subcat, venue, market, terms } = req.body || {};
   if (!provider || !title) return res.status(400).json({ error: 'Provider and title are required.' });
   const data = readData();
   const account = (email && data.accounts[String(email).trim().toLowerCase()]) || Object.values(data.accounts || {}).find(a => a.role === 'provider' && a.name.toLowerCase() === String(provider).trim().toLowerCase());
   if (account && account.verificationStatus && account.verificationStatus !== 'verified') return res.status(403).json({ error: 'Waiting verification.' });
-  const item = { id: 'ad-' + Date.now(), provider, time: 'Just now', likes: 0, views: 1, clicks: 0, title: title.trim(), emoji: emoji || '🎰', bg: bg || '#0f2942', color: color || '#ffffff', createdAt: Date.now() };
+  const item = {
+    id: 'ad-' + Date.now(), provider, time: 'Just now', likes: 0, views: 1, clicks: 0,
+    title: title.trim(), emoji: emoji || '🎰', bg: bg || 'linear-gradient(125deg,#071324 0%,#0f2942 70%)', color: color || '#ffffff',
+    badge: String(badge || 'PROMO').trim(), cta: String(cta || 'Claim Offer').trim(),
+    odds: String(odds || '2.00x').trim(), dec: Number(dec) || 2.0,
+    cat: String(cat || 'track').trim(), subcat: String(subcat || '').trim(),
+    venue: String(venue || 'Ascot').trim(), market: String(market || title.trim()).trim(),
+    terms: String(terms || '18+ Demo • NGA No. required').trim(), createdAt: Date.now()
+  };
   data.feed.unshift(item);
   writeData(data);
   res.json({ item, feed: data.feed });
 });
 
 app.put('/api/feed/:id', (req, res) => {
-  const { title, emoji, bg, color } = req.body || {};
+  const { title, emoji, bg, color, badge, cta, odds, dec, cat, subcat, venue, market, terms } = req.body || {};
   const data = readData();
   const idx = (data.feed || []).findIndex(item => item.id === req.params.id);
   if (idx === -1) return res.status(404).json({ error: 'Advert not found.' });
@@ -623,6 +693,15 @@ app.put('/api/feed/:id', (req, res) => {
   if (typeof emoji === 'string' && emoji.trim()) item.emoji = emoji.trim();
   if (typeof bg === 'string' && bg.trim()) item.bg = bg.trim();
   if (typeof color === 'string' && color.trim()) item.color = color.trim();
+  if (typeof badge === 'string' && badge.trim()) item.badge = badge.trim();
+  if (typeof cta === 'string' && cta.trim()) item.cta = cta.trim();
+  if (typeof odds === 'string' && odds.trim()) item.odds = odds.trim();
+  if (Number.isFinite(Number(dec))) item.dec = Number(dec);
+  if (typeof cat === 'string' && cat.trim()) item.cat = cat.trim();
+  if (typeof subcat === 'string') item.subcat = subcat.trim();
+  if (typeof venue === 'string' && venue.trim()) item.venue = venue.trim();
+  if (typeof market === 'string' && market.trim()) item.market = market.trim();
+  if (typeof terms === 'string' && terms.trim()) item.terms = terms.trim();
   item.editedAt = Date.now();
   writeData(data);
   res.json({ item, feed: data.feed });
